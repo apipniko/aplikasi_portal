@@ -133,6 +133,7 @@ create table public.submissions (
   score numeric(5,2) check (score is null or score between 0 and 100),
   feedback text,
   submitted_at timestamptz,
+  updated_at timestamptz not null default now(),
   graded_by uuid references public.profiles(id) on delete set null,
   graded_at timestamptz,
   unique (assignment_id, student_id)
