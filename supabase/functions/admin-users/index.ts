@@ -10,6 +10,16 @@ type Role = 'siswa' | 'guru' | 'staf';
 type Operation = 'create' | 'update' | 'status' | 'reset_password' | 'deactivate';
 type AdminClient = SupabaseClient;
 
+function defaultApiKey(environmentValue: string | undefined) {
+  if (!environmentValue) return undefined;
+  try {
+    const keys = JSON.parse(environmentValue) as Record<string, string>;
+    return keys.default;
+  } catch {
+    return undefined;
+  }
+}
+
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -79,8 +89,12 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return response({ error: 'Metode tidak didukung.' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ??
+    Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ??
+    defaultApiKey(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS'));
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
+    Deno.env.get('SUPABASE_SECRET_KEY') ??
+    defaultApiKey(Deno.env.get('SUPABASE_SECRET_KEYS'));
   const authorization = request.headers.get('Authorization');
   if (!url || !anonKey || !serviceKey || !authorization) {
     return response({ error: 'Layanan belum dikonfigurasi.' }, 500);
@@ -249,18 +263,33 @@ Deno.serve(async (request) => {
         result = { profile };
       } else if (operation === 'status' || operation === 'deactivate') {
         if (id === authData.user.id) return response({ error: 'Admin tidak dapat menonaktifkan akunnya sendiri.' }, 400);
-        const { data: target } = await admin.from('profiles').select('role').eq('id', id).maybeSingle();
+        const { data: target, error: targetError } = await admin.from('profiles')
+          .select('role,status').eq('id', id).maybeSingle();
+        if (targetError || !target) {
+          return response({ error: targetError?.message ?? 'Pengguna tidak ditemukan.' }, 404);
+        }
         if (target?.role === 'admin') return response({ error: 'Akun administrator dikelola melalui proses pemulihan khusus.' }, 400);
         const status = operation === 'deactivate' ? 'nonaktif' : String(body.status ?? '');
         if (!['aktif', 'nonaktif', 'terkunci'].includes(status)) {
           return response({ error: 'Status akun tidak valid.' }, 400);
         }
+        const { error: authStatusError } = await admin.auth.admin.updateUserById(id, {
+          ban_duration: status === 'aktif' ? 'none' : '876000h',
+        });
+        if (authStatusError) return response({ error: authStatusError.message }, 400);
         const { data: profile, error } = await admin.from('profiles').update({
           status,
           updated_at: new Date().toISOString(),
         }).eq('id', id).select('id,full_name,identity_number,role,status,assignment_label,email').single();
         if (error || !profile) {
-          return response({ error: error?.message ?? 'Status pengguna tidak dapat diperbarui.' }, 400);
+          const { error: rollbackError } = await admin.auth.admin.updateUserById(id, {
+            ban_duration: target.status === 'aktif' ? 'none' : '876000h',
+          });
+          return response({
+            error: rollbackError
+              ? `Status profil gagal diperbarui dan status Auth perlu diperiksa: ${rollbackError.message}`
+              : error?.message ?? 'Status pengguna tidak dapat diperbarui.',
+          }, rollbackError ? 500 : 400);
         }
         affectedId = id;
         auditDetails = { status };

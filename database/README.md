@@ -12,7 +12,7 @@
 
 Skema tidak membuat akun admin awal dan tidak mengimpor angka atau identitas dari prototipe. Buat akun admin awal lewat Supabase Auth, masukkan profilnya dengan SQL yang dijalankan pengelola proyek, lalu verifikasi hak `admin` sebelum akun dapat mengelola data. Admin selanjutnya dapat membuat akun dari halaman web melalui fungsi server.
 
-Untuk proyek yang sudah memakai skema sebelumnya, jalankan `migrations/20261130_allow_enrollment_history.sql` satu kali. Migrasi itu membolehkan siswa kembali ke rombel yang pernah diikuti sambil tetap menjaga satu rombel aktif per siswa. Jalankan juga `migrations/20261130_atomic_student_enrollment_move.sql` dan `migrations/20261130_atomic_homeroom_assignment.sql` agar pemindahan siswa dan pergantian wali kelas berlangsung dalam transaksi database. Jika migrasi pertama sudah pernah dijalankan, cukup terapkan migrasi berikutnya yang belum dijalankan.
+Untuk proyek yang sudah memakai skema sebelumnya, jalankan migrasi dari SQL Editor secara berurutan: `migrations/20261130_allow_enrollment_history.sql`, `migrations/20261130_atomic_student_enrollment_move.sql`, `migrations/20261130_atomic_homeroom_assignment.sql`, lalu `migrations/20261130_sync_student_placement_label.sql`. Jika migrasi riwayat sudah pernah dijalankan, jalankan tiga migrasi berikutnya. Migrasi enrollment dapat dijalankan ulang karena memakai `create or replace function`.
 
 ## Halaman admin
 
@@ -22,11 +22,13 @@ Baris awal di halaman hanya data contoh untuk menampilkan desain. Hapus data con
 
 ## Deploy dan jalankan
 
-1. Salin `schema.sql` ke SQL Editor Supabase dan jalankan sekali pada proyek kosong.
+1. Pada proyek baru, salin `schema.sql` ke SQL Editor Supabase dan jalankan sekali. Pada proyek lama, ikuti urutan migrasi di atas.
 2. Buat admin Auth dengan email sekolah, lalu jalankan `bootstrap_admin.sql` setelah mengganti placeholder email dan nomor identitas.
-3. Jalankan `supabase login`, `supabase link --project-ref PROJECT_REF`, lalu `supabase functions deploy admin-users` dan `supabase functions deploy identity-sign-in` dari root repo.
+3. Jalankan `supabase login`, `supabase link --project-ref PROJECT_REF`, lalu `supabase functions deploy admin-users` dan `supabase functions deploy identity-sign-in` dari root repo. Edge Functions memakai URL dan key yang disediakan otomatis oleh Supabase; kode juga mendukung variabel key legacy.
 4. Siapkan Flutter dengan `flutter run --dart-define=SUPABASE_URL=https://PROJECT_REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`.
 5. Untuk web admin, salin config contoh seperti dijelaskan di atas dan sajikan folder `web/` pada host yang sama agar `/admin/` tersedia.
+
+Untuk pengembangan lokal, salin `supabase/functions/.env.example` menjadi `supabase/functions/.env`, isi URL dan key proyek lokal, lalu jalankan `supabase functions serve admin-users --env-file supabase/functions/.env` atau `supabase functions serve identity-sign-in --env-file supabase/functions/.env`. File `.env` diabaikan Git; jangan pernah menaruh secret/service-role key di file Flutter atau web admin.
 
 Fungsi `identity-sign-in` menerima NISN/NIP/NBM dan PIN/kata sandi, lalu mengembalikan sesi Auth Supabase. Email internal Auth dibentuk dari hash nomor identitas. Fungsi ini membatasi percobaan gagal menjadi delapan kali per 15 menit per identitas. Akun admin awal harus memiliki email sekolah karena admin web masuk memakai email dan kata sandi. Saat admin membuat akun siswa, isi rombel aktif pada kolom penempatan (misalnya `Kelas 4A`) agar enrollment kelas dibuat. Penempatan guru seperti `Wali Kelas 4A` mengaitkan guru sebagai wali kelas.
 

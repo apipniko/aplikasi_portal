@@ -19,13 +19,27 @@ async function identityHash(identityNumber: string) {
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
 }
 
+function defaultApiKey(environmentValue: string | undefined) {
+  if (!environmentValue) return undefined;
+  try {
+    const keys = JSON.parse(environmentValue) as Record<string, string>;
+    return keys.default;
+  } catch {
+    return undefined;
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return response({ error: 'Metode tidak didukung.' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ??
+    Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ??
+    defaultApiKey(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS'));
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ??
+    Deno.env.get('SUPABASE_SECRET_KEY') ??
+    defaultApiKey(Deno.env.get('SUPABASE_SECRET_KEYS'));
   if (!url || !anonKey || !serviceKey) return response({ error: 'Layanan belum dikonfigurasi.' }, 500);
 
   try {
