@@ -408,6 +408,18 @@ create trigger submissions_guard_changes
 before insert or update on public.submissions
 for each row execute function public.guard_submission_changes();
 
+create or replace function public.set_submission_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+create trigger submissions_set_updated_at
+before update on public.submissions
+for each row execute function public.set_submission_updated_at();
+
 revoke all on function public.is_enrolled_student(uuid) from public;
 revoke all on function public.is_assigned_teacher(uuid) from public;
 revoke all on function public.can_access_classroom(uuid) from public;
