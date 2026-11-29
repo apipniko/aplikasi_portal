@@ -1,0 +1,81 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function response(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+async function identityHash(identityNumber: string) {
+  const bytes = new TextEncoder().encode(identityNumber.trim().toLowerCase());
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method !== 'POST') return response({ error: 'Metode tidak didukung.' }, 405);
+
+  const url = Deno.env.get('SUPABASE_URL');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY');
+  if (!url || !anonKey || !serviceKey) return response({ error: 'Layanan belum dikonfigurasi.' }, 500);
+
+  try {
+    const body = await request.json();
+    const identityNumber = String(body.identity_number ?? '').trim();
+    const password = String(body.password ?? '');
+    if (!identityNumber || !password || identityNumber.length > 40 || password.length > 100) {
+      return response({ error: 'Nomor identitas atau PIN/kata sandi tidak valid.' }, 400);
+    }
+
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const hashedIdentity = await identityHash(identityNumber);
+    const { data: attempt } = await admin.from('login_attempt_limits')
+      .select('locked_until').eq('identity_hash', hashedIdentity).maybeSingle();
+    if (attempt?.locked_until && new Date(attempt.locked_until).getTime() > Date.now()) {
+      return response({ error: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' }, 429);
+    }
+
+    const { data: profile } = await admin.from('profiles')
+      .select('id,full_name,identity_number,role,status,assignment_label,email')
+      .eq('identity_number', identityNumber).maybeSingle();
+    if (!profile || profile.status !== 'aktif') {
+      await admin.rpc('register_login_failure', { p_identity_hash: hashedIdentity });
+      return response({ error: 'Nomor identitas atau PIN/kata sandi tidak valid.' }, 401);
+    }
+
+    const alias = `${identityNumber.replace(/[^a-zA-Z0-9]/g, '')}@akun.madani.invalid`.toLowerCase();
+    const publicClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: signedIn, error } = await publicClient.auth.signInWithPassword({
+      email: alias,
+      password,
+    });
+    if (error || !signedIn.session) {
+      await admin.rpc('register_login_failure', { p_identity_hash: hashedIdentity });
+      return response({ error: 'Nomor identitas atau PIN/kata sandi tidak valid.' }, 401);
+    }
+    await admin.rpc('clear_login_failures', { p_identity_hash: hashedIdentity });
+    return response({
+      access_token: signedIn.session.access_token,
+      refresh_token: signedIn.session.refresh_token,
+      expires_in: signedIn.session.expires_in,
+      token_type: signedIn.session.token_type,
+      profile,
+    });
+  } catch (error) {
+    console.error('identity-sign-in failed', error);
+    return response({ error: 'Permintaan masuk tidak dapat diproses.' }, 500);
+  }
+});
