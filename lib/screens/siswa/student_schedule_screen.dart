@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+
 const _page = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
 const _green = Color(0xFF08492A);
@@ -17,12 +19,68 @@ class StudentScheduleScreen extends StatefulWidget {
 
 class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   String selectedDay = 'Senin';
+  List<({String day, _ScheduleSession session})>? _remoteSchedule;
+  bool _loadingSchedule = false;
+  String? _scheduleError;
 
   static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
   @override
+  void initState() {
+    super.initState();
+    if (PortalRepository.hasActiveSession) _loadSchedule();
+  }
+
+  Future<void> _loadSchedule() async {
+    setState(() => _loadingSchedule = true);
+    try {
+      final rows = await PortalRepository().studentSchedule();
+      final sessions = <({String day, _ScheduleSession session})>[];
+      const weekdayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      for (final row in rows) {
+        final weekday = (row['weekday'] as num).toInt();
+        if (weekday < 1 || weekday > weekdayNames.length) continue;
+        final teacher = row['teacher'];
+        final room = row['rooms'];
+        sessions.add((
+          day: weekdayNames[weekday - 1],
+          session: _ScheduleSession(
+            subject: row['subject_name'] as String,
+            start: _formatTime(row['starts_at']),
+            end: '${_formatTime(row['ends_at'])} WIB',
+            title: row['subject_name'] as String,
+            description: 'Jadwal pelajaran',
+            accent: _primary,
+            tint: const Color(0xFFE8F5EE),
+            icon: Icons.menu_book,
+            location: room is Map && room['name'] != null
+                ? room['name'] as String
+                : 'Ruang belum ditentukan',
+            teacher: teacher is Map ? teacher['full_name'] as String? : null,
+          ),
+        ));
+      }
+      if (mounted) setState(() => _remoteSchedule = sessions);
+    } catch (error) {
+      if (mounted) setState(() => _scheduleError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loadingSchedule = false);
+    }
+  }
+
+  String _formatTime(dynamic value) {
+    final parts = value.toString().split(':');
+    return parts.length < 2 ? value.toString() : '${parts[0]}.${parts[1]}';
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final schedule = _scheduleFor(selectedDay);
+    final schedule = _remoteSchedule == null
+        ? _scheduleFor(selectedDay)
+        : _remoteSchedule!
+              .where((item) => item.day == selectedDay)
+              .map((item) => item.session)
+              .toList();
 
     return Scaffold(
       backgroundColor: _page,
@@ -112,14 +170,29 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                ...schedule.map(
-                  (session) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: session.isBreak
-                        ? _BreakSession(session: session)
-                        : _LearningSession(session: session),
+                if (_loadingSchedule)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_scheduleError != null)
+                  _ScheduleMessage(
+                    message: 'Jadwal belum dapat dimuat. Periksa koneksi lalu buka kembali halaman ini.',
+                    onRetry: _loadSchedule,
+                  )
+                else if (schedule.isEmpty)
+                  const _ScheduleMessage(
+                    message: 'Belum ada jadwal yang diterbitkan untuk hari ini.',
+                  )
+                else
+                  ...schedule.map(
+                    (session) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: session.isBreak
+                          ? _BreakSession(session: session)
+                          : _LearningSession(session: session),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 4),
                 const _SuppliesCard(),
                 const SizedBox(height: 12),
@@ -531,6 +604,32 @@ class _ScheduleSession {
   final Color accent, tint;
   final IconData icon;
   final bool isBreak;
+}
+
+class _ScheduleMessage extends StatelessWidget {
+  const _ScheduleMessage({required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: _cardDecoration,
+    child: Row(
+      children: [
+        const Icon(Icons.info_outline, color: _primary),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message, style: const TextStyle(fontSize: 12))),
+        if (onRetry != null)
+          IconButton(
+            tooltip: 'Coba lagi',
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, color: _primary),
+          ),
+      ],
+    ),
+  );
 }
 
 List<_ScheduleSession> _scheduleFor(String day) {
