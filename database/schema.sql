@@ -513,7 +513,7 @@ create policy submissions_admin_all on public.submissions
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy submissions_student_read on public.submissions
   for select to authenticated using (
-    student_id = auth.uid() and public.can_access_assignment(assignment_id)
+    student_id = auth.uid() and public.current_portal_role() = 'siswa'
   );
 create policy submissions_student_insert on public.submissions
   for insert to authenticated with check (
@@ -539,7 +539,7 @@ create policy grades_admin_all on public.grades
 create policy grades_student_read on public.grades
   for select to authenticated using (
     student_id = auth.uid() and published_at is not null
-      and public.is_enrolled_student(classroom_id)
+      and public.current_portal_role() = 'siswa'
   );
 create policy grades_teacher_read on public.grades
   for select to authenticated using (public.is_assigned_teacher(classroom_id));
