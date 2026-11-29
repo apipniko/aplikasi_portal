@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+import 'student_materials_screen.dart';
+
 const _green = Color(0xFF08492A);
 const _primary = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
@@ -7,8 +10,25 @@ const _blue = Color(0xFF004C76);
 const _gold = Color(0xFFFBBF24);
 const _page = Color(0xFFF9F9FF);
 
-class StudentDashboardScreen extends StatelessWidget {
+class StudentDashboardScreen extends StatefulWidget {
   const StudentDashboardScreen({super.key});
+
+  @override
+  State<StudentDashboardScreen> createState() => _StudentDashboardScreenState();
+}
+
+class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
+  late Future<Map<String, dynamic>> _summaryFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    _summaryFuture = PortalRepository().studentDashboardSummary();
+  }
 
   @override
   Widget build(BuildContext context) {
