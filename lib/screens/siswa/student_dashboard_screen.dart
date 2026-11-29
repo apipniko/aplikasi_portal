@@ -41,9 +41,50 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                const _WelcomeBanner(),
-                const SizedBox(height: 16),
-                const _StatsGrid(),
+                if (PortalRepository.hasActiveSession)
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: _summaryFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Padding(
+                          padding: EdgeInsets.all(28),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      if (snapshot.hasError) {
+                        return Card(
+                          child: ListTile(
+                            title: Text('Ringkasan belum dapat dimuat: ${snapshot.error}'),
+                            trailing: IconButton(onPressed: () => setState(_load), icon: const Icon(Icons.refresh)),
+                          ),
+                        );
+                      }
+                      final data = snapshot.data!;
+                      final profile = data['profile'] as Map<String, dynamic>;
+                      final schedule = data['schedule'] as List<Map<String, dynamic>>;
+                      final assignments = data['assignments'] as List<Map<String, dynamic>>;
+                      final grades = data['grades'] as List<Map<String, dynamic>>;
+                      final pending = assignments.where((row) {
+                        final submissions = row['submissions'];
+                        if (submissions is! List || submissions.isEmpty) return true;
+                        final status = (submissions.first as Map)['status'];
+                        return status != 'terkirim' && status != 'dinilai';
+                      }).length;
+                      final average = grades.isEmpty ? null : grades.map((row) => (row['score'] as num).toDouble()).reduce((a, b) => a + b) / grades.length;
+                      return Column(
+                        children: [
+                          _WelcomeBanner(name: profile['full_name'] as String? ?? 'Siswa', assignmentLabel: profile['assignment_label'] as String? ?? 'Kelas'),
+                          const SizedBox(height: 16),
+                          _StatsGrid(scheduleCount: schedule.length, taskCount: pending, average: average),
+                        ],
+                      );
+                    },
+                  )
+                else ...[
+                  const _WelcomeBanner(),
+                  const SizedBox(height: 16),
+                  const _StatsGrid(),
+                ],
                 const SizedBox(height: 16),
                 _SectionTitle(
                   dot: _primary,
