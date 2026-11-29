@@ -25,6 +25,7 @@ if (!config?.url || !config?.publishableKey) {
   async function fetchProfiles() {
     const { data, error } = await supabase.from('profiles')
       .select('id,full_name,identity_number,role,status,assignment_label,email')
+      .neq('role', 'admin')
       .order('full_name');
     if (error) throw error;
     window.users = data.map((profile) => ({
