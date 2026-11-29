@@ -426,8 +426,8 @@ class _StatsGrid extends StatelessWidget {
                 badge: 'Hari ini',
                 badgeBackground: Color(0xFFE7EEFF),
                 badgeColor: _ink,
-                value: '3 Mapel',
-                detail: '07.00 - 12.00 WIB',
+                value: ' Mapel',
+                detail: 'Jadwal terdaftar hari ini',
               ),
             ),
             const SizedBox(width: 8),
@@ -439,8 +439,8 @@ class _StatsGrid extends StatelessWidget {
                 badge: 'Aktif',
                 badgeBackground: Color(0xFFFEF3C7),
                 badgeColor: Color(0xFF855300),
-                value: '2 Tugas',
-                detail: '1 perlu segera dikirim!',
+                value: ' Tugas',
+                detail: 'Perlu diselesaikan',
                 detailColor: Color(0xFF855300),
               ),
             ),
@@ -479,7 +479,7 @@ class _StatsGrid extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          '88.4',
+                          average?.toStringAsFixed(1) ?? '—',
                           style: TextStyle(
                             fontSize: 18,
                             color: _ink,
