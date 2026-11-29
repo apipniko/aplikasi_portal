@@ -397,12 +397,9 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       FilledButton.icon(
-        onPressed: _scoreController.text.isEmpty
+        onPressed: _scoreController.text.isEmpty || _saving
             ? null
-            : () {
-                _showSavedMessage(context, 'Nilai berhasil dikirim ke siswa');
-                Navigator.pop(context);
-              },
+            : () => _saveGrade(requestRevision: false),
         icon: const Icon(Icons.check_circle),
         label: const Text('Simpan & Kirim Nilai ke Siswa'),
         style: FilledButton.styleFrom(
