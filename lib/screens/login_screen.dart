@@ -16,7 +16,8 @@ class LoginScreen extends StatefulWidget {
     String identity,
     String password,
     String role,
-  ) onLogin;
+  )
+  onLogin;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
