@@ -273,11 +273,33 @@ class PortalRepository {
     final rows = await _client
         .from('assignments')
         .select(
-          'id,classroom_id,subject_name,title,instructions,due_at,status,created_at,submissions(id,student_id,status,submitted_at,score,profiles!submissions_student_id_fkey(full_name,identity_number))',
+          'id,classroom_id,subject_name,title,category,weight,instructions,due_at,allow_late,status,created_at,submissions(id,student_id,status,answer_text,file_path,submitted_at,score,feedback,profiles!submissions_student_id_fkey(full_name,identity_number))',
         )
         .inFilter('classroom_id', classroomIds)
         .order('created_at', ascending: false);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> teacherSubmissions({
+    String? classroomId,
+  }) async {
+    final assignments = await teacherAssignments(classroomId: classroomId);
+    final results = <Map<String, dynamic>>[];
+    for (final assignment in assignments) {
+      final submissions = assignment['submissions'];
+      if (submissions is! List) continue;
+      for (final submission in submissions) {
+        if (submission is! Map) continue;
+        results.add({
+          ...Map<String, dynamic>.from(submission),
+          'assignment_id': assignment['id'],
+          'assignment_title': assignment['title'],
+          'subject_name': assignment['subject_name'],
+          'due_at': assignment['due_at'],
+        });
+      }
+    }
+    return results;
   }
 
   Future<void> createAssignment({
