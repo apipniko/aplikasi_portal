@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/portal_repository.dart';
+
 const _page = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
 const _green = Color(0xFF08492A);
@@ -18,6 +20,13 @@ class AnnouncementsScreen extends StatefulWidget {
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   bool ptsExpanded = false;
   String selectedCategory = 'all';
+  late Future<List<Map<String, dynamic>>> announcementsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    announcementsFuture = PortalRepository().announcements();
+  }
 
   static const categories = [
     ('all', 'Semua Agenda'),
@@ -43,101 +52,150 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
-                const _ContextBadge(),
-                const SizedBox(height: 12),
-                _PtsHero(
-                  expanded: ptsExpanded,
-                  onPressed: () => setState(() => ptsExpanded = !ptsExpanded),
-                ),
-                if (ptsExpanded) ...[
-                  const SizedBox(height: 8),
-                  _PtsRules(
-                    onClose: () {
-                      setState(() => ptsExpanded = false);
-                    },
-                  ),
-                ],
-                const SizedBox(height: 12),
-                const _UniformCard(),
-                const SizedBox(height: 16),
-                const Text(
-                  'Kategori & Topik',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 42,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, index) {
-                      final category = categories[index];
-                      final active = category.$1 == selectedCategory;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: () =>
-                            setState(() => selectedCategory = category.$1),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: active ? _primary : const Color(0xFFE7EEFF),
-                            borderRadius: BorderRadius.circular(999),
+                if (PortalRepository.hasActiveSession)
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: announcementsFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return ListTile(
+                          title: Text(
+                            'Pengumuman gagal dimuat: ${snapshot.error}',
                           ),
-                          child: Text(
-                            category.$2,
+                          trailing: IconButton(
+                            onPressed: () => setState(
+                              () => announcementsFuture = PortalRepository()
+                                  .announcements(),
+                            ),
+                            icon: const Icon(Icons.refresh),
+                          ),
+                        );
+                      }
+                      final rows = snapshot.data ?? [];
+                      if (rows.isEmpty) return const _EmptyAgenda();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _ContextBadge(),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Pengumuman Terbaru',
                             style: TextStyle(
-                              color: active
-                                  ? Colors.white
-                                  : const Color(0xFF3F4941),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              color: _ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < rows.length; i++) ...[
+                            _AnnouncementBackendCard(row: rows[i]),
+                            if (i < rows.length - 1) const SizedBox(height: 12),
+                          ],
+                        ],
                       );
                     },
+                  )
+                else ...[
+                  const _ContextBadge(),
+                  const SizedBox(height: 12),
+                  _PtsHero(
+                    expanded: ptsExpanded,
+                    onPressed: () => setState(() => ptsExpanded = !ptsExpanded),
                   ),
-                ),
-                const SizedBox(height: 12),
-                if (agendas.isEmpty)
-                  const _EmptyAgenda()
-                else
-                  for (var i = 0; i < agendas.length; i++) ...[
-                    _AgendaCard(
-                      item: agendas[i],
-                      onPressed: () => _showDetail(context, agendas[i].title),
+                  if (ptsExpanded) ...[
+                    const SizedBox(height: 8),
+                    _PtsRules(
+                      onClose: () {
+                        setState(() => ptsExpanded = false);
+                      },
                     ),
-                    if (i != agendas.length - 1) const SizedBox(height: 12),
                   ],
-                const SizedBox(height: 12),
-                const _ContactCard(),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE7EEFF),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Text(
-                    'Data Contoh Prototipe • Portal Informasi Akademik Siswa',
-                    textAlign: TextAlign.center,
+                  const SizedBox(height: 12),
+                  const _UniformCard(),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Kategori & Topik',
                     style: TextStyle(
-                      color: Colors.black54,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                      color: _ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 42,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: categories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, index) {
+                        final category = categories[index];
+                        final active = category.$1 == selectedCategory;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () =>
+                              setState(() => selectedCategory = category.$1),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? _primary
+                                  : const Color(0xFFE7EEFF),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              category.$2,
+                              style: TextStyle(
+                                color: active
+                                    ? Colors.white
+                                    : const Color(0xFF3F4941),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (agendas.isEmpty)
+                    const _EmptyAgenda()
+                  else
+                    for (var i = 0; i < agendas.length; i++) ...[
+                      _AgendaCard(
+                        item: agendas[i],
+                        onPressed: () => _showDetail(context, agendas[i].title),
+                      ),
+                      if (i != agendas.length - 1) const SizedBox(height: 12),
+                    ],
+                  const SizedBox(height: 12),
+                  const _ContactCard(),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7EEFF),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Text(
+                      'Data Contoh Prototipe • Portal Informasi Akademik Siswa',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.black54,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -727,6 +785,102 @@ class _UniformItem extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AnnouncementBackendCard extends StatelessWidget {
+  const _AnnouncementBackendCard({required this.row});
+  final Map<String, dynamic> row;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = row['profiles'] as Map?;
+    final author = profile?['full_name'] as String? ?? 'Sekolah';
+    final published = DateTime.tryParse(row['published_at'] as String? ?? '')
+        ?.toLocal();
+    final date = published == null
+        ? ''
+        : '${published.day}/${published.month}/${published.year}';
+    final title = row['title'] as String? ?? 'Pengumuman';
+    final body = row['body'] as String? ?? '';
+    return Card(
+      color: Colors.white,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(child: Text(body)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.campaign, color: _primary, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      author,
+                      style: const TextStyle(
+                        color: _primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    date,
+                    style: const TextStyle(color: Colors.black54, fontSize: 10),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                body,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.black54,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                row['audience_classroom_id'] == null
+                    ? 'Untuk seluruh warga sekolah'
+                    : 'Pengumuman rombel',
+                style: const TextStyle(
+                  color: _blue,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -104,7 +104,16 @@ class PortalRepository {
         .eq('classroom_id', classroomId)
         .isFilter('ended_at', null)
         .order('enrolled_at');
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    return rows.map((row) {
+      final assignment = Map<String, dynamic>.from(row);
+      final submissions = assignment['submissions'];
+      if (submissions is List && submissions.isNotEmpty) {
+        assignment['submissions'] = [
+          Map<String, dynamic>.from(submissions.first as Map),
+        ];
+      }
+      return assignment;
+    }).toList();
   }
 
   Future<List<Map<String, dynamic>>> studentSchedule() async {
@@ -120,6 +129,32 @@ class PortalRepository {
         .order('weekday')
         .order('starts_at');
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<Map<String, dynamic>> studentScheduleContext() async {
+    final classroomId = await _studentClassroomId();
+    if (classroomId == null) {
+      return {'classroom': null, 'term': null, 'homeroom_teacher': null};
+    }
+    final classroom = await _client
+        .from('classrooms')
+        .select(
+          'id,name,grade,section,rooms(name),homeroom_teacher:profiles!classrooms_homeroom_teacher_fk(full_name)',
+        )
+        .eq('id', classroomId)
+        .maybeSingle();
+    final term = await _client
+        .from('terms')
+        .select('period,academic_years!inner(name,is_current)')
+        .eq('academic_years.is_current', true)
+        .maybeSingle();
+    return {
+      'classroom': classroom,
+      'term': term,
+      'homeroom_teacher': classroom != null
+          ? classroom['homeroom_teacher']
+          : null,
+    };
   }
 
   Future<Map<String, dynamic>> studentDashboardSummary() async {
@@ -197,6 +232,20 @@ class PortalRepository {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  Future<List<String>> teacherSubjects() async {
+    final materials = await teacherMaterials();
+    final assignments = await teacherAssignments();
+    final names = <String>{
+      for (final row in materials)
+        if ((row['subject_name'] as String? ?? '').trim().isNotEmpty)
+          (row['subject_name'] as String).trim(),
+      for (final row in assignments)
+        if ((row['subject_name'] as String? ?? '').trim().isNotEmpty)
+          (row['subject_name'] as String).trim(),
+    }.toList()..sort();
+    return ['Semua', ...names];
+  }
+
   Future<void> createMaterial({
     required String classroomId,
     required String subject,
@@ -245,6 +294,34 @@ class PortalRepository {
     return _client.storage
         .from('portal-materials')
         .createSignedUrl(filePath, 60 * 60);
+  }
+
+  Future<void> deleteMaterial({
+    required String materialId,
+    String? filePath,
+  }) async {
+    await _client.from('materials').delete().eq('id', materialId);
+    if (filePath != null && filePath.isNotEmpty) {
+      try {
+        await _client.storage.from('portal-materials').remove([filePath]);
+      } catch (_) {
+        // A failed storage cleanup must not reverse the database deletion.
+      }
+    }
+  }
+
+  Future<void> setMaterialPublished({
+    required String materialId,
+    required bool publish,
+  }) async {
+    await _client
+        .from('materials')
+        .update({
+          'published_at': publish
+              ? DateTime.now().toUtc().toIso8601String()
+              : null,
+        })
+        .eq('id', materialId);
   }
 
   Future<String> signedSubmissionUrl(String filePath) async {
@@ -367,16 +444,23 @@ class PortalRepository {
   }) async {
     final existing = await _client
         .from('submissions')
-        .select('id')
+        .select('id,status,file_path')
         .eq('assignment_id', assignmentId)
         .eq('student_id', _userId)
         .maybeSingle();
+    final oldFilePath = existing?['file_path'] as String?;
+    final oldStatus = existing?['status'] as String?;
     final payload = {
       'assignment_id': assignmentId,
       'student_id': _userId,
       'answer_text': answer.trim(),
       'file_path': filePath,
-      'status': submit ? 'terkirim' : 'draf',
+      // The database keeps revision requests in this state until resubmitted.
+      'status': submit
+          ? 'terkirim'
+          : oldStatus == 'perlu_revisi'
+          ? 'perlu_revisi'
+          : 'draf',
     };
     if (existing == null) {
       await _client.from('submissions').insert(payload);
@@ -385,6 +469,13 @@ class PortalRepository {
           .from('submissions')
           .update(payload)
           .eq('id', existing['id']);
+    }
+    if (oldFilePath != null && oldFilePath != filePath) {
+      try {
+        await _client.storage.from('portal-submissions').remove([oldFilePath]);
+      } catch (_) {
+        // Keep a successful submission successful if orphan cleanup fails.
+      }
     }
   }
 
@@ -402,6 +493,9 @@ class PortalRepository {
         .eq('id', submissionId)
         .single();
     final assignment = submission['assignments'] as Map<String, dynamic>;
+    if (requestRevision && feedback.trim().isEmpty) {
+      throw ArgumentError('Berikan catatan yang perlu diperbaiki siswa.');
+    }
     await _client
         .from('submissions')
         .update({

@@ -371,6 +371,11 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                               as Map,
                                         )
                                       : null,
+                                  readOnly:
+                                      _submissionStatus(row['submissions']) ==
+                                          'terkirim' ||
+                                      _submissionStatus(row['submissions']) ==
+                                          'dinilai',
                                   onSubmitted: () => setState(_reload),
                                 ),
                               ),
@@ -479,6 +484,7 @@ void _openAssignment(
   String? assignmentId,
   Map<String, dynamic>? submission,
   VoidCallback? onSubmitted,
+  bool readOnly = false,
   bool isAudio = true,
 }) {
   Navigator.push(
@@ -494,9 +500,16 @@ void _openAssignment(
         assignmentId: assignmentId,
         submission: submission,
         onSubmitted: onSubmitted,
+        readOnly: readOnly,
       ),
     ),
   );
+}
+
+String? _submissionStatus(dynamic submissions) {
+  if (submissions is! List || submissions.isEmpty) return null;
+  final first = submissions.first;
+  return first is Map ? first['status'] as String? : null;
 }
 
 String _deadline(String? value) {
@@ -531,7 +544,21 @@ class _BackendAssignmentCard extends StatelessWidget {
     final subject = row['subject_name'] as String? ?? 'Mata Pelajaran';
     final instructions = row['instructions'] as String? ?? '';
     final submissions = row['submissions'];
-    final submitted = submissions is List && submissions.isNotEmpty;
+    final status = _submissionStatus(submissions);
+    final statusLabel = switch (status) {
+      'perlu_revisi' => 'Perlu revisi',
+      'terkirim' => 'Menunggu penilaian',
+      'dinilai' => 'Sudah dinilai',
+      'draf' => 'Draf tersimpan',
+      _ => 'Belum dikumpulkan',
+    };
+    final buttonLabel = switch (status) {
+      'perlu_revisi' => 'Perbaiki jawaban',
+      'terkirim' || 'dinilai' => 'Lihat jawaban dan umpan balik',
+      'draf' => 'Lanjutkan draf',
+      _ => 'Kumpulkan tugas',
+    };
+    final submitted = status != null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -558,16 +585,20 @@ class _BackendAssignmentCard extends StatelessWidget {
             Text(instructions, maxLines: 3, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             Text(
-              'Tenggat: ${_deadline(row['due_at'] as String?)} · ${submitted ? 'Sudah dikumpulkan' : 'Belum dikumpulkan'}',
+              'Tenggat: ${_deadline(row['due_at'] as String?)} · $statusLabel',
               style: const TextStyle(fontSize: 11),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: onPressed,
-              icon: Icon(submitted ? Icons.edit : Icons.upload_file),
-              label: Text(
-                submitted ? 'Lihat / perbarui jawaban' : 'Kumpulkan tugas',
+              icon: Icon(
+                status == 'perlu_revisi' || status == 'draf'
+                    ? Icons.edit
+                    : submitted
+                    ? Icons.visibility_outlined
+                    : Icons.upload_file,
               ),
+              label: Text(buttonLabel),
             ),
           ],
         ),

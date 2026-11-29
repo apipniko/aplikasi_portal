@@ -15,6 +15,7 @@ import 'guru/create_assignment_screen.dart';
 import 'guru/submissions_screen.dart';
 import 'guru/grade_submission_screen.dart';
 import 'guru/grade_management_screen.dart';
+import 'guru/teacher_announcement_screen.dart';
 
 class PortalRoute {
   const PortalRoute(this.group, this.title, this.page);
@@ -50,4 +51,5 @@ final portalRoutes = <PortalRoute>[
   PortalRoute('Guru', 'Tugas Masuk untuk Dikoreksi', const SubmissionsScreen()),
   PortalRoute('Guru', 'Beri Nilai dan Koreksi', const GradeSubmissionScreen()),
   PortalRoute('Guru', 'Kelola Input Nilai', const GradeManagementScreen()),
+  PortalRoute('Guru', 'Buat Pengumuman', const TeacherAnnouncementScreen()),
 ];

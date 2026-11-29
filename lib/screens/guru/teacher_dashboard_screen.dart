@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/portal_repository.dart';
 import 'teacher_schedule_screen.dart';
 import 'teacher_materials_screen.dart';
+import 'teacher_announcement_screen.dart';
 
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
@@ -68,6 +69,12 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                 context,
                 MaterialPageRoute<void>(
                   builder: (_) => const TeacherMaterialsScreen(),
+                ),
+              ),
+              onOpenAnnouncements: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const TeacherAnnouncementScreen(),
                 ),
               ),
             );
@@ -275,9 +282,10 @@ class _BackendTeacherDashboard extends StatelessWidget {
     required this.data,
     required this.onOpenSchedule,
     required this.onOpenMaterials,
+    required this.onOpenAnnouncements,
   });
   final Map<String, dynamic> data;
-  final VoidCallback onOpenSchedule, onOpenMaterials;
+  final VoidCallback onOpenSchedule, onOpenMaterials, onOpenAnnouncements;
 
   String _clock(dynamic value) {
     final parts = '$value'.split(':');
@@ -393,6 +401,10 @@ class _BackendTeacherDashboard extends StatelessWidget {
             TextButton(
               onPressed: onOpenMaterials,
               child: const Text('Kelola materi & tugas'),
+            ),
+            TextButton(
+              onPressed: onOpenAnnouncements,
+              child: const Text('Buat warta'),
             ),
           ],
         ),

@@ -22,6 +22,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   List<({String day, _ScheduleSession session})>? _remoteSchedule;
   bool _loadingSchedule = false;
   String? _scheduleError;
+  Map<String, dynamic>? _scheduleContext;
 
   static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
@@ -35,6 +36,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
     setState(() => _loadingSchedule = true);
     try {
       final rows = await PortalRepository().studentSchedule();
+      final scheduleContext = await PortalRepository().studentScheduleContext();
       final sessions = <({String day, _ScheduleSession session})>[];
       const weekdayNames = [
         'Senin',
@@ -67,7 +69,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
           ),
         ));
       }
-      if (mounted) setState(() => _remoteSchedule = sessions);
+      if (mounted) {
+        setState(() {
+          _remoteSchedule = sessions;
+          _scheduleContext = scheduleContext;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _scheduleError = error.toString());
     } finally {
@@ -98,7 +105,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
-                const _ClassInfoCard(),
+                _ClassInfoCard(contextData: _scheduleContext),
                 const SizedBox(height: 12),
                 const _SchoolTimeBanner(),
                 const SizedBox(height: 12),
@@ -332,10 +339,21 @@ class _ScheduleHeader extends StatelessWidget {
 }
 
 class _ClassInfoCard extends StatelessWidget {
-  const _ClassInfoCard();
+  const _ClassInfoCard({this.contextData});
+  final Map<String, dynamic>? contextData;
 
   @override
   Widget build(BuildContext context) {
+    final classroom = contextData?['classroom'];
+    final term = contextData?['term'];
+    final year = term is Map ? term['academic_years'] : null;
+    final room = classroom is Map ? classroom['rooms'] : null;
+    final homeroom = contextData?['homeroom_teacher'];
+    final className = classroom is Map
+        ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
+        : PortalRepository.hasActiveSession
+        ? 'Rombel belum ditetapkan'
+        : 'Kelas 4A';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration,
@@ -361,14 +379,17 @@ class _ClassInfoCard extends StatelessWidget {
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: const [
+                    children: [
                       _SmallPill(
-                        text: 'Tahun Ajaran 2024/2025',
+                        text: year is Map
+                            ? 'Tahun Ajaran ${year['name']}'
+                            : 'Tahun ajaran aktif',
                         background: Color(0xFFE8F5EE),
                         foreground: _primary,
                       ),
                       _SmallPill(
-                        text: 'Semester Genap',
+                        text:
+                            'Semester ${term is Map ? term['period'] ?? 'aktif' : 'aktif'}',
                         background: Color(0xFFDEE8FF),
                         foreground: Color(0xFF3F4941),
                       ),
@@ -378,12 +399,12 @@ class _ClassInfoCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Jadwal Belajar Kelas 4A',
+                              'Jadwal Belajar $className',
                               style: TextStyle(
                                 color: _ink,
                                 fontSize: 22,
@@ -398,7 +419,7 @@ class _ClassInfoCard extends StatelessWidget {
                                 SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    'Rombel 4A • Ruang Kelas 04 (Gedung Ibnu Sina Lt. 1)',
+                                    'Rombel ${classroom is Map ? classroom['name'] ?? className : className} • ${room is Map ? room['name'] ?? 'Ruang belum ditentukan' : 'Ruang belum ditentukan'}',
                                     maxLines: 2,
                                     style: TextStyle(
                                       color: Colors.black54,
@@ -439,11 +460,18 @@ class _ClassInfoCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 16,
                   backgroundColor: _gold,
                   child: Text(
-                    'SA',
+                    homeroom is Map && homeroom['full_name'] is String
+                        ? (homeroom['full_name'] as String)
+                              .split(' ')
+                              .take(2)
+                              .map((part) => part.isEmpty ? '' : part[0])
+                              .join()
+                              .toUpperCase()
+                        : '—',
                     style: TextStyle(
                       color: _ink,
                       fontSize: 11,
@@ -452,7 +480,7 @@ class _ClassInfoCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -461,7 +489,10 @@ class _ClassInfoCard extends StatelessWidget {
                         style: TextStyle(color: Colors.black54, fontSize: 10),
                       ),
                       Text(
-                        'Ustzh. Siti Aminah, S.Pd.',
+                        homeroom is Map
+                            ? homeroom['full_name'] as String? ??
+                                  'Belum ditetapkan'
+                            : 'Belum ditetapkan',
                         style: TextStyle(
                           color: _ink,
                           fontSize: 12,
@@ -474,7 +505,7 @@ class _ClassInfoCard extends StatelessWidget {
                 SizedBox(
                   height: 40,
                   child: FilledButton.icon(
-                    onPressed: () {},
+                    onPressed: null,
                     style: FilledButton.styleFrom(
                       backgroundColor: _primary,
                       shape: RoundedRectangleBorder(

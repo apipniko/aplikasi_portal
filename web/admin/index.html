@@ -28,12 +28,13 @@
     <div>
       <div class="brand"><img src="../icons/Icon-192.png" alt=""><div><strong>SD Muhammadiyah</strong><small>Tamantirto · Bantul</small></div></div>
       <div class="nav-label">Navigasi utama</div>
-      <nav class="nav"><a href="#ringkasan"><span class="icon">grid_view</span>Dashboard Utama</a><a class="active" href="#pengguna"><span class="icon">manage_accounts</span>Kelola Data Pengguna</a><a href="#rombel"><span class="icon">meeting_room</span>Rombel &amp; Ruang</a><a href="#kalender"><span class="icon">calendar_month</span>Kalender &amp; Jadwal</a><a href="#warta"><span class="icon">campaign</span>Warta &amp; Pengumuman</a></nav>
+      <nav class="nav"><a href="#pengguna"><span class="icon">manage_accounts</span>Kelola Data Pengguna</a><a href="#akademik"><span class="icon">school</span>Data Akademik</a></nav>
     </div>
     <div class="sidebar-foot"><strong>Admin Sistem</strong><br>Halaman admin terpisah dari portal guru dan siswa.<br><span id="storageLabel">Data tersimpan di browser ini</span></div>
   </aside>
   <header class="topbar"><div class="top-left"><button class="mobile-toggle" id="menuToggle" aria-label="Buka navigasi"><span class="icon">menu</span></button><div><div class="school-name">SD Muhammadiyah Tamantirto</div><div class="school-place">Geblagan, Tamantirto, Kasihan, Bantul, DI Yogyakarta</div></div></div><div class="admin-profile"><div class="profile-copy"><b>Admin Portal</b><small>Administrator</small></div><div class="avatar"><span class="icon">person</span></div></div></header>
   <main class="main" id="pengguna">
+    <section id="akademik" style="margin-bottom:24px"><div id="academicAdmin"></div></section>
     <div class="notice"><div><b>Direktori pengguna</b> <span>· Kelola akun portal sekolah dari halaman admin.</span></div><div class="right"><span class="tag">Mode pratinjau · data contoh</span></div></div>
     <section class="heading"><div><div class="eyebrow">Modul pengelolaan akun</div><h1>Manajemen Pengguna</h1><p>Kelola identitas, peran, rombel, dan status akses siswa, guru, serta staf.</p></div><div class="actions"><button class="btn" id="exportBtn"><span class="icon">download</span>Ekspor CSV</button><button class="btn" id="importBtn"><span class="icon">upload_file</span>Impor CSV</button><input type="file" id="importFile" accept=".csv,text/csv" hidden><button class="btn primary" id="addBtn"><span class="icon">person_add</span>Tambah pengguna</button></div></section>
     <div class="layout"><section class="stack">

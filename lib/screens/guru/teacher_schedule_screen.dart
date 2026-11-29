@@ -104,13 +104,17 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
           color: const Color(0xFFF0F3FF),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _StatusBadge('Semester Genap 2024/2025'),
+                  _StatusBadge(
+                    scheduleFuture == null
+                        ? 'Jadwal Contoh'
+                        : 'Jadwal dari data sekolah',
+                  ),
                   SizedBox(height: 8),
                   Text(
                     'Jadwal & Agenda Guru',
@@ -121,8 +125,10 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
                     ),
                   ),
                   Text(
-                    'Ustadzah Rahma, S.Pd. • Wali Kelas 4A',
-                    style: TextStyle(color: _muted, fontSize: 12),
+                    scheduleFuture == null
+                        ? 'Contoh tampilan jadwal'
+                        : 'Jadwal kelas yang ditugaskan kepada Anda',
+                    style: const TextStyle(color: _muted, fontSize: 12),
                   ),
                 ],
               ),
@@ -216,25 +222,27 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       ] else
         _remoteSchedule(),
       const SizedBox(height: 16),
-      const Text(
-        'Rencana Agenda Mendatang',
-        style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
-      ),
-      const SizedBox(height: 8),
-      const _AgendaCard(
-        date: '10\nMar',
-        title: 'Persiapan PTS Genap',
-        detail: 'Penyusunan kisi-kisi dan naskah soal Kemuhammadiyahan.',
-      ),
-      const SizedBox(height: 8),
-      const _AgendaCard(
-        date: '🌙',
-        title: 'Pendampingan Baitul Arqam Ramadhan',
-        detail: 'Tadarus dan halaqah santri kelas 4A.',
-      ),
-      const SizedBox(height: 12),
+      if (scheduleFuture == null) ...[
+        const Text(
+          'Rencana Agenda Mendatang',
+          style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        const _AgendaCard(
+          date: '10\nMar',
+          title: 'Persiapan PTS Genap',
+          detail: 'Penyusunan kisi-kisi dan naskah soal Kemuhammadiyahan.',
+        ),
+        const SizedBox(height: 8),
+        const _AgendaCard(
+          date: '🌙',
+          title: 'Pendampingan Baitul Arqam Ramadhan',
+          detail: 'Tadarus dan halaqah santri kelas 4A.',
+        ),
+        const SizedBox(height: 12),
+      ],
       FilledButton.icon(
-        onPressed: () {},
+        onPressed: null,
         icon: const Icon(Icons.download),
         label: const Text('Unduh Jadwal Lengkap (PDF)'),
         style: FilledButton.styleFrom(

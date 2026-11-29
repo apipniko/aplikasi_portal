@@ -21,6 +21,7 @@ class GradeSubmissionScreen extends StatefulWidget {
     this.answerText = '',
     this.initialScore,
     this.initialFeedback = '',
+    this.submissionFilePath,
   });
 
   final String studentName;
@@ -33,6 +34,7 @@ class GradeSubmissionScreen extends StatefulWidget {
   final String answerText;
   final num? initialScore;
   final String initialFeedback;
+  final String? submissionFilePath;
 
   @override
   State<GradeSubmissionScreen> createState() => _GradeSubmissionScreenState();
@@ -75,6 +77,54 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
     if (_score >= 80) return 'Jayyid Jiddan (B)';
     if (_score >= 75) return 'Jayyid (C)';
     return 'Perlu Bimbingan';
+  }
+
+  Future<void> _openSubmissionFile() async {
+    final path = widget.submissionFilePath;
+    if (path == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tidak ada berkas pada kiriman ini.')),
+      );
+      return;
+    }
+    try {
+      final url = await PortalRepository().signedSubmissionUrl(path);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Berkas jawaban siswa'),
+          content: SelectableText(url),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Tutup'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: url));
+                if (context.mounted) {
+                  Navigator.pop(context);
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(this.context).showSnackBar(
+                    const SnackBar(content: Text('Tautan berkas disalin.')),
+                  );
+                }
+              },
+              icon: const Icon(Icons.copy),
+              label: const Text('Salin tautan'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Berkas gagal dibuka: $error')));
+      }
+    }
   }
 
   @override
@@ -125,9 +175,13 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
               padding: const EdgeInsets.all(14),
               child: Text(widget.answerText),
             ),
-          )
-        else
-          _DocumentCard(fileName: widget.fileName, fileSize: widget.fileSize),
+          ),
+        if (widget.submissionFilePath != null)
+          _DocumentCard(
+            fileName: widget.fileName,
+            fileSize: widget.fileSize,
+            onOpen: _openSubmissionFile,
+          ),
         const SizedBox(height: 12),
         _gradingCard(),
         const SizedBox(height: 12),
@@ -305,23 +359,29 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        const _RubricItem(
-          title: '1. Fakta & Sejarah Kemuhammadiyahan',
-          score: 95,
-          note: "Pemahaman berdirinya 18 November 1912 dan teologi Al-Ma'un tepat.",
-        ),
-        const SizedBox(height: 7),
-        const _RubricItem(
-          title: '2. Kerapian Bahasa & Sistematika Resume',
-          score: 92,
-          note: 'Runtun, penggunaan ejaan baku memadai untuk siswa kelas 4.',
-        ),
-        const SizedBox(height: 7),
-        const _RubricItem(
-          title: '3. Nilai Karakter & Akhlak ISMUBA',
-          score: 98,
-          note: 'Menonjolkan nilai kepedulian yatim dhuafa dan disiplin kepanduan HW.',
-        ),
+        if (widget.submissionId == null) ...[
+          const _RubricItem(
+            title: '1. Fakta & Sejarah Kemuhammadiyahan',
+            score: 95,
+            note: "Pemahaman berdirinya 18 November 1912 dan teologi Al-Ma'un tepat.",
+          ),
+          const SizedBox(height: 7),
+          const _RubricItem(
+            title: '2. Kerapian Bahasa & Sistematika Resume',
+            score: 92,
+            note: 'Runtun, penggunaan ejaan baku memadai untuk siswa kelas 4.',
+          ),
+          const SizedBox(height: 7),
+          const _RubricItem(
+            title: '3. Nilai Karakter & Akhlak ISMUBA',
+            score: 98,
+            note: 'Menonjolkan nilai kepedulian yatim dhuafa dan disiplin kepanduan HW.',
+          ),
+        ] else
+          const Text(
+            'Gunakan catatan guru di bawah untuk memberi umpan balik pada kiriman ini.',
+            style: TextStyle(color: _muted, fontSize: 11),
+          ),
         const SizedBox(height: 14),
         Row(
           children: [
@@ -603,8 +663,13 @@ class _StudentCard extends StatelessWidget {
 }
 
 class _DocumentCard extends StatelessWidget {
-  const _DocumentCard({required this.fileName, required this.fileSize});
+  const _DocumentCard({
+    required this.fileName,
+    required this.fileSize,
+    required this.onOpen,
+  });
   final String fileName, fileSize;
+  final VoidCallback onOpen;
   @override
   Widget build(BuildContext context) {
     final isPdf = fileName.toLowerCase().endsWith('.pdf');
@@ -683,29 +748,9 @@ class _DocumentCard extends StatelessWidget {
               color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'PRATINJAU LEMBAR KERJA SISWA',
-                      style: TextStyle(
-                        color: _green,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      'Halaman 1 dari 2',
-                      style: TextStyle(color: _muted, fontSize: 9),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8),
-                _DocumentPreviewText(),
-              ],
+            child: const Text(
+              'Berkas disimpan secara privat. Buka tautan sementara untuk melihat atau mengunduh berkas.',
+              style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
             ),
           ),
           const SizedBox(height: 10),
@@ -713,9 +758,9 @@ class _DocumentCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: onOpen,
                   icon: const Icon(Icons.download, size: 17),
-                  label: const Text('Unduh PDF'),
+                  label: const Text('Buka tautan berkas'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _ink,
                     backgroundColor: const Color(0xFFE7EEFF),
@@ -726,7 +771,7 @@ class _DocumentCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: onOpen,
                   icon: const Icon(Icons.open_in_full, size: 17),
                   label: const Text('Buka Dokumen'),
                   style: OutlinedButton.styleFrom(
@@ -742,42 +787,6 @@ class _DocumentCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DocumentPreviewText extends StatelessWidget {
-  const _DocumentPreviewText();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(11),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(9),
-    ),
-    child: const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Ringkasan Perjuangan KH Ahmad Dahlan Mendirikan Persyarikatan Muhammadiyah Tahun 1912 di Kauman Yogyakarta',
-          style: TextStyle(
-            color: _ink,
-            fontSize: 13,
-            height: 1.35,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        SizedBox(height: 8),
-        Text(
-          'Kyai Haji Ahmad Dahlan (Muhammad Darwis) lahir di Kampung Kauman Yogyakarta. Beliau prihatin melihat kondisi umat Islam yang mengalami kebodohan dan keterbelakangan. Terinspirasi oleh ajaran mulia dalam Surat Al-Ma’un, Kyai Dahlan mengajarkan bahwa keimanan sejati wajib dibuktikan dengan kepedulian nyata terhadap fakir miskin, pertolongan bagi anak yatim, dan pembaharuan bidang pendidikan modern.',
-          style: TextStyle(color: _muted, fontSize: 10, height: 1.5),
-        ),
-        SizedBox(height: 7),
-        Text(
-          'Pada tanggal 18 November 1912, Persyarikatan Muhammadiyah resmi didirikan di Kauman, Yogyakarta. Muhammadiyah mendirikan madrasah modern dan kepanduan Hizbul Wathan untuk membentuk generasi mandiri dan berakhlak mulia.',
-          style: TextStyle(color: _muted, fontSize: 10, height: 1.5),
-        ),
-      ],
-    ),
-  );
 }
 
 class _RubricItem extends StatelessWidget {

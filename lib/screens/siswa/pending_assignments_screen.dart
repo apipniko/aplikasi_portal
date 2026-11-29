@@ -22,6 +22,7 @@ class PendingAssignmentsScreen extends StatefulWidget {
     this.assignmentId,
     this.submission,
     this.onSubmitted,
+    this.readOnly = false,
   });
 
   final String title, subject, teacher, deadline, instructions;
@@ -29,6 +30,7 @@ class PendingAssignmentsScreen extends StatefulWidget {
   final String? assignmentId;
   final Map<String, dynamic>? submission;
   final VoidCallback? onSubmitted;
+  final bool readOnly;
 
   @override
   State<PendingAssignmentsScreen> createState() =>
@@ -192,73 +194,152 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                   instructions: widget.instructions,
                   urgent: widget.isAudio,
                 ),
+                if (widget.submission != null) ...[
+                  const SizedBox(height: 12),
+                  _SubmissionStatusCard(submission: widget.submission!),
+                ],
                 const SizedBox(height: 12),
-                _SubmissionCard(
-                  isAudio: widget.isAudio,
-                  fileSelected: fileSelected,
-                  recording: recording,
-                  noteController: noteController,
-                  onSelectFile: _pickFile,
-                  selectedFileName: selectedFile?.name,
-                  onToggleRecording: () {
-                    setState(() => recording = !recording);
-                    _message(
-                      recording ? 'Perekaman dimulai.' : 'Perekaman dijeda.',
-                    );
-                  },
-                  onPlay: () => _message(
-                    recording
-                        ? 'Selesaikan rekaman sebelum memutarnya.'
-                        : 'Belum ada rekaman untuk diputar.',
+                if (!widget.readOnly)
+                  _SubmissionCard(
+                    isAudio: widget.isAudio,
+                    fileSelected: fileSelected,
+                    recording: recording,
+                    noteController: noteController,
+                    onSelectFile: _pickFile,
+                    selectedFileName: selectedFile?.name,
+                    onToggleRecording: () {
+                      setState(() => recording = !recording);
+                      _message(
+                        recording ? 'Perekaman dimulai.' : 'Perekaman dijeda.',
+                      );
+                    },
+                    onPlay: () => _message(
+                      recording
+                          ? 'Selesaikan rekaman sebelum memutarnya.'
+                          : 'Belum ada rekaman untuk diputar.',
+                    ),
+                    onDeleteRecording: () {
+                      setState(() => recording = false);
+                      _message('Rekaman dihapus.');
+                    },
+                    onSubmit: () => _saveSubmission(submit: true),
+                    onSaveDraft: () => _saveSubmission(submit: false),
+                    saving: saving,
+                    savedDraft: savedDraft,
                   ),
-                  onDeleteRecording: () {
-                    setState(() => recording = false);
-                    _message('Rekaman dihapus.');
-                  },
-                  onSubmit: () => _saveSubmission(submit: true),
-                  onSaveDraft: () => _saveSubmission(submit: false),
-                  saving: saving,
-                  savedDraft: savedDraft,
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Tugas Lainnya',
-                        style: TextStyle(
-                          color: _ink,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                if (widget.assignmentId == null) ...[
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Tugas Lainnya',
+                          style: TextStyle(
+                            color: _ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      widget.isAudio ? '1 Tugas Lagi' : 'Tugas Aktif',
-                      style: const TextStyle(
-                        color: _primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                      Text(
+                        widget.isAudio ? '1 Tugas Lagi' : 'Tugas Aktif',
+                        style: const TextStyle(
+                          color: _primary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  _OtherTaskCard(onPressed: _openOtherTask),
+                  const SizedBox(height: 14),
+                  const Center(
+                    child: Text(
+                      'Data Simulasi / Contoh Prototipe Akademik',
+                      style: TextStyle(
+                        color: Colors.black45,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 9),
-                _OtherTaskCard(onPressed: _openOtherTask),
-                const SizedBox(height: 14),
-                const Center(
-                  child: Text(
-                    'Data Simulasi / Contoh Prototipe Akademik',
-                    style: TextStyle(
-                      color: Colors.black45,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubmissionStatusCard extends StatelessWidget {
+  const _SubmissionStatusCard({required this.submission});
+  final Map<String, dynamic> submission;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = submission['status'] as String? ?? 'draf';
+    final title = switch (status) {
+      'perlu_revisi' => 'Perlu diperbaiki',
+      'terkirim' => 'Jawaban terkirim',
+      'dinilai' => 'Tugas sudah dinilai',
+      _ => 'Draf tersimpan',
+    };
+    final color = status == 'perlu_revisi' ? const Color(0xFFB45309) : _primary;
+    final feedback = submission['feedback'] as String? ?? '';
+    final answer = submission['answer_text'] as String? ?? '';
+    final score = submission['score'];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.assignment_turned_in_outlined, color: color, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          if (score != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Nilai: $score / 100',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+          if (feedback.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Umpan balik guru',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 3),
+            Text(feedback),
+          ],
+          if (answer.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Jawaban sebelumnya',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 3),
+            Text(answer),
+          ],
+          if (status == 'perlu_revisi') ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Perbarui jawaban di bawah, lalu kirim kembali untuk dinilai.',
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+          ],
         ],
       ),
     );

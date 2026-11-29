@@ -18,6 +18,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
   PlatformFile? selectedFile;
   bool pickingFile = false;
   bool saving = false;
+  bool publishMaterial = true;
   String? selectedClassroomId;
   late final Future<List<Map<String, dynamic>>> classroomsFuture;
   final titleController = TextEditingController();
@@ -116,11 +117,16 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
         fileBytes: bytes,
         fileName: file.name,
         contentType: _contentType(file.extension),
+        publish: publishMaterial,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Materi berhasil disimpan dan diterbitkan.'),
+        SnackBar(
+          content: Text(
+            publishMaterial
+                ? 'Materi berhasil diterbitkan.'
+                : 'Draf materi berhasil disimpan.',
+          ),
         ),
       );
       Navigator.pop(context, true);
@@ -175,7 +181,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             ),
           ),
           Text(
-            'Kelas 4A • Semester Genap',
+            'Materi untuk rombel terpilih',
             style: TextStyle(color: _muted, fontSize: 11),
           ),
         ],
@@ -188,9 +194,9 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             color: const Color(0xFFFEF3C7),
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Text(
-            'Draf Materi',
-            style: TextStyle(
+          child: Text(
+            publishMaterial ? 'Siap Terbit' : 'Draf',
+            style: const TextStyle(
               color: Color(0xFF855300),
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -220,7 +226,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Assalamu’alaikum, Ustadzah Rahma',
+                      'Unggah materi pembelajaran',
                       style: TextStyle(
                         color: _green,
                         fontWeight: FontWeight.w800,
@@ -393,11 +399,33 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        Card(
+          child: SwitchListTile.adaptive(
+            value: publishMaterial,
+            onChanged: saving
+                ? null
+                : (value) => setState(() => publishMaterial = value),
+            title: Text(
+              publishMaterial ? 'Terbitkan untuk siswa' : 'Simpan sebagai draf',
+            ),
+            subtitle: Text(
+              publishMaterial
+                  ? 'Materi langsung muncul di akun siswa pada rombel terpilih.'
+                  : 'Materi hanya terlihat oleh guru sampai diterbitkan.',
+            ),
+            activeThumbColor: _green,
+          ),
+        ),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: saving ? null : _saveMaterial,
           icon: const Icon(Icons.cloud_done),
           label: Text(
-            saving ? 'Menyimpan materi...' : 'Simpan & Terbitkan Materi',
+            saving
+                ? 'Menyimpan materi...'
+                : publishMaterial
+                ? 'Simpan & Terbitkan Materi'
+                : 'Simpan Draf Materi',
           ),
           style: FilledButton.styleFrom(
             backgroundColor: _green,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/portal_repository.dart';
 
@@ -23,6 +24,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   String selectedSubmissionStatus = 'Terkumpul';
   late Future<List<Map<String, dynamic>>> materialsFuture;
   late Future<List<Map<String, dynamic>>> assignmentsFuture;
+  late Future<List<String>> subjectsFuture;
+  late Future<List<Map<String, dynamic>>> classroomsFuture;
 
   @override
   void initState() {
@@ -33,6 +36,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   void _reload() {
     materialsFuture = PortalRepository().teacherMaterials();
     assignmentsFuture = PortalRepository().teacherSubmissions();
+    subjectsFuture = PortalRepository().teacherSubjects();
+    classroomsFuture = PortalRepository().teacherClassrooms();
   }
 
   Future<void> _openForm(Widget screen) async {
@@ -41,6 +46,111 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
       MaterialPageRoute<bool>(builder: (_) => screen),
     );
     if (mounted) setState(_reload);
+  }
+
+  Future<void> _openMaterial(Map<String, dynamic> material) async {
+    final filePath = material['file_path'] as String?;
+    if (filePath == null || filePath.isEmpty) {
+      _message('Materi ini belum memiliki berkas.');
+      return;
+    }
+    try {
+      final url = await PortalRepository().signedMaterialUrl(filePath);
+      final isPublished = material['published_at'] != null;
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(material['title'] as String? ?? 'Materi'),
+          content: const Text(
+            'Berkas tersimpan secara privat. Salin tautan sementara untuk membukanya.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Tutup'),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: url));
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+                _message('Tautan materi disalin. Berlaku selama 1 jam.');
+              },
+              icon: const Icon(Icons.link),
+              label: const Text('Salin tautan'),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                try {
+                  await PortalRepository().setMaterialPublished(
+                    materialId: material['id'] as String,
+                    publish: !isPublished,
+                  );
+                  if (!mounted) return;
+                  setState(_reload);
+                  _message(
+                    isPublished
+                        ? 'Materi diubah menjadi draf.'
+                        : 'Materi berhasil diterbitkan.',
+                  );
+                } catch (error) {
+                  if (mounted) _message('Status materi belum berubah: $error');
+                }
+              },
+              icon: Icon(
+                isPublished ? Icons.unpublished_outlined : Icons.publish,
+              ),
+              label: Text(isPublished ? 'Jadikan draf' : 'Terbitkan'),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                final confirm = await showDialog<bool>(
+                  context: dialogContext,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Hapus materi?'),
+                    content: const Text('Materi ini akan dihapus dari kelas.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Batal'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Hapus'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirm != true || !dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
+                try {
+                  await PortalRepository().deleteMaterial(
+                    materialId: material['id'] as String,
+                    filePath: filePath,
+                  );
+                  if (!mounted) return;
+                  setState(_reload);
+                  _message('Materi berhasil dihapus.');
+                } catch (error) {
+                  if (mounted) _message('Materi belum terhapus: $error');
+                }
+              },
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Hapus'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) _message('Berkas materi belum dapat dibuka: $error');
+    }
+  }
+
+  void _message(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
+    );
   }
 
   @override
@@ -56,7 +166,14 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _StatusBadge('Kelas 4A Aktif'),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: classroomsFuture,
+              builder: (context, snapshot) => _StatusBadge(
+                snapshot.hasData
+                    ? '${snapshot.data!.length} Kelas Diampu'
+                    : 'Memuat kelas...',
+              ),
+            ),
             const SizedBox(height: 8),
             const Text(
               'Kelola Materi & Tugas',
@@ -67,7 +184,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               ),
             ),
             const Text(
-              '21 Siswa Binaan • Ustadzah Rahma, S.Pd.',
+              'Materi dan tugas untuk kelas yang ditugaskan kepada Anda.',
               style: TextStyle(color: _muted, fontSize: 12),
             ),
             const SizedBox(height: 12),
@@ -133,26 +250,21 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      LayoutBuilder(
-        builder: (context, constraints) {
-          const subjects = ['Semua', 'Kemuhammadiyahan', 'Matematika', 'IPAS'];
+      FutureBuilder<List<String>>(
+        future: subjectsFuture,
+        builder: (context, snapshot) {
+          final subjects = snapshot.data ?? const ['Semua'];
           const spacing = 6.0;
-          final chipWidth = (constraints.maxWidth - spacing * 3) / 4;
-
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 for (var i = 0; i < subjects.length; i++) ...[
                   if (i > 0) const SizedBox(width: spacing),
-                  SizedBox(
-                    width: chipWidth < 108 ? 108 : chipWidth,
-                    child: _FilterChip(
-                      subjects[i],
-                      active: selectedSubject == subjects[i],
-                      onTap: () =>
-                          setState(() => selectedSubject = subjects[i]),
-                    ),
+                  _FilterChip(
+                    subjects[i],
+                    active: selectedSubject == subjects[i],
+                    onTap: () => setState(() => selectedSubject = subjects[i]),
                   ),
                 ],
               ],
@@ -197,7 +309,11 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                       detail:
                           rows[i]['description'] as String? ??
                           'Materi diterbitkan',
+                      status: rows[i]['published_at'] == null
+                          ? 'Draf'
+                          : 'Terbit',
                       icon: Icons.menu_book,
+                      onTap: () => _openMaterial(rows[i]),
                     ),
                     if (i < rows.length - 1) const SizedBox(height: 10),
                   ],
@@ -253,13 +369,30 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               final rows = (snapshot.data ?? []).where((row) {
                 final status = row['status'] as String? ?? '';
+                final subject = row['subject_name'] as String? ?? '';
+                if (selectedSubject != 'Semua' &&
+                    !subject.toLowerCase().contains(
+                      selectedSubject.toLowerCase(),
+                    )) {
+                  return false;
+                }
                 if (selectedSubmissionStatus == 'Perlu Nilai') {
                   return status == 'terkirim';
+                }
+                if (selectedSubmissionStatus == 'Perlu Revisi') {
+                  return status == 'perlu_revisi';
                 }
                 if (selectedSubmissionStatus == 'Selesai') {
                   return status == 'dinilai';
                 }
-                return status == 'terkirim' || status == 'dinilai';
+                if (selectedSubmissionStatus == 'Terkumpul') {
+                  return status == 'terkirim' ||
+                      status == 'dinilai' ||
+                      status == 'perlu_revisi';
+                }
+                return status == 'terkirim' ||
+                    status == 'dinilai' ||
+                    status == 'perlu_revisi';
               }).toList();
               if (rows.isEmpty) {
                 return _TeacherEmptyState(
@@ -269,6 +402,44 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               return Column(
                 children: [
+                  _SubmissionMetrics(
+                    selectedStatus: selectedSubmissionStatus,
+                    counts: {
+                      'Terkumpul': (snapshot.data ?? [])
+                          .where(
+                            (row) =>
+                                row['status'] == 'terkirim' ||
+                                row['status'] == 'dinilai' ||
+                                row['status'] == 'perlu_revisi',
+                          )
+                          .length,
+                      'Perlu Nilai': (snapshot.data ?? [])
+                          .where((row) => row['status'] == 'terkirim')
+                          .length,
+                      'Perlu Revisi': (snapshot.data ?? [])
+                          .where((row) => row['status'] == 'perlu_revisi')
+                          .length,
+                      'Selesai': (snapshot.data ?? [])
+                          .where((row) => row['status'] == 'dinilai')
+                          .length,
+                    },
+                    onStatusSelected: (value) =>
+                        setState(() => selectedSubmissionStatus = value),
+                  ),
+                  const SizedBox(height: 10),
+                  if (selectedSubject != 'Semua')
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Filter: $selectedSubject',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ),
+                  if (rows.isEmpty)
+                    _TeacherEmptyState(
+                      text: 'Belum ada kiriman pada status ini.',
+                      onRetry: () => setState(_reload),
+                    ),
                   for (var i = 0; i < rows.length; i++) ...[
                     _TeacherBackendSubmissionCard(
                       row: rows[i],
@@ -287,6 +458,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                                       ?.split('/')
                                       .last ??
                                   'Jawaban teks',
+                              submissionFilePath:
+                                  rows[i]['file_path'] as String?,
                               answerText:
                                   rows[i]['answer_text'] as String? ?? '',
                               initialScore: rows[i]['score'] as num?,
@@ -306,33 +479,100 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
             },
           )
         else ...[
-          _SubmissionMetrics(
-            selectedStatus: selectedSubmissionStatus,
-            onStatusSelected: (status) =>
-                setState(() => selectedSubmissionStatus = status),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: assignmentsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _TeacherEmptyState(
+                  text: 'Kiriman belum dapat dimuat: ${snapshot.error}',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              final allRows = (snapshot.data ?? []).where((row) {
+                final status = row['status'] as String?;
+                final subject = row['subject_name'] as String? ?? '';
+                return status != 'draf' &&
+                    (selectedSubject == 'Semua' ||
+                        subject.toLowerCase().contains(
+                          selectedSubject.toLowerCase(),
+                        ));
+              }).toList();
+              final counts = <String, int>{
+                'Terkumpul': allRows.length,
+                'Perlu Nilai': allRows
+                    .where((r) => r['status'] == 'terkirim')
+                    .length,
+                'Perlu Revisi': allRows
+                    .where((r) => r['status'] == 'perlu_revisi')
+                    .length,
+                'Selesai': allRows
+                    .where((r) => r['status'] == 'dinilai')
+                    .length,
+              };
+              final rows = allRows.where((row) {
+                final status = row['status'];
+                return switch (selectedSubmissionStatus) {
+                  'Perlu Nilai' => status == 'terkirim',
+                  'Perlu Revisi' => status == 'perlu_revisi',
+                  'Selesai' => status == 'dinilai',
+                  _ => true,
+                };
+              }).toList();
+              return Column(
+                children: [
+                  _SubmissionMetrics(
+                    selectedStatus: selectedSubmissionStatus,
+                    counts: counts,
+                    onStatusSelected: (status) =>
+                        setState(() => selectedSubmissionStatus = status),
+                  ),
+                  const SizedBox(height: 10),
+                  if (rows.isEmpty)
+                    _TeacherEmptyState(
+                      text: 'Belum ada kiriman pada status ini.',
+                      onRetry: () => setState(_reload),
+                    )
+                  else
+                    for (var i = 0; i < rows.length; i++) ...[
+                      _TeacherBackendSubmissionCard(
+                        row: rows[i],
+                        onPressed: () async {
+                          await Navigator.push<void>(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => GradeSubmissionScreen(
+                                submissionId: rows[i]['id'] as String,
+                                studentName:
+                                    ((rows[i]['profiles'] as Map?)?['full_name']
+                                        as String?) ??
+                                    'Siswa',
+                                fileName:
+                                    (rows[i]['file_path'] as String?)
+                                        ?.split('/')
+                                        .last ??
+                                    'Jawaban teks',
+                                answerText:
+                                    rows[i]['answer_text'] as String? ?? '',
+                                submissionFilePath:
+                                    rows[i]['file_path'] as String?,
+                                initialScore: rows[i]['score'] as num?,
+                                initialFeedback:
+                                    rows[i]['feedback'] as String? ?? '',
+                              ),
+                            ),
+                          );
+                          if (mounted) setState(_reload);
+                        },
+                      ),
+                      if (i < rows.length - 1) const SizedBox(height: 8),
+                    ],
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 10),
-          if (selectedSubmissionStatus != 'Selesai' &&
-              (selectedSubject == 'Semua' ||
-                  selectedSubject == 'Kemuhammadiyahan')) ...[
-            const _SubmissionAssignmentCard(),
-            const SizedBox(height: 10),
-          ],
-          if (selectedSubmissionStatus != 'Perlu Nilai') ...[
-            if (selectedSubject == 'Semua' || selectedSubject == 'IPAS')
-              const _CompletedAssignmentCard(
-                subject: 'IPAS',
-                title: 'Laporan Pengamatan Siklus Air & Lingkungan Tamantirto',
-                progress: '21/21 Terkumpul',
-              ),
-            const SizedBox(height: 10),
-            if (selectedSubject == 'Semua' || selectedSubject == 'Matematika')
-              const _CompletedAssignmentCard(
-                subject: 'Matematika',
-                title: 'Latihan Pecahan Campuran',
-                progress: '21/21 Terkumpul',
-              ),
-          ],
         ],
       ],
     ],
@@ -380,18 +620,27 @@ class _TeacherBackendCard extends StatelessWidget {
     required this.subject,
     required this.detail,
     required this.icon,
+    required this.onTap,
+    required this.status,
   });
   final String title, subject, detail;
   final IconData icon;
+  final VoidCallback onTap;
+  final String status;
 
   @override
-  Widget build(BuildContext context) => _MaterialCard(
-    subject: subject,
-    chapter: 'Materi',
-    title: title,
-    detail: detail,
-    icon: icon,
-    tone: const Color(0xFFE8F5EE),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: _MaterialCard(
+      subject: subject,
+      chapter: 'Materi',
+      title: title,
+      detail: detail,
+      icon: icon,
+      status: status,
+      tone: const Color(0xFFE8F5EE),
+    ),
   );
 }
 
@@ -508,10 +757,12 @@ class _MaterialCard extends StatelessWidget {
     required this.detail,
     required this.icon,
     required this.tone,
+    this.status = 'Terbit',
   });
   final String subject, chapter, title, detail;
   final IconData icon;
   final Color tone;
+  final String status;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
@@ -533,7 +784,13 @@ class _MaterialCard extends StatelessWidget {
                 fontSize: 12,
               ),
             ),
-            const Text('Terbit', style: TextStyle(color: _green, fontSize: 11)),
+            Text(
+              status,
+              style: TextStyle(
+                color: status == 'Draf' ? const Color(0xFF855300) : _green,
+                fontSize: 11,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -578,9 +835,11 @@ class _MaterialCard extends StatelessWidget {
 class _SubmissionMetrics extends StatelessWidget {
   const _SubmissionMetrics({
     required this.selectedStatus,
+    required this.counts,
     required this.onStatusSelected,
   });
   final String selectedStatus;
+  final Map<String, int> counts;
   final ValueChanged<String> onStatusSelected;
   @override
   Widget build(BuildContext context) => Row(
@@ -588,9 +847,9 @@ class _SubmissionMetrics extends StatelessWidget {
       Expanded(
         child: _MetricCard(
           title: 'Terkumpul',
-          value: '18',
-          suffix: '/21',
-          note: '85% Respon',
+          value: '${counts['Terkumpul'] ?? 0}',
+          suffix: 'Kiriman',
+          note: 'Semua status',
           color: _ink,
           icon: Icons.inbox,
           active: selectedStatus == 'Terkumpul',
@@ -601,9 +860,9 @@ class _SubmissionMetrics extends StatelessWidget {
       Expanded(
         child: _MetricCard(
           title: 'Perlu Nilai',
-          value: '3',
+          value: '${counts['Perlu Nilai'] ?? 0}',
           suffix: 'Berkas',
-          note: 'Prioritas Hari Ini',
+          note: 'Menunggu penilaian',
           color: Color(0xFF855300),
           icon: Icons.pending_actions,
           background: Color(0xFFFEF3C7),
@@ -614,8 +873,22 @@ class _SubmissionMetrics extends StatelessWidget {
       SizedBox(width: 8),
       Expanded(
         child: _MetricCard(
+          title: 'Perlu Revisi',
+          value: '${counts['Perlu Revisi'] ?? 0}',
+          suffix: 'Siswa',
+          note: 'Menunggu perbaikan',
+          color: Color(0xFFB45309),
+          icon: Icons.replay,
+          background: Color(0xFFFFF7ED),
+          active: selectedStatus == 'Perlu Revisi',
+          onTap: () => onStatusSelected('Perlu Revisi'),
+        ),
+      ),
+      SizedBox(width: 8),
+      Expanded(
+        child: _MetricCard(
           title: 'Selesai',
-          value: '15',
+          value: '${counts['Selesai'] ?? 0}',
           suffix: 'Siswa',
           note: 'Tuntas Dinilai',
           color: _green,
@@ -719,6 +992,7 @@ class _MetricCard extends StatelessWidget {
   );
 }
 
+// ignore: unused_element
 class _SubmissionAssignmentCard extends StatelessWidget {
   const _SubmissionAssignmentCard();
   @override
@@ -984,6 +1258,7 @@ class _SubmissionStudent extends StatelessWidget {
   );
 }
 
+// ignore: unused_element
 class _CompletedAssignmentCard extends StatelessWidget {
   const _CompletedAssignmentCard({
     required this.subject,

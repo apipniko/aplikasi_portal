@@ -39,7 +39,7 @@ async function resolveClassroom(admin: ReturnType<typeof createClient>, label: s
     .select('id').eq('is_current', true).maybeSingle();
   if (yearError || !year) throw new Error('Tahun ajaran aktif atau rombel belum disiapkan.');
   const { data: classroom, error } = await admin.from('classrooms')
-    .select('id,homeroom_teacher_id')
+    .select('id,homeroom_teacher_id,school_year_id')
     .eq('school_year_id', year.id)
     .eq('grade', Number(match[1]))
     .ilike('section', match[2])
@@ -71,16 +71,15 @@ async function attachPlacement(
         .update({ homeroom_teacher_id: profileId }).eq('id', classroom.id);
       if (error) throw new Error(error.message);
     } else {
-      const { data: term, error: termError } = await admin.from('terms')
-        .select('id,academic_years!inner(is_current)')
-        .eq('academic_years.is_current', true)
-        .eq('period', 'genap')
-        .maybeSingle();
-      if (termError || !term) throw new Error('Semester genap tahun ajaran aktif belum disiapkan.');
+      const { data: terms, error: termError } = await admin.from('terms')
+        .select('id')
+        .eq('academic_year_id', classroom.school_year_id)
+        .order('period');
+      if (termError || !terms?.length) throw new Error('Semester untuk tahun ajaran aktif belum disiapkan.');
       const { error } = await admin.from('teacher_assignments').insert({
         teacher_id: profileId,
         classroom_id: classroom.id,
-        term_id: term.id,
+        term_id: terms[0].id,
         subject_name: label,
       });
       if (error) throw new Error(error.message);

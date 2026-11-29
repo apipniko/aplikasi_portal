@@ -525,6 +525,10 @@ create policy materials_teacher_update on public.materials
   for update to authenticated using (
     teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id)
   ) with check (teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id));
+create policy materials_teacher_delete on public.materials
+  for delete to authenticated using (
+    teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id)
+  );
 create policy assignments_admin_all on public.assignments
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy assignments_member_read on public.assignments
