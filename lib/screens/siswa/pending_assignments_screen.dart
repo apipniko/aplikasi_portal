@@ -65,7 +65,16 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'mp3', 'm4a', 'doc', 'docx'],
+        allowedExtensions: const [
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+          'mp3',
+          'm4a',
+          'doc',
+          'docx',
+        ],
       );
       if (!mounted || files.isEmpty) return;
       final size = await files.first.length();
@@ -86,7 +95,9 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       _message('Tugas ini belum terhubung ke data backend.');
       return;
     }
-    if (noteController.text.trim().isEmpty && selectedFile == null && widget.submission?['file_path'] == null) {
+    if (noteController.text.trim().isEmpty &&
+        selectedFile == null &&
+        widget.submission?['file_path'] == null) {
       _message('Tulis jawaban atau lampirkan berkas terlebih dahulu.');
       return;
     }
@@ -121,7 +132,9 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       );
       if (!mounted) return;
       setState(() => savedDraft = !submit);
-      _message(submit ? 'Jawaban berhasil dikirim.' : 'Draf jawaban tersimpan.');
+      _message(
+        submit ? 'Jawaban berhasil dikirim.' : 'Draf jawaban tersimpan.',
+      );
       widget.onSubmitted?.call();
     } catch (error) {
       if (mounted) _message('Jawaban belum tersimpan: $error');
@@ -203,7 +216,9 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                     _message('Rekaman dihapus.');
                   },
                   onSubmit: saving ? null : () => _saveSubmission(submit: true),
-                  onSaveDraft: saving ? null : () => _saveSubmission(submit: false),
+                  onSaveDraft: saving
+                      ? null
+                      : () => _saveSubmission(submit: false),
                   saving: saving,
                   savedDraft: savedDraft,
                 ),
@@ -614,7 +629,9 @@ class _SubmissionCard extends StatelessWidget {
               ),
               icon: const Icon(Icons.send, size: 20),
               label: Text(
-                saving ? 'Menyimpan jawaban...' : 'Kirim Jawaban Tugas Sekarang',
+                saving
+                    ? 'Menyimpan jawaban...'
+                    : 'Kirim Jawaban Tugas Sekarang',
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
