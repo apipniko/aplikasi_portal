@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
-import 'student_materials_screen.dart';
 
 const _green = Color(0xFF08492A);
 const _primary = Color(0xFF0D6E3F);
@@ -74,8 +73,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                           data['grades'] as List<Map<String, dynamic>>;
                       final pending = assignments.where((row) {
                         final submissions = row['submissions'];
-                        if (submissions is! List || submissions.isEmpty)
+                        if (submissions is! List || submissions.isEmpty) {
                           return true;
+                        }
                         final status = (submissions.first as Map)['status'];
                         return status != 'terkirim' && status != 'dinilai';
                       }).length;
@@ -462,7 +462,7 @@ class _StatsGrid extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: const _StatCard(
+              child: _StatCard(
                 icon: Icons.assignment,
                 iconBackground: Color(0xFFFEF3C7),
                 iconColor: Color(0xFF855300),
