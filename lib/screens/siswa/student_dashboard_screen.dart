@@ -312,7 +312,8 @@ class _StudentHeader extends StatelessWidget {
 }
 
 class _WelcomeBanner extends StatelessWidget {
-  const _WelcomeBanner();
+  const _WelcomeBanner({this.name = 'Ananda Ahmad', this.assignmentLabel = 'Kelas 4A'});
+  final String name, assignmentLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -381,8 +382,8 @@ class _WelcomeBanner extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Assalamu’alaikum, Ananda Ahmad!',
+              Text(
+                'Assalamu’alaikum, $name!',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -391,8 +392,8 @@ class _WelcomeBanner extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Kelas 4A • Abu Bakar Ash-Shiddiq\nSemester Genap 2024/2025',
+              Text(
+                assignmentLabel,
                 style: TextStyle(
                   color: Color(0xFFBDEBCB),
                   fontSize: 12,
