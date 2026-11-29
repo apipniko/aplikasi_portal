@@ -135,6 +135,23 @@ class PortalRepository {
     };
   }
 
+  Future<Map<String, dynamic>> teacherDashboardSummary() async {
+    final profile = await currentProfile();
+    final classrooms = await teacherClassrooms();
+    final schedule = await teacherSchedule();
+    final materials = await teacherMaterials();
+    final assignments = await teacherAssignments();
+    final submissions = await teacherSubmissions();
+    return {
+      'profile': profile,
+      'classrooms': classrooms,
+      'schedule': schedule,
+      'materials': materials,
+      'assignments': assignments,
+      'submissions': submissions,
+    };
+  }
+
   Future<List<Map<String, dynamic>>> teacherSchedule() async {
     final classroomIds = await _teacherClassroomIds();
     if (classroomIds.isEmpty) return [];
