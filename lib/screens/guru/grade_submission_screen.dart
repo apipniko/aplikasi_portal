@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/portal_repository.dart';
+
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF64748B);
@@ -15,6 +17,10 @@ class GradeSubmissionScreen extends StatefulWidget {
     this.fileName = 'Resume_AhmadDahlan_Farhan.pdf',
     this.fileSize = '1.2 MB',
     this.isLate = false,
+    this.submissionId,
+    this.answerText = '',
+    this.initialScore,
+    this.initialFeedback = '',
   });
 
   final String studentName;
@@ -23,6 +29,10 @@ class GradeSubmissionScreen extends StatefulWidget {
   final String fileName;
   final String fileSize;
   final bool isLate;
+  final String? submissionId;
+  final String answerText;
+  final num? initialScore;
+  final String initialFeedback;
 
   @override
   State<GradeSubmissionScreen> createState() => _GradeSubmissionScreenState();
@@ -31,16 +41,23 @@ class GradeSubmissionScreen extends StatefulWidget {
 class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
   late final TextEditingController _scoreController;
   late final TextEditingController _feedbackController;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _scoreController = TextEditingController(text: '95');
+    _scoreController = TextEditingController(
+      text: widget.initialScore?.toStringAsFixed(0) ?? '',
+    );
     _feedbackController = TextEditingController(
-      text:
+      text: widget.initialFeedback.isNotEmpty
+          ? widget.initialFeedback
+          : widget.submissionId == null
+          ?
           'MasyaAllah ${widget.studentName.split(' ').first}, resume sangat rapi, '
           'pemaparan latar belakang pendirian Muhammadiyah dan pengamalan '
-          "teologi Al-Ma'un sangat lengkap dan berbobot. Pertahankan ketekunannya!",
+          "teologi Al-Ma'un sangat lengkap dan berbobot. Pertahankan ketekunannya!"
+          : '',
     );
   }
 
@@ -103,7 +120,15 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
           attendanceNumber: widget.attendanceNumber,
         ),
         const SizedBox(height: 12),
-        _DocumentCard(fileName: widget.fileName, fileSize: widget.fileSize),
+        if (widget.answerText.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(widget.answerText),
+            ),
+          )
+        else
+          _DocumentCard(fileName: widget.fileName, fileSize: widget.fileSize),
         const SizedBox(height: 12),
         _gradingCard(),
         const SizedBox(height: 12),
@@ -415,7 +440,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
       ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
-        onPressed: () => _requestRevision(context),
+        onPressed: _saving ? null : () => _saveGrade(requestRevision: true),
         icon: const Icon(Icons.replay),
         label: const Text('Minta Siswa Memperbaiki / Revisi Berkas'),
         style: OutlinedButton.styleFrom(
