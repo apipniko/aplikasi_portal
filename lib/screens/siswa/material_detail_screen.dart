@@ -96,8 +96,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         ? () => _showMessage('Berkas materi tidak tersedia.')
                         : () async {
                             try {
-                              final url = await widget.fileUrlFuture!;
-                              if (!mounted) return;
+                              final fileUrlFuture = widget.fileUrlFuture!;
+                              final url = await fileUrlFuture;
+                              if (!context.mounted) return;
                               await showDialog<void>(
                                 context: context,
                                 builder: (context) => AlertDialog(
@@ -114,8 +115,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                 ),
                               );
                             } catch (error) {
-                              if (mounted)
+                              if (mounted) {
                                 _showMessage('Berkas gagal dimuat: $error');
+                              }
                             }
                           },
                     style: FilledButton.styleFrom(
