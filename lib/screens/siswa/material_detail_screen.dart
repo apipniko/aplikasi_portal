@@ -16,9 +16,13 @@ class MaterialDetailScreen extends StatefulWidget {
     this.size = '4.2 MB',
     this.pageCount = 12,
     this.subjectIcon = Icons.auto_stories,
+    this.description = '',
+    this.fileUrlFuture,
   });
 
   final String title, subject, teacher, format, size;
+  final String description;
+  final Future<String>? fileUrlFuture;
   final int pageCount;
   final IconData subjectIcon;
 
@@ -67,6 +71,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                 const SizedBox(height: 12),
                 _DocumentPreview(
                   title: widget.title,
+                  description: widget.description,
                   currentPage: currentPage,
                   pageCount: widget.pageCount,
                   zoomLevel: zoomLevel,
@@ -87,9 +92,29 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                 SizedBox(
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: () => _showMessage(
-                      'Mengunduh berkas ${widget.format} (${widget.size})...',
-                    ),
+                    onPressed: widget.fileUrlFuture == null
+                        ? () => _showMessage('Berkas materi tidak tersedia.')
+                        : () async {
+                            try {
+                              final url = await widget.fileUrlFuture!;
+                              if (!mounted) return;
+                              await showDialog<void>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Berkas materi siap dibuka'),
+                                  content: SelectableText(url),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Tutup'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            } catch (error) {
+                              if (mounted) _showMessage('Berkas gagal dimuat: $error');
+                            }
+                          },
                     style: FilledButton.styleFrom(
                       backgroundColor: _primary,
                       foregroundColor: Colors.white,
@@ -440,6 +465,7 @@ class _DocumentMetric extends StatelessWidget {
 class _DocumentPreview extends StatelessWidget {
   const _DocumentPreview({
     required this.title,
+    required this.description,
     required this.currentPage,
     required this.pageCount,
     required this.zoomLevel,
@@ -450,6 +476,7 @@ class _DocumentPreview extends StatelessWidget {
   });
 
   final String title;
+  final String description;
   final int currentPage, pageCount, zoomLevel;
   final VoidCallback onZoomIn, onZoomOut;
   final VoidCallback? onPrevious, onNext;
@@ -583,27 +610,8 @@ class _DocumentPreview extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  currentPage == 1
-                      ? 'K.H. Ahmad Dahlan lahir di Yogyakarta dengan nama Muhammad Darwis. Beliau adalah ulama pembaharu Islam di Indonesia sekaligus pendiri organisasi Muhammadiyah pada tahun 1912 M.'
-                      : 'Semangat perjuangan beliau didasarkan pada kecintaan terhadap Al-Qur’an dan Sunnah, serta kepedulian terhadap pendidikan anak bangsa dan kemajuan umat Islam.',
-                  style: TextStyle(
-                    color: const Color(0xFF3F4941),
-                    fontSize: 13 * scale,
-                    height: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  currentPage == 1
-                      ? 'Semangat perjuangannya menjadi teladan dalam menuntut ilmu dan mengamalkan kebaikan.'
-                      : 'Nilai keteladanan yang dapat kita pelajari adalah tekun, peduli, dan terus berusaha memberi manfaat.',
-                  style: TextStyle(
-                    color: const Color(0xFF3F4941),
-                    fontSize: 13 * scale,
-                    height: 1.6,
-                  ),
-                ),
+                Text(description.trim().isNotEmpty ? description : 'Guru belum menambahkan deskripsi untuk materi ini.', style: TextStyle(color: const Color(0xFF3F4941), fontSize: 13 * scale, height: 1.6)),
+                
               ],
             ),
           ),
