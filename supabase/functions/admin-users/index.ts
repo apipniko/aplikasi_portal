@@ -71,9 +71,16 @@ async function attachPlacement(
         .update({ homeroom_teacher_id: profileId }).eq('id', classroom.id);
       if (error) throw new Error(error.message);
     } else {
+      const { data: term, error: termError } = await admin.from('terms')
+        .select('id,academic_years!inner(is_current)')
+        .eq('academic_years.is_current', true)
+        .eq('period', 'genap')
+        .maybeSingle();
+      if (termError || !term) throw new Error('Semester genap tahun ajaran aktif belum disiapkan.');
       const { error } = await admin.from('teacher_assignments').insert({
         teacher_id: profileId,
         classroom_id: classroom.id,
+        term_id: term.id,
         subject_name: label,
       });
       if (error) throw new Error(error.message);
