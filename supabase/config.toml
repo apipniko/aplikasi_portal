@@ -1,0 +1,7 @@
+project_id = "madani-portal"
+
+[functions.admin-users]
+verify_jwt = true
+
+[functions.identity-sign-in]
+verify_jwt = false
