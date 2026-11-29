@@ -2,6 +2,23 @@
 
 A new Flutter project.
 
+## Backend Supabase
+
+Fondasi backend memakai Supabase Auth, PostgreSQL, Row Level Security, dan Edge Functions.
+
+- Skema database dan setup admin: [database/README.md](database/README.md)
+- Skema PostgreSQL: [database/schema.sql](database/schema.sql)
+- Fungsi server: `supabase/functions/`
+- Halaman admin web: sajikan `web/` agar tersedia di `/admin/`
+
+Jalankan `flutter pub get`, kemudian jalankan aplikasi dengan URL proyek dan publishable key:
+
+```powershell
+flutter run --dart-define=SUPABASE_URL=https://PROJECT_REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Jangan masukkan service-role atau secret key ke aplikasi klien. Login admin web memakai email dan kata sandi; login siswa/guru memakai nomor identitas dan PIN/kata sandi melalui Edge Function.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
