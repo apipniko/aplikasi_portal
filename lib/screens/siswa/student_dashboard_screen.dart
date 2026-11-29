@@ -68,7 +68,7 @@ class StudentDashboardScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 _SectionTitle(
                   dot: const Color(0xFFFEA619),
-                  title: 'Tugas & Tantangan Belajar',
+                  title: 'Tugas yang Perlu Dikerjakan',
                   trailingWidget: _Pill(
                     text: '2 Wajib',
                     background: const Color(0xFFFFDAD6),
@@ -116,7 +116,7 @@ class StudentDashboardScreen extends StatelessWidget {
                 _SectionTitle(
                   dot: _blue,
                   title: 'Warta & Agenda Sekolah',
-                  trailing: 'Tamantirto Ceria',
+                  trailing: 'Kegiatan Sekolah',
                 ),
                 const SizedBox(height: 8),
                 const _AgendaCard(
@@ -135,7 +135,7 @@ class StudentDashboardScreen extends StatelessWidget {
                   tag: 'Pandu Athfal',
                   tagBackground: Color(0xFFE0F2FE),
                   tagColor: _blue,
-                  title: 'Gebyar Ceria Pandu Athfal Hizbul Wathan',
+                  title: 'Kegiatan Pandu Athfal Hizbul Wathan',
                   description: 'Pawai persaudaraan, tali-temali kreatif, dan jelajah alam.',
                   date: 'Sabtu, 15 Maret 2025 • Lapangan Hijau',
                   topColor: Color(0xFF38A3A5),
@@ -309,7 +309,7 @@ class _WelcomeBanner extends StatelessWidget {
                     ),
                     SizedBox(width: 6),
                     Text(
-                      'Semangat Belajar Hari Ini!',
+                      'Kegiatan hari ini',
                       style: TextStyle(
                         color: Color(0xFFE8F5EE),
                         fontSize: 11,

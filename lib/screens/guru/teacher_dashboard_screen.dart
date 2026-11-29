@@ -55,7 +55,7 @@ class TeacherDashboardScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Pekan Aktif KBM',
+                  'Kegiatan belajar mengajar',
                   style: TextStyle(color: Colors.white, fontSize: 11),
                 ),
               ],
@@ -66,7 +66,7 @@ class TeacherDashboardScreen extends StatelessWidget {
       const SizedBox(height: 16),
       const _SectionTitle(
         icon: Icons.analytics_outlined,
-        title: 'Kilas Beban & Capaian Pendidik',
+        title: 'Ringkasan Mengajar',
       ),
       const SizedBox(height: 8),
       GridView.count(
@@ -113,7 +113,7 @@ class TeacherDashboardScreen extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       const Text(
-        'Menu Tindakan Pendidik',
+        'Akses cepat',
         style: TextStyle(fontWeight: FontWeight.w800, color: _ink),
       ),
       const SizedBox(height: 8),

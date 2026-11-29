@@ -111,7 +111,7 @@ class _PortalScreenState extends State<PortalScreen> {
               const SizedBox(height: 12),
               const Center(
                 child: Text(
-                  'Data simulasi · SD Muhammadiyah Tamantirto',
+                  'SD Muhammadiyah Tamantirto',
                   style: TextStyle(fontSize: 11, color: Colors.black45),
                 ),
               ),

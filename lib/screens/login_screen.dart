@@ -329,7 +329,7 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Ruang Belajar Digital',
+                'Portal Akademik',
                 style: TextStyle(
                   color: portalGreen,
                   fontSize: 12,
@@ -338,7 +338,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               SizedBox(height: 4),
               Text(
-                'Selamat datang di kelas pintar 2024/2025',
+                'Akses jadwal, materi, tugas, dan informasi sekolah.',
                 style: TextStyle(
                   color: _surfaceVariant,
                   fontSize: 13,
@@ -347,7 +347,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               SizedBox(height: 3),
               Text(
-                'SD Muhammadiyah Tamantirto Mandiri & Berakhlak',
+                'SD Muhammadiyah Tamantirto',
                 style: TextStyle(color: _surfaceVariant, fontSize: 11),
               ),
             ],

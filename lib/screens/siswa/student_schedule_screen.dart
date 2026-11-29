@@ -132,7 +132,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                       Icon(Icons.info_outline, size: 15, color: Colors.black45),
                       SizedBox(width: 5),
                       Text(
-                        'Data simulasi terintegrasi • SD Muh Tamantirto',
+                        'SD Muhammadiyah Tamantirto',
                         style: TextStyle(color: Colors.black45, fontSize: 10),
                       ),
                     ],
