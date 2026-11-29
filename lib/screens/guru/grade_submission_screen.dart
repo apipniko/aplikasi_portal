@@ -53,10 +53,9 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
       text: widget.initialFeedback.isNotEmpty
           ? widget.initialFeedback
           : widget.submissionId == null
-          ?
-          'MasyaAllah ${widget.studentName.split(' ').first}, resume sangat rapi, '
-          'pemaparan latar belakang pendirian Muhammadiyah dan pengamalan '
-          "teologi Al-Ma'un sangat lengkap dan berbobot. Pertahankan ketekunannya!"
+          ? 'MasyaAllah ${widget.studentName.split(' ').first}, resume sangat rapi, '
+                'pemaparan latar belakang pendirian Muhammadiyah dan pengamalan '
+                "teologi Al-Ma'un sangat lengkap dan berbobot. Pertahankan ketekunannya!"
           : '',
     );
   }
@@ -409,32 +408,18 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
         ),
       ),
       const SizedBox(height: 8),
-      FilledButton(
-        onPressed: () {
-          _showSavedMessage(context, 'Nilai Farhan tersimpan');
-          Navigator.pushReplacement(
+      if (widget.submissionId == null)
+        FilledButton(
+          onPressed: () => _showSavedMessage(
             context,
-            MaterialPageRoute<void>(
-              builder: (_) => const GradeSubmissionScreen(
-                studentName: 'Aisyah Putri',
-                initials: 'AP',
-                attendanceNumber: '02',
-                fileName: 'Tugas_KH_Ahmad_Dahlan_Aisyah.pdf',
-                fileSize: '980 KB',
-              ),
-            ),
-          );
-        },
-        style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFFFEA619),
-          foregroundColor: const Color(0xFF2A1700),
-          minimumSize: const Size.fromHeight(50),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+            'Sambungkan kiriman dengan backend untuk melanjutkan koreksi.',
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFFEA619),
+            foregroundColor: const Color(0xFF2A1700),
+          ),
+          child: const Text('Lanjut ke Siswa Berikutnya'),
         ),
-        child: const Text(
-          'Simpan & Lanjut ke Siswa Berikutnya  •  Aisyah Putri (02)',
-        ),
-      ),
       const SizedBox(height: 8),
       OutlinedButton.icon(
         onPressed: _saving ? null : () => _saveGrade(requestRevision: true),
@@ -465,6 +450,41 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
       ..showSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
+  }
+
+  Future<void> _saveGrade({required bool requestRevision}) async {
+    final id = widget.submissionId;
+    if (id == null) {
+      _showSavedMessage(context, 'Kiriman ini belum terhubung ke backend.');
+      return;
+    }
+    final score = num.tryParse(_scoreController.text);
+    if (!requestRevision && (score == null || score < 0 || score > 100)) {
+      _showSavedMessage(context, 'Nilai harus antara 0 dan 100.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await PortalRepository().gradeSubmission(
+        submissionId: id,
+        score: score ?? 0,
+        feedback: _feedbackController.text,
+        requestRevision: requestRevision,
+      );
+      if (!mounted) return;
+      _showSavedMessage(
+        context,
+        requestRevision
+            ? 'Permintaan revisi dikirim kepada siswa.'
+            : 'Nilai berhasil dikirim kepada siswa.',
+      );
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted)
+        _showSavedMessage(context, 'Perubahan belum tersimpan: $error');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _requestRevision(BuildContext context) async {
