@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../../data/portal_repository.dart';
+
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF64748B);
@@ -15,6 +17,12 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
   String subject = 'Kemuhammadiyahan';
   PlatformFile? selectedFile;
   bool pickingFile = false;
+  bool saving = false;
+  String? selectedClassroomId;
+  late final Future<List<Map<String, dynamic>>> classroomsFuture;
+  final titleController = TextEditingController();
+  final chapterController = TextEditingController();
+  final instructionsController = TextEditingController();
   final subjectOptions = const [
     'Kemuhammadiyahan',
     'Pendidikan Agama Islam',
@@ -22,6 +30,20 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
     'Bahasa Indonesia',
     'IPAS',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    classroomsFuture = PortalRepository().teacherClassrooms();
+  }
+
+  @override
+  void dispose() {
+    titleController.dispose();
+    chapterController.dispose();
+    instructionsController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickMaterialFile() async {
     setState(() => pickingFile = true);
@@ -45,9 +67,9 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
       if (files.isEmpty) return;
 
       final file = files.first;
-      final sizeInBytes = file.lengthSync() ?? await file.length() ?? 0;
+      final size = await file.length();
       if (!mounted) return;
-      if (sizeInBytes > 25 * 1024 * 1024) {
+      if (size != null && size > 25 * 1024 * 1024) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Ukuran berkas melebihi batas 25 MB.')),
         );
@@ -61,6 +83,73 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
     } finally {
       if (mounted) setState(() => pickingFile = false);
     }
+  }
+
+  Future<void> _saveMaterial() async {
+    final file = selectedFile;
+    if (selectedClassroomId == null) {
+      _message('Pilih rombel yang akan menerima materi.');
+      return;
+    }
+    if (titleController.text.trim().isEmpty) {
+      _message('Judul materi wajib diisi.');
+      return;
+    }
+    if (file == null) {
+      _message('Pilih berkas materi terlebih dahulu.');
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 25 * 1024 * 1024) {
+        throw ArgumentError('Ukuran berkas maksimal 25 MB.');
+      }
+      await PortalRepository().createMaterial(
+        classroomId: selectedClassroomId!,
+        subject: subject,
+        title: titleController.text,
+        description: [
+          chapterController.text,
+          instructionsController.text,
+        ].where((value) => value.trim().isNotEmpty).join('\n\n'),
+        fileBytes: bytes,
+        fileName: file.name,
+        contentType: _contentType(file.extension),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Materi berhasil disimpan dan diterbitkan.'),
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (error) {
+      _message('Materi belum tersimpan: $error');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  String _contentType(String? extension) => switch (extension?.toLowerCase()) {
+    'pdf' => 'application/pdf',
+    'ppt' => 'application/vnd.ms-powerpoint',
+    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'doc' => 'application/msword',
+    'docx' =>
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'mp4' => 'video/mp4',
+    'mp3' => 'audio/mpeg',
+    'm4a' => 'audio/mp4',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'png' => 'image/png',
+    _ => 'application/octet-stream',
+  };
+
+  void _message(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -184,49 +273,39 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             ),
             const SizedBox(height: 6),
             TextFormField(
-              initialValue:
-                  'Bab 4: Riwayat KH. Ahmad Dahlan & Perjuangan Hizbul Wathan',
+              controller: chapterController,
               decoration: _fieldDecoration(Icons.topic),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F5EE),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.groups, color: _green, size: 20),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Kelas 4A Abu Bakar',
-                          style: TextStyle(
-                            color: _green,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          'Terdaftar 21 Siswa Aktif',
-                          style: TextStyle(color: _muted, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    'Otomatis Terhubung',
-                    style: TextStyle(
-                      color: _green,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: classroomsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LinearProgressIndicator();
+                }
+                if (snapshot.hasError) {
+                  return const Text('Daftar rombel belum dapat dimuat.');
+                }
+                final classrooms = snapshot.data ?? [];
+                if (classrooms.isEmpty) {
+                  return const Text('Akun ini belum ditugaskan ke rombel.');
+                }
+                return DropdownButtonFormField<String>(
+                  initialValue: selectedClassroomId,
+                  decoration: _fieldDecoration(Icons.groups),
+                  hint: const Text('Pilih rombel'),
+                  items: classrooms.map((classroom) {
+                    final grade = classroom['grade'];
+                    final section = classroom['section'] ?? '';
+                    return DropdownMenuItem<String>(
+                      value: classroom['id'] as String,
+                      child: Text('Kelas $grade$section'),
+                    );
+                  }).toList(),
+                  onChanged: (value) =>
+                      setState(() => selectedClassroomId = value),
+                );
+              },
             ),
           ],
         ),
@@ -245,7 +324,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             ),
             const SizedBox(height: 6),
             TextFormField(
-              initialValue: 'Modul Lengkap Biografi KH Ahmad Dahlan & Nilai Kepedulian Sosial',
+              controller: titleController,
               decoration: _fieldDecoration(Icons.title),
             ),
             const SizedBox(height: 12),
@@ -259,10 +338,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             ),
             const SizedBox(height: 6),
             TextFormField(
-              initialValue:
-                  '1. Bismillah, ananda dapat membaca lembar halaman 1-12.\n'
-                  '2. Temukan dan diskusikan 3 teladan perjuangan KH. Ahmad Dahlan.\n'
-                  '3. Catat kata-kata baru pada buku catatan ISMUBA.',
+              controller: instructionsController,
               maxLines: 5,
               decoration: _fieldDecoration(Icons.notes),
             ),
@@ -297,7 +373,9 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                     Text(
                       pickingFile
                           ? 'Membuka pemilih berkas...'
-                          : '${selectedFile!.name} • ${selectedFile!.extension?.toUpperCase() ?? 'BERKAS'}',
+                          : selectedFile == null
+                          ? 'Pilih berkas materi'
+                          : '${selectedFile!.name} · ${selectedFile!.extension?.toUpperCase() ?? 'BERKAS'}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _ink,
@@ -316,21 +394,11 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: () {
-            if (selectedFile == null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Pilih berkas materi terlebih dahulu.'),
-                ),
-              );
-              return;
-            }
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Materi berhasil diterbitkan.')),
-            );
-          },
+          onPressed: saving ? null : _saveMaterial,
           icon: const Icon(Icons.cloud_done),
-          label: const Text('Simpan & Terbitkan Materi'),
+          label: Text(
+            saving ? 'Menyimpan materi...' : 'Simpan & Terbitkan Materi',
+          ),
           style: FilledButton.styleFrom(
             backgroundColor: _green,
             minimumSize: const Size.fromHeight(52),
