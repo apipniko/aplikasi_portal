@@ -1,0 +1,285 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Supabase data access for authenticated student and teacher sessions.
+/// Database RLS policies remain the authority for every query and mutation.
+class PortalRepository {
+  PortalRepository([SupabaseClient? client])
+    : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
+
+  String get _userId {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw const AuthException('Sesi pengguna sudah berakhir.');
+    return id;
+  }
+
+  Future<Map<String, dynamic>> currentProfile() async {
+    final row = await _client
+        .from('profiles')
+        .select('id,full_name,identity_number,role,status,assignment_label')
+        .eq('id', _userId)
+        .single();
+    return Map<String, dynamic>.from(row);
+  }
+
+  Future<String> _currentTermId() async {
+    final row = await _client
+        .from('terms')
+        .select('id,academic_years!inner(is_current)')
+        .eq('academic_years.is_current', true)
+        .maybeSingle();
+    if (row == null)
+      throw const PostgrestException(
+        message: 'Semester aktif belum disiapkan.',
+      );
+    return row['id'] as String;
+  }
+
+  Future<String?> _studentClassroomId() async {
+    final row = await _client
+        .from('student_enrollments')
+        .select('classroom_id')
+        .eq('student_id', _userId)
+        .isFilter('ended_at', null)
+        .maybeSingle();
+    return row?['classroom_id'] as String?;
+  }
+
+  Future<List<String>> _teacherClassroomIds() async {
+    final assignments = await _client
+        .from('teacher_assignments')
+        .select('classroom_id')
+        .eq('teacher_id', _userId);
+    final homerooms = await _client
+        .from('classrooms')
+        .select('id')
+        .eq('homeroom_teacher_id', _userId);
+    return {
+      ...assignments.map((row) => row['classroom_id'] as String),
+      ...homerooms.map((row) => row['id'] as String),
+    }.toList();
+  }
+
+  Future<List<Map<String, dynamic>>> studentSchedule() async {
+    final classroomId = await _studentClassroomId();
+    if (classroomId == null) return [];
+    final rows = await _client
+        .from('schedule_entries')
+        .select(
+          'id,subject_name,weekday,starts_at,ends_at,rooms(name),teacher:profiles!schedule_entries_teacher_id_fkey(full_name)',
+        )
+        .eq('classroom_id', classroomId)
+        .eq('term_id', await _currentTermId())
+        .order('weekday')
+        .order('starts_at');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> teacherSchedule() async {
+    final classroomIds = await _teacherClassroomIds();
+    if (classroomIds.isEmpty) return [];
+    final rows = await _client
+        .from('schedule_entries')
+        .select(
+          'id,classroom_id,subject_name,weekday,starts_at,ends_at,rooms(name),classrooms(name,grade,section)',
+        )
+        .inFilter('classroom_id', classroomIds)
+        .eq('term_id', await _currentTermId())
+        .order('weekday')
+        .order('starts_at');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> studentMaterials() async {
+    final classroomId = await _studentClassroomId();
+    if (classroomId == null) return [];
+    final rows = await _client
+        .from('materials')
+        .select(
+          'id,subject_name,title,description,file_path,published_at,created_at',
+        )
+        .eq('classroom_id', classroomId)
+        .not('published_at', 'is', null)
+        .order('published_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> teacherMaterials({
+    String? classroomId,
+  }) async {
+    final query = _client
+        .from('materials')
+        .select(
+          'id,classroom_id,subject_name,title,description,file_path,published_at,created_at',
+        );
+    final rows = classroomId == null
+        ? await query.order('created_at', ascending: false)
+        : await query
+              .eq('classroom_id', classroomId)
+              .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> createMaterial({
+    required String classroomId,
+    required String subject,
+    required String title,
+    required String description,
+    String? filePath,
+    bool publish = true,
+  }) async {
+    await _client.from('materials').insert({
+      'teacher_id': _userId,
+      'classroom_id': classroomId,
+      'subject_name': subject,
+      'title': title.trim(),
+      'description': description.trim(),
+      'file_path': filePath,
+      'published_at': publish ? DateTime.now().toUtc().toIso8601String() : null,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> studentAssignments() async {
+    final classroomId = await _studentClassroomId();
+    if (classroomId == null) return [];
+    final rows = await _client
+        .from('assignments')
+        .select(
+          'id,subject_name,title,instructions,due_at,status,created_at,submissions(id,status,answer_text,file_path,submitted_at,score,feedback)',
+        )
+        .eq('classroom_id', classroomId)
+        .eq('status', 'terbit')
+        .order('due_at');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> teacherAssignments({
+    String? classroomId,
+  }) async {
+    final classroomIds = classroomId == null
+        ? await _teacherClassroomIds()
+        : [classroomId];
+    if (classroomIds.isEmpty) return [];
+    final rows = await _client
+        .from('assignments')
+        .select(
+          'id,classroom_id,subject_name,title,instructions,due_at,status,created_at,submissions(id,student_id,status,submitted_at,score,profiles!submissions_student_id_fkey(full_name,identity_number))',
+        )
+        .inFilter('classroom_id', classroomIds)
+        .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> createAssignment({
+    required String classroomId,
+    required String subject,
+    required String title,
+    required String instructions,
+    DateTime? dueAt,
+    bool publish = true,
+  }) async {
+    await _client.from('assignments').insert({
+      'teacher_id': _userId,
+      'classroom_id': classroomId,
+      'subject_name': subject,
+      'title': title.trim(),
+      'instructions': instructions.trim(),
+      'due_at': dueAt?.toUtc().toIso8601String(),
+      'status': publish ? 'terbit' : 'draft',
+    });
+  }
+
+  Future<void> submitAssignment({
+    required String assignmentId,
+    required String answer,
+    String? filePath,
+    bool submit = true,
+  }) async {
+    await _client.from('submissions').upsert({
+      'assignment_id': assignmentId,
+      'student_id': _userId,
+      'answer_text': answer.trim(),
+      'file_path': filePath,
+      'status': submit ? 'terkirim' : 'draf',
+    }, onConflict: 'assignment_id,student_id');
+  }
+
+  Future<void> gradeSubmission({
+    required String submissionId,
+    required num score,
+    required String feedback,
+    bool requestRevision = false,
+  }) async {
+    await _client
+        .from('submissions')
+        .update({
+          'score': score,
+          'feedback': feedback.trim(),
+          'status': requestRevision ? 'perlu_revisi' : 'dinilai',
+        })
+        .eq('id', submissionId);
+  }
+
+  Future<List<Map<String, dynamic>>> studentGrades() async {
+    final rows = await _client
+        .from('grades')
+        .select(
+          'id,subject_name,assessment_name,score,published_at,terms(period,academic_years(name))',
+        )
+        .eq('student_id', _userId)
+        .not('published_at', 'is', null)
+        .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> saveGrade({
+    required String studentId,
+    required String classroomId,
+    required String termId,
+    required String subject,
+    required String assessment,
+    required num score,
+    bool publish = false,
+  }) async {
+    await _client.from('grades').upsert({
+      'student_id': studentId,
+      'teacher_id': _userId,
+      'classroom_id': classroomId,
+      'term_id': termId,
+      'subject_name': subject,
+      'assessment_name': assessment,
+      'score': score,
+      'published_at': publish ? DateTime.now().toUtc().toIso8601String() : null,
+    }, onConflict: 'student_id,term_id,subject_name,assessment_name');
+  }
+
+  Future<List<Map<String, dynamic>>> announcements() async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final rows = await _client
+        .from('announcements')
+        .select(
+          'id,title,body,audience_classroom_id,published_at,expires_at,profiles!announcements_author_id_fkey(full_name)',
+        )
+        .not('published_at', 'is', null)
+        .or('expires_at.is.null,expires_at.gte.$now')
+        .order('published_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> publishAnnouncement({
+    required String title,
+    required String body,
+    required String classroomId,
+    DateTime? expiresAt,
+  }) async {
+    await _client.from('announcements').insert({
+      'author_id': _userId,
+      'title': title.trim(),
+      'body': body.trim(),
+      'audience_classroom_id': classroomId,
+      'published_at': DateTime.now().toUtc().toIso8601String(),
+      'expires_at': expiresAt?.toUtc().toIso8601String(),
+    });
+  }
+}
