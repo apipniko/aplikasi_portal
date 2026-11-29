@@ -11,7 +11,12 @@ const _successTeal = Color(0xFF059669);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLogin});
-  final void Function(BuildContext context, String role) onLogin;
+  final Future<void> Function(
+    BuildContext context,
+    String identity,
+    String password,
+    String role,
+  ) onLogin;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -22,6 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final id = TextEditingController();
   final pin = TextEditingController();
   bool hidePin = true;
+  bool isSubmitting = false;
   String role = 'Siswa';
 
   @override
@@ -276,11 +282,22 @@ class _LoginScreenState extends State<LoginScreen> {
         SizedBox(
           height: 48,
           child: FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                widget.onLogin(context, role);
-              }
-            },
+            onPressed: isSubmitting
+                ? null
+                : () async {
+                    if (!formKey.currentState!.validate()) return;
+                    setState(() => isSubmitting = true);
+                    try {
+                      await widget.onLogin(
+                        context,
+                        id.text.trim(),
+                        pin.text,
+                        role,
+                      );
+                    } finally {
+                      if (mounted) setState(() => isSubmitting = false);
+                    }
+                  },
             style: FilledButton.styleFrom(
               backgroundColor: portalGreen,
               foregroundColor: Colors.white,
@@ -289,15 +306,28 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               elevation: 2,
             ),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  'Masuk ke Portal',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                SizedBox(width: 8),
-                Icon(Icons.arrow_forward, size: 20),
+                if (isSubmitting) ...[
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text('Memeriksa akun...'),
+                ] else ...[
+                  const Text(
+                    'Masuk ke Portal',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.arrow_forward, size: 20),
+                ],
               ],
             ),
           ),

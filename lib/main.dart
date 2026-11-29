@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'screens/login_screen.dart';
 import 'screens/portal_routes.dart';
@@ -12,7 +13,22 @@ import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/grade_management_screen.dart';
 
-void main() => runApp(const MadaniApp());
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+const demoMode = bool.fromEnvironment('DEMO_MODE', defaultValue: false);
+bool get backendConfigured =>
+    supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (backendConfigured) {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabasePublishableKey,
+    );
+  }
+  runApp(const MadaniApp());
+}
 
 class MadaniApp extends StatelessWidget {
   const MadaniApp({super.key});
@@ -26,9 +42,70 @@ class MadaniApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D6E3F)),
     ),
     home: LoginScreen(
-      onLogin: (context, role) => Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => PortalHome(role: role)),
-      ),
+      onLogin: (context, identity, password, selectedRole) async {
+        if (!backendConfigured) {
+          if (demoMode) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(
+                builder: (_) => PortalHome(role: selectedRole),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Backend belum dikonfigurasi untuk aplikasi ini.'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+          return;
+        }
+
+        try {
+          final client = Supabase.instance.client;
+          final response = await client.functions.invoke(
+            'identity-sign-in',
+            body: {'identity_number': identity, 'password': password},
+          );
+          if (response.status != 200 || response.data is! Map) {
+            final message = response.data is Map
+                ? response.data['error']?.toString()
+                : null;
+            throw Exception(message ?? 'Nomor identitas atau sandi tidak valid.');
+          }
+
+          final payload = Map<String, dynamic>.from(response.data as Map);
+          final profile = Map<String, dynamic>.from(payload['profile'] as Map);
+          final role = profile['role'] as String?;
+          if (role == 'admin') {
+            throw Exception('Admin masuk melalui halaman web /admin/.');
+          }
+          final resolvedRole = role == 'guru' || role == 'staf'
+              ? 'Guru / Staf'
+              : role == 'siswa'
+              ? 'Siswa'
+              : null;
+          if (resolvedRole == null || resolvedRole != selectedRole) {
+            throw Exception('Peran akun tidak sesuai dengan pilihan masuk.');
+          }
+
+          await client.auth.setSession(payload['refresh_token'] as String);
+          if (!context.mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => PortalHome(role: resolvedRole),
+            ),
+          );
+        } catch (error) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(error.toString().replaceFirst('Exception: ', '')),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
     ),
   );
 }
