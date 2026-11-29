@@ -37,10 +37,11 @@ class PortalRepository {
         .select('id,academic_years!inner(is_current)')
         .eq('academic_years.is_current', true)
         .maybeSingle();
-    if (row == null)
+    if (row == null) {
       throw const PostgrestException(
         message: 'Semester aktif belum disiapkan.',
       );
+    }
     return row['id'] as String;
   }
 
@@ -67,6 +68,40 @@ class PortalRepository {
       ...assignments.map((row) => row['classroom_id'] as String),
       ...homerooms.map((row) => row['id'] as String),
     }.toList();
+  }
+
+  Future<List<Map<String, dynamic>>> teacherClassrooms() async {
+    final rows = await _client
+        .from('classrooms')
+        .select('id,name,grade,section,school_year_id')
+        .eq('homeroom_teacher_id', _userId);
+    final classes = <String, Map<String, dynamic>>{
+      for (final row in rows) row['id'] as String: Map<String, dynamic>.from(row),
+    };
+    final assignments = await _client
+        .from('teacher_assignments')
+        .select('classrooms(id,name,grade,section,school_year_id)')
+        .eq('teacher_id', _userId);
+    for (final row in assignments) {
+      final classroom = row['classrooms'];
+      if (classroom is Map && classroom['id'] != null) {
+        final item = Map<String, dynamic>.from(classroom);
+        classes[item['id'] as String] = item;
+      }
+    }
+    return classes.values.toList();
+  }
+
+  Future<List<Map<String, dynamic>>> classRoster(String classroomId) async {
+    final rows = await _client
+        .from('student_enrollments')
+        .select(
+          'student_id,profiles!student_enrollments_student_id_fkey(full_name,identity_number)',
+        )
+        .eq('classroom_id', classroomId)
+        .isFilter('ended_at', null)
+        .order('enrolled_at');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
   Future<List<Map<String, dynamic>>> studentSchedule() async {
@@ -238,6 +273,22 @@ class PortalRepository {
         .eq('student_id', _userId)
         .not('published_at', 'is', null)
         .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> teacherGrades({
+    required String classroomId,
+    required String termId,
+    String? subject,
+  }) async {
+    final query = _client
+        .from('grades')
+        .select(
+          'id,student_id,subject_name,assessment_name,score,published_at,profiles!grades_student_id_fkey(full_name,identity_number)',
+        )
+        .eq('classroom_id', classroomId)
+        .eq('term_id', termId);
+    final rows = subject == null ? await query : await query.eq('subject_name', subject);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
