@@ -8,6 +8,14 @@ class PortalRepository {
 
   final SupabaseClient _client;
 
+  static bool get hasActiveSession {
+    try {
+      return Supabase.instance.client.auth.currentUser != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   String get _userId {
     final id = _client.auth.currentUser?.id;
     if (id == null) throw const AuthException('Sesi pengguna sudah berakhir.');
