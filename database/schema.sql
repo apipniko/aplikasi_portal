@@ -45,6 +45,7 @@ create table public.profiles (
   identity_number text not null unique,
   role public.portal_role not null,
   status public.account_status not null default 'aktif',
+  assignment_label text,
   email text,
   phone text,
   created_at timestamptz not null default now(),
@@ -170,6 +171,14 @@ create table public.audit_logs (
   created_at timestamptz not null default now()
 );
 
+-- Store only a one-way hash of a normalized login identity for throttling.
+create table public.login_attempt_limits (
+  identity_hash text primary key check (identity_hash ~ '^[a-f0-9]{64}$'),
+  attempts integer not null default 0 check (attempts >= 0),
+  window_started_at timestamptz not null default now(),
+  locked_until timestamptz
+);
+
 create index profiles_role_status_idx on public.profiles(role, status);
 create index enrollments_classroom_idx on public.student_enrollments(classroom_id) where ended_at is null;
 create index schedule_class_day_idx on public.schedule_entries(classroom_id, weekday, starts_at);
@@ -195,6 +204,7 @@ alter table public.submissions enable row level security;
 alter table public.grades enable row level security;
 alter table public.announcements enable row level security;
 alter table public.audit_logs enable row level security;
+alter table public.login_attempt_limits enable row level security;
 
 -- This helper avoids recursive evaluation of the profiles RLS policy. The
 -- function owner must be a trusted database role that can bypass table RLS.
@@ -213,6 +223,52 @@ as $$
 $$;
 revoke all on function public.is_portal_admin() from public;
 grant execute on function public.is_portal_admin() to authenticated;
+
+create or replace function public.register_login_failure(p_identity_hash text)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public
+set row_security = off
+as $$
+declare
+  result timestamptz;
+begin
+  insert into public.login_attempt_limits(identity_hash, attempts, window_started_at, locked_until)
+  values (p_identity_hash, 1, now(), null)
+  on conflict (identity_hash) do update set
+    attempts = case
+      when login_attempt_limits.window_started_at < now() - interval '15 minutes' then 1
+      else login_attempt_limits.attempts + 1
+    end,
+    window_started_at = case
+      when login_attempt_limits.window_started_at < now() - interval '15 minutes' then now()
+      else login_attempt_limits.window_started_at
+    end,
+    locked_until = case
+      when login_attempt_limits.window_started_at < now() - interval '15 minutes' then null
+      when login_attempt_limits.attempts + 1 >= 8 then now() + interval '15 minutes'
+      else login_attempt_limits.locked_until
+    end
+  returning login_attempt_limits.locked_until into result;
+  return result;
+end;
+$$;
+
+create or replace function public.clear_login_failures(p_identity_hash text)
+returns void
+language sql
+security definer
+set search_path = public
+set row_security = off
+as $$
+  delete from public.login_attempt_limits where identity_hash = p_identity_hash;
+$$;
+
+revoke all on function public.register_login_failure(text) from public;
+revoke all on function public.clear_login_failures(text) from public;
+grant execute on function public.register_login_failure(text) to service_role;
+grant execute on function public.clear_login_failures(text) to service_role;
 
 -- Admin console access. Add the student/teacher policies after their precise
 -- class and ownership rules have been reviewed; these policies do not grant
