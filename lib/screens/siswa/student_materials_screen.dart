@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+
 import 'material_detail_screen.dart';
 import 'pending_assignments_screen.dart';
 
@@ -23,6 +25,8 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   String selectedCategory = 'all';
   String search = '';
   final searchController = TextEditingController();
+  late Future<List<Map<String, dynamic>>> materialsFuture;
+  late Future<List<Map<String, dynamic>>> assignmentsFuture;
 
   final categories = const [
     ('all', 'Semua Mapel'),
@@ -41,6 +45,52 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
           query.isEmpty || item.searchText.toLowerCase().contains(query);
       return matchesCategory && matchesSearch;
     }).toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    materialsFuture = PortalRepository().studentMaterials();
+    assignmentsFuture = PortalRepository().studentAssignments();
+  }
+
+  String _categoryFor(String subject) {
+    final normalized = subject.toLowerCase();
+    if (normalized.contains('ipas') || normalized.contains('sains')) return 'ipas';
+    if (normalized.contains('mat')) return 'matematika';
+    if (normalized.contains('indonesia')) return 'indonesia';
+    if (normalized.contains('islam') || normalized.contains('muhammadiyah') || normalized.contains('kmd')) return 'islam';
+    return 'all';
+  }
+
+  IconData _iconFor(String subject) {
+    final category = _categoryFor(subject);
+    return switch (category) {
+      'ipas' => Icons.water_drop,
+      'matematika' => Icons.calculate,
+      'indonesia' => Icons.history_edu,
+      'islam' => Icons.mosque,
+      _ => Icons.menu_book,
+    };
+  }
+
+  Color _colorFor(String subject) {
+    return switch (_categoryFor(subject)) {
+      'ipas' => _blue,
+      'matematika' => _brown,
+      'indonesia' => const Color(0xFFE11D48),
+      _ => _primary,
+    };
+  }
+
+  String _formatName(String filePath) {
+    final name = filePath.split('/').last;
+    final dot = name.lastIndexOf('.');
+    return dot < 0 ? 'Berkas' : name.substring(dot + 1).toUpperCase();
   }
 
   @override
