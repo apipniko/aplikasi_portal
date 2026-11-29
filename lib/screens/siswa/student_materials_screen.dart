@@ -60,14 +60,20 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
 
   String _categoryFor(String subject) {
     final normalized = subject.toLowerCase();
-    if (normalized.contains('ipas') || normalized.contains('sains'))
+    if (normalized.contains('ipas') || normalized.contains('sains')) {
       return 'ipas';
-    if (normalized.contains('mat')) return 'matematika';
-    if (normalized.contains('indonesia')) return 'indonesia';
+    }
+    if (normalized.contains('mat')) {
+      return 'matematika';
+    }
+    if (normalized.contains('indonesia')) {
+      return 'indonesia';
+    }
     if (normalized.contains('islam') ||
         normalized.contains('muhammadiyah') ||
-        normalized.contains('kmd'))
+        normalized.contains('kmd')) {
       return 'islam';
+    }
     return 'all';
   }
 
