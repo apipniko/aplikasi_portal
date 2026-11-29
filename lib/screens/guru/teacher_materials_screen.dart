@@ -348,6 +348,58 @@ class _StatusBadge extends StatelessWidget {
   );
 }
 
+class _TeacherEmptyState extends StatelessWidget {
+  const _TeacherEmptyState({required this.text, required this.onRetry});
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      title: Text(text, style: const TextStyle(fontSize: 12)),
+      trailing: IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
+    ),
+  );
+}
+
+class _TeacherBackendCard extends StatelessWidget {
+  const _TeacherBackendCard({required this.title, required this.subject, required this.detail, required this.icon});
+  final String title, subject, detail;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => _MaterialCard(
+    subject: subject,
+    chapter: 'Materi',
+    title: title,
+    detail: detail,
+    icon: icon,
+    tone: const Color(0xFFE8F5EE),
+  );
+}
+
+class _TeacherBackendSubmissionCard extends StatelessWidget {
+  const _TeacherBackendSubmissionCard({required this.row, required this.onPressed});
+  final Map<String, dynamic> row;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = row['profiles'] as Map?;
+    final name = profile?['full_name'] as String? ?? 'Siswa';
+    final status = row['status'] as String? ?? 'terkirim';
+    return Card(
+      child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+        title: Text(name),
+        subtitle: Text('${row['assignment_title'] ?? 'Tugas'} · ${row['subject_name'] ?? ''} · $status'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onPressed,
+      ),
+    );
+  }
+}
+
 class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.active,
