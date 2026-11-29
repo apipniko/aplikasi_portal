@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+
+import '../../data/portal_repository.dart';
 
 const _page = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
@@ -16,10 +19,16 @@ class PendingAssignmentsScreen extends StatefulWidget {
     this.deadline = 'Besok, 23.59 WIB',
     this.instructions = 'Rekam bacaan doa dan surat pendek dengan suara jelas, lalu unggah berkas audio (MP3/M4A) atau dokumen catatan.',
     this.isAudio = true,
+    this.assignmentId,
+    this.submission,
+    this.onSubmitted,
   });
 
   final String title, subject, teacher, deadline, instructions;
   final bool isAudio;
+  final String? assignmentId;
+  final Map<String, dynamic>? submission;
+  final VoidCallback? onSubmitted;
 
   @override
   State<PendingAssignmentsScreen> createState() =>
@@ -31,6 +40,14 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
   bool fileSelected = false;
   bool recording = false;
   bool savedDraft = false;
+  PlatformFile? selectedFile;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    noteController.text = widget.submission?['answer_text'] as String? ?? '';
+  }
 
   @override
   void dispose() {
@@ -42,6 +59,75 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
+  }
+
+  Future<void> _pickFile() async {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'mp3', 'm4a', 'doc', 'docx'],
+      );
+      if (!mounted || files.isEmpty) return;
+      final size = await files.first.length();
+      if (!mounted) return;
+      if (size != null && size > 20 * 1024 * 1024) {
+        _message('Ukuran berkas maksimal 20 MB.');
+        return;
+      }
+      setState(() => selectedFile = files.first);
+    } catch (error) {
+      if (mounted) _message('Berkas gagal dibuka: $error');
+    }
+  }
+
+  Future<void> _saveSubmission({required bool submit}) async {
+    final assignmentId = widget.assignmentId;
+    if (assignmentId == null) {
+      _message('Tugas ini belum terhubung ke data backend.');
+      return;
+    }
+    if (noteController.text.trim().isEmpty && selectedFile == null && widget.submission?['file_path'] == null) {
+      _message('Tulis jawaban atau lampirkan berkas terlebih dahulu.');
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      String? filePath = widget.submission?['file_path'] as String?;
+      final file = selectedFile;
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        final extension = file.extension?.toLowerCase();
+        filePath = await PortalRepository().uploadSubmissionFile(
+          assignmentId: assignmentId,
+          fileBytes: bytes,
+          fileName: file.name,
+          contentType: switch (extension) {
+            'pdf' => 'application/pdf',
+            'jpg' || 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'mp3' => 'audio/mpeg',
+            'm4a' => 'audio/mp4',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            _ => 'application/octet-stream',
+          },
+        );
+      }
+      await PortalRepository().submitAssignment(
+        assignmentId: assignmentId,
+        answer: noteController.text,
+        filePath: filePath,
+        submit: submit,
+      );
+      if (!mounted) return;
+      setState(() => savedDraft = !submit);
+      _message(submit ? 'Jawaban berhasil dikirim.' : 'Draf jawaban tersimpan.');
+      widget.onSubmitted?.call();
+    } catch (error) {
+      if (mounted) _message('Jawaban belum tersimpan: $error');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   void _openOtherTask() {
@@ -99,14 +185,8 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                   fileSelected: fileSelected,
                   recording: recording,
                   noteController: noteController,
-                  onSelectFile: () {
-                    setState(() => fileSelected = !fileSelected);
-                    _message(
-                      fileSelected
-                          ? 'Berkas contoh berhasil ditambahkan.'
-                          : 'Berkas dihapus dari pengumpulan.',
-                    );
-                  },
+                  onSelectFile: _pickFile,
+                  selectedFileName: selectedFile?.name,
                   onToggleRecording: () {
                     setState(() => recording = !recording);
                     _message(
@@ -122,15 +202,9 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                     setState(() => recording = false);
                     _message('Rekaman dihapus.');
                   },
-                  onSubmit: () => _message(
-                    fileSelected || recording || noteController.text.isNotEmpty
-                        ? 'Jawaban tugas siap dikirim.'
-                        : 'Pilih berkas, rekam jawaban, atau tambahkan catatan terlebih dahulu.',
-                  ),
-                  onSaveDraft: () {
-                    setState(() => savedDraft = true);
-                    _message('Draf tugas berhasil disimpan.');
-                  },
+                  onSubmit: saving ? null : () => _saveSubmission(submit: true),
+                  onSaveDraft: saving ? null : () => _saveSubmission(submit: false),
+                  saving: saving,
                   savedDraft: savedDraft,
                 ),
                 const SizedBox(height: 18),
@@ -385,9 +459,13 @@ class _SubmissionCard extends StatelessWidget {
     required this.onSubmit,
     required this.onSaveDraft,
     required this.savedDraft,
+    this.selectedFileName,
+    required this.saving,
   });
 
   final bool isAudio, fileSelected, recording, savedDraft;
+  final String? selectedFileName;
+  final bool saving;
   final TextEditingController noteController;
   final VoidCallback onSelectFile;
   final VoidCallback onToggleRecording, onPlay, onDeleteRecording;
@@ -438,7 +516,9 @@ class _SubmissionCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    fileSelected
+                    selectedFileName != null
+                        ? selectedFileName!
+                        : fileSelected
                         ? 'Berkas jawaban siap dilampirkan'
                         : 'Ketuk untuk unggah berkas',
                     textAlign: TextAlign.center,
@@ -524,7 +604,7 @@ class _SubmissionCard extends StatelessWidget {
             width: double.infinity,
             height: 48,
             child: FilledButton.icon(
-              onPressed: onSubmit,
+              onPressed: saving ? null : onSubmit,
               style: FilledButton.styleFrom(
                 backgroundColor: _primary,
                 foregroundColor: Colors.white,
@@ -533,8 +613,8 @@ class _SubmissionCard extends StatelessWidget {
                 ),
               ),
               icon: const Icon(Icons.send, size: 20),
-              label: const Text(
-                'Kirim Jawaban Tugas Sekarang',
+              label: Text(
+                saving ? 'Menyimpan jawaban...' : 'Kirim Jawaban Tugas Sekarang',
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -544,7 +624,7 @@ class _SubmissionCard extends StatelessWidget {
             width: double.infinity,
             height: 44,
             child: FilledButton.icon(
-              onPressed: onSaveDraft,
+              onPressed: saving ? null : onSaveDraft,
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFDEE8FF),
                 foregroundColor: _ink,
