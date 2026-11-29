@@ -22,6 +22,32 @@ if (!config?.url || !config?.publishableKey) {
   const prettyStatus = (status) => ({ aktif: 'Aktif', nonaktif: 'Nonaktif', terkunci: 'Nonaktif' })[status] ?? 'Nonaktif';
   const backendError = (error) => error?.message || 'Permintaan ke server gagal.';
 
+  const placementSelect = document.getElementById('placement');
+  function populatePlacementOptions(role, selected = '') {
+    const classes = window.academicData?.classes ?? [];
+    const choices = role === 'Siswa'
+      ? classes.map((item) => ({ value: `Kelas ${item.grade}${item.section}`, label: `Kelas ${item.grade}${item.section}` }))
+      : role === 'Guru'
+      ? [
+          { value: 'Guru pengampu', label: 'Guru pengampu — atur mapel di Data Akademik' },
+          ...classes.map((item) => ({ value: `Wali Kelas ${item.grade}${item.section}`, label: `Wali Kelas ${item.grade}${item.section}` })),
+        ]
+      : [{ value: 'Tata Usaha', label: 'Tata Usaha' }, { value: '', label: 'Tanpa penempatan khusus' }];
+    if (selected && !choices.some((item) => item.value === selected)) {
+      choices.unshift({ value: selected, label: selected });
+    }
+    placementSelect.replaceChildren(new Option('Pilih penempatan', ''), ...choices.map((item) => new Option(item.label, item.value)));
+    placementSelect.value = selected;
+  }
+  document.getElementById('role').addEventListener('change', (event) => {
+    populatePlacementOptions(event.target.value, '');
+  });
+  const originalOpenForm = window.openForm;
+  window.openForm = (user) => {
+    originalOpenForm(user);
+    populatePlacementOptions(document.getElementById('role').value, user?.placement ?? '');
+  };
+
   async function fetchProfiles() {
     const { data, error } = await supabase.from('profiles')
       .select('id,full_name,identity_number,role,status,assignment_label,email')
@@ -83,6 +109,7 @@ if (!config?.url || !config?.publishableKey) {
       ]);
       for (const result of [years, terms, classes, rooms, schedules, teachers]) if (result.error) throw result.error;
       window.academicData = { years: years.data, terms: terms.data, classes: classes.data, rooms: rooms.data, schedules: schedules.data, teachers: teachers.data };
+      populatePlacementOptions(document.getElementById('role').value, placementSelect.value);
       const dayNames = ['','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
       const yearsById = new Map(years.data.map(year=>[year.id,year.name]));
       const itemRow = (type,id,label,detail='') => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e2e8f0"><span><b>${esc(label)}</b>${detail?`<small style="display:block;color:#526052;margin-top:2px">${esc(detail)}</small>`:''}</span><span><button class="mini" data-edit-academic="${type}:${esc(id)}" title="Edit">Edit</button><button class="mini danger" data-delete-academic="${type}:${esc(id)}" title="Hapus">Hapus</button></span></div>`;

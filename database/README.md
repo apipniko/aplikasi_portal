@@ -12,6 +12,8 @@
 
 Skema tidak membuat akun admin awal dan tidak mengimpor angka atau identitas dari prototipe. Buat akun admin awal lewat Supabase Auth, masukkan profilnya dengan SQL yang dijalankan pengelola proyek, lalu verifikasi hak `admin` sebelum akun dapat mengelola data. Admin selanjutnya dapat membuat akun dari halaman web melalui fungsi server.
 
+Untuk proyek yang sudah memakai skema sebelumnya, jalankan `migrations/20261130_allow_enrollment_history.sql` satu kali. Migrasi itu membolehkan siswa kembali ke rombel yang pernah diikuti sambil tetap menjaga satu rombel aktif per siswa. Jalankan juga `migrations/20261130_atomic_student_enrollment_move.sql` dan `migrations/20261130_atomic_homeroom_assignment.sql` agar pemindahan siswa dan pergantian wali kelas berlangsung dalam transaksi database. Jika migrasi pertama sudah pernah dijalankan, cukup terapkan migrasi berikutnya yang belum dijalankan.
+
 ## Halaman admin
 
 Buka `web/admin/index.html` melalui server web sebagai `/admin/`. Salin `web/admin/backend-config.example.js` menjadi `web/admin/backend-config.js`, lalu isi URL dan publishable key proyek. Setelah konfigurasi tersedia, halaman meminta login admin, membaca profil dari PostgreSQL, dan menjalankan tambah/edit/nonaktif/reset sandi melalui fungsi server. Tanpa konfigurasi, halaman beroperasi sebagai pratinjau data browser saja.

@@ -57,16 +57,120 @@ alter table public.classrooms
   add constraint classrooms_homeroom_teacher_fk foreign key (homeroom_teacher_id)
   references public.profiles(id) on delete set null;
 
+create or replace function public.admin_set_homeroom_teacher(
+  p_teacher_id uuid,
+  p_classroom_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  assigned_teacher_id uuid;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = p_teacher_id and role = 'guru'
+  ) then
+    raise exception 'Akun guru tidak ditemukan.' using errcode = '23514';
+  end if;
+  perform 1 from public.profiles where id = p_teacher_id for update;
+
+  if p_classroom_id is not null then
+    select homeroom_teacher_id into assigned_teacher_id
+    from public.classrooms
+    where id = p_classroom_id
+    for update;
+    if not found then
+      raise exception 'Rombel tidak ditemukan.' using errcode = '23514';
+    end if;
+    if assigned_teacher_id is not null and assigned_teacher_id <> p_teacher_id then
+      raise exception 'Rombel tersebut sudah memiliki wali kelas.' using errcode = '23514';
+    end if;
+  end if;
+
+  update public.classrooms
+  set homeroom_teacher_id = null
+  where homeroom_teacher_id = p_teacher_id
+    and id is distinct from p_classroom_id;
+
+  if p_classroom_id is not null then
+    update public.classrooms
+    set homeroom_teacher_id = p_teacher_id
+    where id = p_classroom_id;
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_set_homeroom_teacher(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.admin_set_homeroom_teacher(uuid, uuid) to service_role;
+
 create table public.student_enrollments (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,
   classroom_id uuid not null references public.classrooms(id) on delete restrict,
   enrolled_at date not null default current_date,
   ended_at date,
-  check (ended_at is null or ended_at >= enrolled_at),
-  unique (student_id, classroom_id)
+  check (ended_at is null or ended_at >= enrolled_at)
 );
 create unique index student_one_current_classroom on public.student_enrollments(student_id) where ended_at is null;
+
+create or replace function public.admin_move_student_enrollment(
+  p_student_id uuid,
+  p_classroom_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_enrollment public.student_enrollments%rowtype;
+  new_enrollment_id uuid;
+  target_classroom_name text;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = p_student_id and role = 'siswa'
+  ) then
+    raise exception 'Akun siswa tidak ditemukan.' using errcode = '23514';
+  end if;
+  select name into target_classroom_name
+  from public.classrooms where id = p_classroom_id;
+  if not found then
+    raise exception 'Rombel tidak ditemukan.' using errcode = '23514';
+  end if;
+
+  select * into current_enrollment
+  from public.student_enrollments
+  where student_id = p_student_id and ended_at is null
+  for update;
+
+  if found and current_enrollment.classroom_id = p_classroom_id then
+    update public.profiles
+    set assignment_label = target_classroom_name
+    where id = p_student_id;
+    return current_enrollment.id;
+  end if;
+  if found then
+    update public.student_enrollments
+    set ended_at = current_date
+    where id = current_enrollment.id;
+  end if;
+
+  insert into public.student_enrollments(student_id, classroom_id)
+  values (p_student_id, p_classroom_id)
+  returning id into new_enrollment_id;
+  update public.profiles
+  set assignment_label = target_classroom_name
+  where id = p_student_id;
+  return new_enrollment_id;
+end;
+$$;
+
+revoke all on function public.admin_move_student_enrollment(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.admin_move_student_enrollment(uuid, uuid) to service_role;
 
 create table public.teacher_assignments (
   id uuid primary key default gen_random_uuid(),

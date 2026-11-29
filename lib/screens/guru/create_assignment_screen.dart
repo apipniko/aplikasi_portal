@@ -19,21 +19,14 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   bool allowLate = true;
   int weight = 20;
   bool saving = false;
+  bool publishAssignment = true;
   String? selectedClassroomId;
   DateTime dueDate = DateTime.now().add(const Duration(days: 7));
   late final Future<List<Map<String, dynamic>>> classroomsFuture;
+  late final Future<List<String>> subjectsFuture;
   final titleController = TextEditingController();
   final instructionsController = TextEditingController();
   final selectedFormats = {0, 1};
-
-  final subjects = const [
-    'Kemuhammadiyahan',
-    'Al-Islam',
-    'Al-Qur’an Hadits',
-    'Bahasa Arab',
-    'IPAS',
-    'Matematika',
-  ];
 
   final categories = const [
     'Tugas Formatif',
@@ -46,6 +39,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   void initState() {
     super.initState();
     classroomsFuture = PortalRepository().teacherClassrooms();
+    subjectsFuture = PortalRepository().teacherSubjects();
   }
 
   @override
@@ -89,10 +83,17 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
         weight: weight,
         allowLate: allowLate,
         dueAt: DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59),
+        publish: publishAssignment,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Penugasan berhasil diterbitkan.')),
+        SnackBar(
+          content: Text(
+            publishAssignment
+                ? 'Penugasan berhasil diterbitkan.'
+                : 'Draf penugasan berhasil disimpan.',
+          ),
+        ),
       );
       Navigator.pop(context, true);
     } catch (error) {
@@ -144,9 +145,9 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             color: const Color(0xFFFEF3C7),
             borderRadius: BorderRadius.circular(999),
           ),
-          child: const Text(
-            'Draf',
-            style: TextStyle(
+          child: Text(
+            publishAssignment ? 'Siap Terbit' : 'Draf',
+            style: const TextStyle(
               color: Color(0xFF855300),
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -176,7 +177,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Assalamu’alaikum, Ustadzah Rahma',
+                      'Susun penugasan untuk siswa',
                       style: TextStyle(
                         color: _green,
                         fontWeight: FontWeight.w800,
@@ -207,47 +208,27 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            DropdownButtonFormField<String>(
-              initialValue: subject,
-              decoration: _fieldDecoration(Icons.menu_book),
-              items: subjects
-                  .map(
-                    (value) =>
-                        DropdownMenuItem(value: value, child: Text(value)),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => subject = value!),
-            ),
-            const SizedBox(height: 12),
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: classroomsFuture,
+            FutureBuilder<List<String>>(
+              future: subjectsFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LinearProgressIndicator();
-                }
-                if (snapshot.hasError) {
-                  return const Text('Daftar rombel belum dapat dimuat.');
-                }
-                final classrooms = snapshot.data ?? [];
-                if (classrooms.isEmpty) {
-                  return const Text('Akun ini belum ditugaskan ke rombel.');
+                final subjects = (snapshot.data ?? [subject])
+                    .where((value) => value != 'Semua')
+                    .toList();
+                if (!subjects.contains(subject) && subjects.isNotEmpty) {
+                  subject = subjects.first;
                 }
                 return DropdownButtonFormField<String>(
-                  initialValue: selectedClassroomId,
-                  decoration: _fieldDecoration(Icons.groups),
-                  hint: const Text('Pilih rombel'),
-                  items: classrooms
+                  initialValue: subject,
+                  decoration: _fieldDecoration(Icons.menu_book),
+                  items: subjects
                       .map(
-                        (classroom) => DropdownMenuItem<String>(
-                          value: classroom['id'] as String,
-                          child: Text(
-                            'Kelas ${classroom['grade']}${classroom['section'] ?? ''}',
-                          ),
-                        ),
+                        (value) =>
+                            DropdownMenuItem(value: value, child: Text(value)),
                       )
                       .toList(),
-                  onChanged: (value) =>
-                      setState(() => selectedClassroomId = value),
+                  onChanged: (value) {
+                    if (value != null) setState(() => subject = value);
+                  },
                 );
               },
             ),
@@ -491,7 +472,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text(
-                      '14:00 WIB',
+                      '23:59 WIB',
                       style: TextStyle(fontSize: 11),
                     ),
                   ),
@@ -633,11 +614,35 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        Card(
+          child: SwitchListTile.adaptive(
+            value: publishAssignment,
+            onChanged: saving
+                ? null
+                : (value) => setState(() => publishAssignment = value),
+            title: Text(
+              publishAssignment
+                  ? 'Terbitkan untuk siswa'
+                  : 'Simpan sebagai draf',
+            ),
+            subtitle: Text(
+              publishAssignment
+                  ? 'Tugas langsung muncul di akun siswa.'
+                  : 'Tugas hanya terlihat oleh guru sampai diterbitkan.',
+            ),
+            activeThumbColor: _green,
+          ),
+        ),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: saving ? null : _publishAssignment,
           icon: const Icon(Icons.send),
           label: Text(
-            saving ? 'Menyimpan penugasan...' : 'Terbitkan Penugasan',
+            saving
+                ? 'Menyimpan penugasan...'
+                : publishAssignment
+                ? 'Terbitkan Penugasan'
+                : 'Simpan Draf Penugasan',
           ),
           style: FilledButton.styleFrom(
             backgroundColor: _green,
