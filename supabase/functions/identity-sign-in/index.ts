@@ -54,7 +54,7 @@ Deno.serve(async (request) => {
       return response({ error: 'Nomor identitas atau PIN/kata sandi tidak valid.' }, 401);
     }
 
-    const alias = `${identityNumber.replace(/[^a-zA-Z0-9]/g, '')}@akun.madani.invalid`.toLowerCase();
+    const alias = `u${hashedIdentity}@akun.madani.invalid`;
     const publicClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
