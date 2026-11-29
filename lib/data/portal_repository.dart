@@ -122,6 +122,19 @@ class PortalRepository {
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
+  Future<Map<String, dynamic>> studentDashboardSummary() async {
+    final profile = await currentProfile();
+    final schedule = await studentSchedule();
+    final assignments = await studentAssignments();
+    final grades = await studentGrades();
+    return {
+      'profile': profile,
+      'schedule': schedule,
+      'assignments': assignments,
+      'grades': grades,
+    };
+  }
+
   Future<List<Map<String, dynamic>>> teacherSchedule() async {
     final classroomIds = await _teacherClassroomIds();
     if (classroomIds.isEmpty) return [];
