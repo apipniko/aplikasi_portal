@@ -218,10 +218,9 @@ class PortalRepository {
   }
 
   Future<String> signedSubmissionUrl(String filePath) async {
-    return _client.storage.from('portal-submissions').createSignedUrl(
-      filePath,
-      60 * 60,
-    );
+    return _client.storage
+        .from('portal-submissions')
+        .createSignedUrl(filePath, 60 * 60);
   }
 
   Future<String> uploadSubmissionFile({
@@ -236,15 +235,17 @@ class PortalRepository {
     final safeName = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     final filePath =
         '$assignmentId/$_userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
-    await _client.storage.from('portal-submissions').uploadBinary(
-      filePath,
-      fileBytes,
-      fileOptions: FileOptions(
-        cacheControl: '3600',
-        upsert: false,
-        contentType: contentType,
-      ),
-    );
+    await _client.storage
+        .from('portal-submissions')
+        .uploadBinary(
+          filePath,
+          fileBytes,
+          fileOptions: FileOptions(
+            cacheControl: '3600',
+            upsert: false,
+            contentType: contentType,
+          ),
+        );
     return filePath;
   }
 
@@ -254,7 +255,7 @@ class PortalRepository {
     final rows = await _client
         .from('assignments')
         .select(
-          'id,subject_name,title,instructions,due_at,status,created_at,submissions(id,status,answer_text,file_path,submitted_at,score,feedback)',
+          'id,subject_name,title,instructions,due_at,status,created_at,category,weight,allow_late,submissions(id,status,answer_text,file_path,submitted_at,score,feedback)',
         )
         .eq('classroom_id', classroomId)
         .eq('status', 'terbit')
@@ -326,7 +327,10 @@ class PortalRepository {
     if (existing == null) {
       await _client.from('submissions').insert(payload);
     } else {
-      await _client.from('submissions').update(payload).eq('id', existing['id']);
+      await _client
+          .from('submissions')
+          .update(payload)
+          .eq('id', existing['id']);
     }
   }
 
