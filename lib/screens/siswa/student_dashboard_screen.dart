@@ -464,7 +464,7 @@ class _StatsGrid extends StatelessWidget {
                 child: const Icon(Icons.workspace_premium, color: _primary),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -498,7 +498,7 @@ class _StatsGrid extends StatelessWidget {
                   ],
                 ),
               ),
-              const _Pill(
+              _Pill(
                 text: 'Sangat Baik',
                 background: Color(0xFFE8F5EE),
                 foreground: _primary,
