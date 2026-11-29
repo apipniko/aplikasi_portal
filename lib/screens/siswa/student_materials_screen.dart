@@ -863,10 +863,14 @@ class _MaterialItem {
     required this.iconColor,
     required this.iconBackground,
     required this.searchText,
+    this.filePath,
+    this.description = '',
   });
 
   final String category, subject, format, title, teacher, status, action;
   final String searchText;
+  final String? filePath;
+  final String description;
   final IconData statusIcon, actionIcon, icon;
   final Color iconColor, iconBackground;
 }
