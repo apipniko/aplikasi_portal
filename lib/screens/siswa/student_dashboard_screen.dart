@@ -54,28 +54,53 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                       if (snapshot.hasError) {
                         return Card(
                           child: ListTile(
-                            title: Text('Ringkasan belum dapat dimuat: ${snapshot.error}'),
-                            trailing: IconButton(onPressed: () => setState(_load), icon: const Icon(Icons.refresh)),
+                            title: Text(
+                              'Ringkasan belum dapat dimuat: ${snapshot.error}',
+                            ),
+                            trailing: IconButton(
+                              onPressed: () => setState(_load),
+                              icon: const Icon(Icons.refresh),
+                            ),
                           ),
                         );
                       }
                       final data = snapshot.data!;
                       final profile = data['profile'] as Map<String, dynamic>;
-                      final schedule = data['schedule'] as List<Map<String, dynamic>>;
-                      final assignments = data['assignments'] as List<Map<String, dynamic>>;
-                      final grades = data['grades'] as List<Map<String, dynamic>>;
+                      final schedule =
+                          data['schedule'] as List<Map<String, dynamic>>;
+                      final assignments =
+                          data['assignments'] as List<Map<String, dynamic>>;
+                      final grades =
+                          data['grades'] as List<Map<String, dynamic>>;
                       final pending = assignments.where((row) {
                         final submissions = row['submissions'];
-                        if (submissions is! List || submissions.isEmpty) return true;
+                        if (submissions is! List || submissions.isEmpty)
+                          return true;
                         final status = (submissions.first as Map)['status'];
                         return status != 'terkirim' && status != 'dinilai';
                       }).length;
-                      final average = grades.isEmpty ? null : grades.map((row) => (row['score'] as num).toDouble()).reduce((a, b) => a + b) / grades.length;
+                      final average = grades.isEmpty
+                          ? null
+                          : grades
+                                    .map(
+                                      (row) => (row['score'] as num).toDouble(),
+                                    )
+                                    .reduce((a, b) => a + b) /
+                                grades.length;
                       return Column(
                         children: [
-                          _WelcomeBanner(name: profile['full_name'] as String? ?? 'Siswa', assignmentLabel: profile['assignment_label'] as String? ?? 'Kelas'),
+                          _WelcomeBanner(
+                            name: profile['full_name'] as String? ?? 'Siswa',
+                            assignmentLabel:
+                                profile['assignment_label'] as String? ??
+                                'Kelas',
+                          ),
                           const SizedBox(height: 16),
-                          _StatsGrid(scheduleCount: schedule.length, taskCount: pending, average: average),
+                          _StatsGrid(
+                            scheduleCount: schedule.length,
+                            taskCount: pending,
+                            average: average,
+                          ),
                         ],
                       );
                     },
@@ -312,7 +337,10 @@ class _StudentHeader extends StatelessWidget {
 }
 
 class _WelcomeBanner extends StatelessWidget {
-  const _WelcomeBanner({this.name = 'Ananda Ahmad', this.assignmentLabel = 'Kelas 4A'});
+  const _WelcomeBanner({
+    this.name = 'Ananda Ahmad',
+    this.assignmentLabel = 'Kelas 4A',
+  });
   final String name, assignmentLabel;
 
   @override
@@ -481,7 +509,7 @@ class _StatsGrid extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          average?.toStringAsFixed(1) ?? '—',
+                          average?.toStringAsFixed(1) ?? 'Belum ada nilai',
                           style: TextStyle(
                             fontSize: 18,
                             color: _ink,
