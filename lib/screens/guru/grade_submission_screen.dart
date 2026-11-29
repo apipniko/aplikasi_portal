@@ -480,35 +480,11 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
       );
       Navigator.pop(context, true);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         _showSavedMessage(context, 'Perubahan belum tersimpan: $error');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _requestRevision(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Minta Revisi Berkas?'),
-        content: Text(
-          'Siswa ${widget.studentName} akan diminta mengirim ulang tugasnya.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Kirim Permintaan'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true && context.mounted) {
-      _showSavedMessage(context, 'Permintaan revisi dikirim kepada siswa');
     }
   }
 }
