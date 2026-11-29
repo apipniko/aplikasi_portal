@@ -101,7 +101,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                               await showDialog<void>(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  title: const Text('Berkas materi siap dibuka'),
+                                  title: const Text(
+                                    'Berkas materi siap dibuka',
+                                  ),
                                   content: SelectableText(url),
                                   actions: [
                                     TextButton(
@@ -112,7 +114,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                 ),
                               );
                             } catch (error) {
-                              if (mounted) _showMessage('Berkas gagal dimuat: $error');
+                              if (mounted)
+                                _showMessage('Berkas gagal dimuat: $error');
                             }
                           },
                     style: FilledButton.styleFrom(
@@ -610,8 +613,16 @@ class _DocumentPreview extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(description.trim().isNotEmpty ? description : 'Guru belum menambahkan deskripsi untuk materi ini.', style: TextStyle(color: const Color(0xFF3F4941), fontSize: 13 * scale, height: 1.6)),
-                
+                Text(
+                  description.trim().isNotEmpty
+                      ? description
+                      : 'Guru belum menambahkan deskripsi untuk materi ini.',
+                  style: TextStyle(
+                    color: const Color(0xFF3F4941),
+                    fontSize: 13 * scale,
+                    height: 1.6,
+                  ),
+                ),
               ],
             ),
           ),
