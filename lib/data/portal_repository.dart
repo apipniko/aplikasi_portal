@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Supabase data access for authenticated student and teacher sessions.
@@ -76,7 +78,8 @@ class PortalRepository {
         .select('id,name,grade,section,school_year_id')
         .eq('homeroom_teacher_id', _userId);
     final classes = <String, Map<String, dynamic>>{
-      for (final row in rows) row['id'] as String: Map<String, dynamic>.from(row),
+      for (final row in rows)
+        row['id'] as String: Map<String, dynamic>.from(row),
     };
     final assignments = await _client
         .from('teacher_assignments')
@@ -169,18 +172,49 @@ class PortalRepository {
     required String subject,
     required String title,
     required String description,
-    String? filePath,
+    required Uint8List fileBytes,
+    required String fileName,
+    required String contentType,
     bool publish = true,
   }) async {
-    await _client.from('materials').insert({
-      'teacher_id': _userId,
-      'classroom_id': classroomId,
-      'subject_name': subject,
-      'title': title.trim(),
-      'description': description.trim(),
-      'file_path': filePath,
-      'published_at': publish ? DateTime.now().toUtc().toIso8601String() : null,
-    });
+    if (fileBytes.length > 25 * 1024 * 1024) {
+      throw ArgumentError('Ukuran berkas maksimal 25 MB.');
+    }
+    final safeName = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final filePath =
+        '$classroomId/$_userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+    final storage = _client.storage.from('portal-materials');
+    await storage.uploadBinary(
+      filePath,
+      fileBytes,
+      fileOptions: FileOptions(
+        cacheControl: '3600',
+        upsert: false,
+        contentType: contentType,
+      ),
+    );
+    try {
+      await _client.from('materials').insert({
+        'teacher_id': _userId,
+        'classroom_id': classroomId,
+        'subject_name': subject,
+        'title': title.trim(),
+        'description': description.trim(),
+        'file_path': filePath,
+        'published_at': publish
+            ? DateTime.now().toUtc().toIso8601String()
+            : null,
+      });
+    } catch (_) {
+      await storage.remove([filePath]);
+      rethrow;
+    }
+  }
+
+  Future<String> signedMaterialUrl(String filePath) async {
+    return _client.storage
+        .from('portal-materials')
+        .createSignedUrl(filePath, 60 * 60);
   }
 
   Future<List<Map<String, dynamic>>> studentAssignments() async {
@@ -219,6 +253,9 @@ class PortalRepository {
     required String subject,
     required String title,
     required String instructions,
+    required String category,
+    required int weight,
+    required bool allowLate,
     DateTime? dueAt,
     bool publish = true,
   }) async {
@@ -228,6 +265,9 @@ class PortalRepository {
       'subject_name': subject,
       'title': title.trim(),
       'instructions': instructions.trim(),
+      'category': category,
+      'weight': weight,
+      'allow_late': allowLate,
       'due_at': dueAt?.toUtc().toIso8601String(),
       'status': publish ? 'terbit' : 'draft',
     });
@@ -288,7 +328,9 @@ class PortalRepository {
         )
         .eq('classroom_id', classroomId)
         .eq('term_id', termId);
-    final rows = subject == null ? await query : await query.eq('subject_name', subject);
+    final rows = subject == null
+        ? await query
+        : await query.eq('subject_name', subject);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
