@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+
 const _primary = Color(0xFF0D6E3F);
 const _ink = Color(0xFF1E293B);
 const _background = Color(0xFFF9F9FF);
@@ -16,6 +18,17 @@ class StudentGradesScreen extends StatefulWidget {
 
 class _StudentGradesScreenState extends State<StudentGradesScreen> {
   final Set<int> _expanded = {0, 1};
+  late Future<List<Map<String, dynamic>>> _gradesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGrades();
+  }
+
+  void _loadGrades() {
+    _gradesFuture = PortalRepository().studentGrades();
+  }
 
   static const subjects = [
     _Subject(
@@ -104,88 +117,144 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          _header(),
-          const SizedBox(height: 12),
-          _metrics(),
-          const SizedBox(height: 12),
-          _teacherNote(),
-          const SizedBox(height: 16),
-          const Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          if (PortalRepository.hasActiveSession)
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: _gradesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(28),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return _GradeNotice(
+                    text: 'Nilai belum dapat dimuat: ${snapshot.error}',
+                    onRetry: () => setState(_loadGrades),
+                  );
+                }
+                final rows = snapshot.data ?? [];
+                if (rows.isEmpty) {
+                  return const _GradeNotice(
+                    text: 'Belum ada nilai yang diterbitkan guru.',
+                  );
+                }
+                final subjects = <String, List<Map<String, dynamic>>>{};
+                for (final row in rows) {
+                  final subject =
+                      row['subject_name'] as String? ?? 'Mata Pelajaran';
+                  subjects.putIfAbsent(subject, () => []).add(row);
+                }
+                final allScores = rows
+                    .map((row) => (row['score'] as num).toDouble())
+                    .toList();
+                final average =
+                    allScores.reduce((a, b) => a + b) / allScores.length;
+                return Column(
                   children: [
-                    Text(
-                      'Rincian Capaian Mapel',
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                    _header(),
+                    const SizedBox(height: 12),
+                    _GradeSummary(
+                      average: average,
+                      count: subjects.length,
+                      highest: allScores.reduce((a, b) => a > b ? a : b),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final entry in subjects.entries) ...[
+                      _BackendSubjectCard(
+                        subject: entry.key,
+                        rows: entry.value,
                       ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Klik kartu untuk melihat rincian',
-                      style: TextStyle(color: Colors.black54, fontSize: 12),
-                    ),
+                      const SizedBox(height: 8),
+                    ],
                   ],
-                ),
-              ),
-              Text(
-                'KKM: 75',
-                style: TextStyle(
-                  color: _primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          for (var i = 0; i < subjects.length; i++) ...[
-            _SubjectCard(
-              subject: subjects[i],
-              expanded: _expanded.contains(i),
-              onTap: () => setState(
-                () => _expanded.contains(i)
-                    ? _expanded.remove(i)
-                    : _expanded.add(i),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFE8F5EE), Color(0xFFE0F2FE)],
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Column(
+                );
+              },
+            )
+          else ...[
+            _header(),
+            const SizedBox(height: 12),
+            _metrics(),
+            const SizedBox(height: 12),
+            _teacherNote(),
+            const SizedBox(height: 16),
+            const Row(
               children: [
-                Icon(Icons.lightbulb, color: _primary),
-                SizedBox(height: 8),
-                Text(
-                  '“Menuntut ilmu adalah ibadah,\nmengamalkannya adalah dakwah nyata.”',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: _primary,
-                    fontWeight: FontWeight.w800,
-                    height: 1.5,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rincian Capaian Mapel',
+                        style: TextStyle(
+                          color: _ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Klik kartu untuk melihat rincian',
+                        style: TextStyle(color: Colors.black54, fontSize: 12),
+                      ),
+                    ],
                   ),
                 ),
-                SizedBox(height: 6),
                 Text(
-                  'Pendidikan Karakter Islami Menuju Generasi Ulama Berkemajuan',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54, fontSize: 11),
+                  'KKM: 75',
+                  style: TextStyle(
+                    color: _primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < subjects.length; i++) ...[
+              _SubjectCard(
+                subject: subjects[i],
+                expanded: _expanded.contains(i),
+                onTap: () => setState(
+                  () => _expanded.contains(i)
+                      ? _expanded.remove(i)
+                      : _expanded.add(i),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFE8F5EE), Color(0xFFE0F2FE)],
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.lightbulb, color: _primary),
+                  SizedBox(height: 8),
+                  Text(
+                    '“Menuntut ilmu adalah ibadah,\nmengamalkannya adalah dakwah nyata.”',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _primary,
+                      fontWeight: FontWeight.w800,
+                      height: 1.5,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Pendidikan Karakter Islami Menuju Generasi Ulama Berkemajuan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -499,6 +568,132 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
       ],
     ),
   );
+}
+
+class _GradeNotice extends StatelessWidget {
+  const _GradeNotice({required this.text, this.onRetry});
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      children: [
+        Text(text, textAlign: TextAlign.center),
+        if (onRetry != null)
+          IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
+      ],
+    ),
+  );
+}
+
+class _GradeSummary extends StatelessWidget {
+  const _GradeSummary({
+    required this.average,
+    required this.count,
+    required this.highest,
+  });
+  final double average, highest;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _border),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Rata-rata diterbitkan\n${average.toStringAsFixed(1)} / 100',
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: _primary,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            'Nilai tertinggi\n${highest.toStringAsFixed(1)}',
+            textAlign: TextAlign.end,
+          ),
+        ),
+        Expanded(child: Text('$count mapel', textAlign: TextAlign.end)),
+      ],
+    ),
+  );
+}
+
+class _BackendSubjectCard extends StatelessWidget {
+  const _BackendSubjectCard({required this.subject, required this.rows});
+  final String subject;
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final score =
+        rows
+            .map((row) => (row['score'] as num).toDouble())
+            .reduce((a, b) => a + b) /
+        rows.length;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            subject,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Rata-rata: ${score.toStringAsFixed(1)}',
+            style: const TextStyle(
+              color: _primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const Divider(),
+          for (final row in rows)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(row['assessment_name'] as String? ?? 'Penilaian'),
+              subtitle: Text(
+                (row['terms'] as Map?)?['academic_years'] is Map
+                    ? '${((row['terms'] as Map)['period'] ?? '')} · ${(((row['terms'] as Map)['academic_years'] as Map)['name'] ?? '')}'
+                    : 'Nilai diterbitkan',
+              ),
+              trailing: Text(
+                (row['score'] as num).toStringAsFixed(0),
+                style: const TextStyle(
+                  color: _primary,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Subject {
