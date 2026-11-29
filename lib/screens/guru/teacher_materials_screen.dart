@@ -239,6 +239,61 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         ),
         ],
       ] else ...[
+        if (PortalRepository.hasActiveSession)
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: assignmentsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _TeacherEmptyState(
+                  text: 'Kiriman belum dapat dimuat: ${snapshot.error}',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              final rows = (snapshot.data ?? []).where((row) {
+                final status = row['status'] as String? ?? '';
+                if (selectedSubmissionStatus == 'Perlu Nilai') return status == 'terkirim';
+                if (selectedSubmissionStatus == 'Selesai') return status == 'dinilai';
+                return status == 'terkirim' || status == 'dinilai';
+              }).toList();
+              if (rows.isEmpty) {
+                return _TeacherEmptyState(
+                  text: 'Belum ada kiriman pada status ini.',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              return Column(
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    _TeacherBackendSubmissionCard(
+                      row: rows[i],
+                      onPressed: () async {
+                        await Navigator.push<void>(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => GradeSubmissionScreen(
+                              submissionId: rows[i]['id'] as String,
+                              studentName: ((rows[i]['profiles'] as Map?)?['full_name'] as String?) ?? 'Siswa',
+                              fileName: (rows[i]['file_path'] as String?)?.split('/').last ?? 'Jawaban teks',
+                              answerText: rows[i]['answer_text'] as String? ?? '',
+                              initialScore: rows[i]['score'] as num?,
+                              initialFeedback: rows[i]['feedback'] as String? ?? '',
+                              isLate: false,
+                            ),
+                          ),
+                        );
+                        if (mounted) setState(_reload);
+                      },
+                    ),
+                    if (i < rows.length - 1) const SizedBox(height: 10),
+                  ],
+                ],
+              );
+            },
+          )
+        else ...[
         _SubmissionMetrics(
           selectedStatus: selectedSubmissionStatus,
           onStatusSelected: (status) =>
@@ -265,6 +320,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
           title: 'Latihan Pecahan Campuran',
           progress: '21/21 Terkumpul',
         ),
+        ],
         ],
       ],
     ],
