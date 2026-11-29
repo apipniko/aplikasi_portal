@@ -410,7 +410,9 @@ class _WelcomeBanner extends StatelessWidget {
 }
 
 class _StatsGrid extends StatelessWidget {
-  const _StatsGrid();
+  const _StatsGrid({this.scheduleCount = 3, this.taskCount = 2, this.average});
+  final int scheduleCount, taskCount;
+  final double? average;
 
   @override
   Widget build(BuildContext context) {
@@ -418,7 +420,7 @@ class _StatsGrid extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: _StatCard(
                 icon: Icons.calendar_today,
                 iconBackground: Color(0xFFE0F2FE),
@@ -426,7 +428,7 @@ class _StatsGrid extends StatelessWidget {
                 badge: 'Hari ini',
                 badgeBackground: Color(0xFFE7EEFF),
                 badgeColor: _ink,
-                value: ' Mapel',
+                value: '$scheduleCount Mapel',
                 detail: 'Jadwal terdaftar hari ini',
               ),
             ),
@@ -439,7 +441,7 @@ class _StatsGrid extends StatelessWidget {
                 badge: 'Aktif',
                 badgeBackground: Color(0xFFFEF3C7),
                 badgeColor: Color(0xFF855300),
-                value: ' Tugas',
+                value: '$taskCount Tugas',
                 detail: 'Perlu diselesaikan',
                 detailColor: Color(0xFF855300),
               ),
