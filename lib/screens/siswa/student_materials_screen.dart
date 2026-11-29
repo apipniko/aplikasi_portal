@@ -60,10 +60,14 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
 
   String _categoryFor(String subject) {
     final normalized = subject.toLowerCase();
-    if (normalized.contains('ipas') || normalized.contains('sains')) return 'ipas';
+    if (normalized.contains('ipas') || normalized.contains('sains'))
+      return 'ipas';
     if (normalized.contains('mat')) return 'matematika';
     if (normalized.contains('indonesia')) return 'indonesia';
-    if (normalized.contains('islam') || normalized.contains('muhammadiyah') || normalized.contains('kmd')) return 'islam';
+    if (normalized.contains('islam') ||
+        normalized.contains('muhammadiyah') ||
+        normalized.contains('kmd'))
+      return 'islam';
     return 'all';
   }
 
@@ -133,7 +137,8 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                     FutureBuilder<List<Map<String, dynamic>>>(
                       future: materialsFuture,
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 22),
                             child: Center(child: CircularProgressIndicator()),
@@ -141,41 +146,54 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                         }
                         if (snapshot.hasError) {
                           return _BackendNotice(
-                            text: 'Materi belum dapat dimuat: ${snapshot.error}',
+                            text:
+                                'Materi belum dapat dimuat: ${snapshot.error}',
                             onRetry: () => setState(_reload),
                           );
                         }
                         final rows = snapshot.data ?? [];
-                        final items = rows.map((row) {
-                          final subject = row['subject_name'] as String? ?? 'Materi';
-                          final title = row['title'] as String? ?? 'Materi';
-                          final path = row['file_path'] as String? ?? '';
-                          return _MaterialItem(
-                            category: _categoryFor(subject),
-                            subject: subject,
-                            format: _formatName(path),
-                            title: title,
-                            teacher: 'Materi dari guru',
-                            status: 'Tersedia',
-                            statusIcon: Icons.check_circle,
-                            action: 'Buka Materi',
-                            actionIcon: Icons.arrow_forward,
-                            icon: _iconFor(subject),
-                            iconColor: _colorFor(subject),
-                            iconBackground: const Color(0xFFE8F5EE),
-                            searchText: '$title $subject ${row['description'] ?? ''}',
-                            filePath: path,
-                            description: row['description'] as String? ?? '',
-                          );
-                        }).where((item) {
-                          final query = search.toLowerCase();
-                          return (selectedCategory == 'all' || item.category == selectedCategory) &&
-                              (query.isEmpty || item.searchText.toLowerCase().contains(query));
-                        }).toList();
+                        final items = rows
+                            .map((row) {
+                              final subject =
+                                  row['subject_name'] as String? ?? 'Materi';
+                              final title = row['title'] as String? ?? 'Materi';
+                              final path = row['file_path'] as String? ?? '';
+                              return _MaterialItem(
+                                category: _categoryFor(subject),
+                                subject: subject,
+                                format: _formatName(path),
+                                title: title,
+                                teacher: 'Materi dari guru',
+                                status: 'Tersedia',
+                                statusIcon: Icons.check_circle,
+                                action: 'Buka Materi',
+                                actionIcon: Icons.arrow_forward,
+                                icon: _iconFor(subject),
+                                iconColor: _colorFor(subject),
+                                iconBackground: const Color(0xFFE8F5EE),
+                                searchText:
+                                    '$title $subject ${row['description'] ?? ''}',
+                                filePath: path,
+                                description:
+                                    row['description'] as String? ?? '',
+                              );
+                            })
+                            .where((item) {
+                              final query = search.toLowerCase();
+                              return (selectedCategory == 'all' ||
+                                      item.category == selectedCategory) &&
+                                  (query.isEmpty ||
+                                      item.searchText.toLowerCase().contains(
+                                        query,
+                                      ));
+                            })
+                            .toList();
                         if (items.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.all(18),
-                            child: Center(child: Text('Belum ada materi untuk rombel ini.')),
+                            child: Center(
+                              child: Text('Belum ada materi untuk rombel ini.'),
+                            ),
                           );
                         }
                         return Column(
@@ -192,107 +210,116 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                       teacher: items[i].teacher,
                                       format: items[i].format,
                                       description: items[i].description,
-                                      fileUrlFuture: items[i].filePath == null || items[i].filePath!.isEmpty
+                                      fileUrlFuture:
+                                          items[i].filePath == null ||
+                                              items[i].filePath!.isEmpty
                                           ? null
-                                          : PortalRepository().signedMaterialUrl(items[i].filePath!),
+                                          : PortalRepository()
+                                                .signedMaterialUrl(
+                                                  items[i].filePath!,
+                                                ),
                                       subjectIcon: items[i].icon,
                                     ),
                                   ),
                                 ),
                               ),
-                              if (i < items.length - 1) const SizedBox(height: 10),
+                              if (i < items.length - 1)
+                                const SizedBox(height: 10),
                             ],
                           ],
                         );
                       },
                     )
                   else ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, index) {
-                        final category = categories[index];
-                        final active = selectedCategory == category.$1;
-                        return InkWell(
-                          onTap: () =>
-                              setState(() => selectedCategory = category.$1),
-                          borderRadius: BorderRadius.circular(999),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? _primary
-                                  : const Color(0xFFDEE8FF),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              category.$2,
-                              style: TextStyle(
-                                color: active
-                                    ? Colors.white
-                                    : const Color(0xFF3F4941),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: categories.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, index) {
+                          final category = categories[index];
+                          final active = selectedCategory == category.$1;
+                          return InkWell(
+                            onTap: () =>
+                                setState(() => selectedCategory = category.$1),
+                            borderRadius: BorderRadius.circular(999),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
                               ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (filteredMaterials.isEmpty)
-                    _EmptyState(
-                      onReset: () {
-                        searchController.clear();
-                        setState(() {
-                          search = '';
-                          selectedCategory = 'all';
-                        });
-                      },
-                    )
-                  else
-                    for (var i = 0; i < filteredMaterials.length; i++) ...[
-                      _MaterialCard(
-                        item: filteredMaterials[i],
-                        onPressed: () {
-                          final material = filteredMaterials[i];
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => MaterialDetailScreen(
-                                title: material.title,
-                                subject: material.subject,
-                                teacher: material.teacher,
-                                format: material.format,
-                                size: material.category == 'islam'
-                                    ? '4.2 MB'
-                                    : 'Online',
-                                pageCount: material.category == 'islam'
-                                    ? 12
-                                    : 1,
-                                subjectIcon: material.icon,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? _primary
+                                    : const Color(0xFFDEE8FF),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                category.$2,
+                                style: TextStyle(
+                                  color: active
+                                      ? Colors.white
+                                      : const Color(0xFF3F4941),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           );
                         },
                       ),
-                      if (i != filteredMaterials.length - 1)
-                        const SizedBox(height: 10),
-                    ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (filteredMaterials.isEmpty)
+                      _EmptyState(
+                        onReset: () {
+                          searchController.clear();
+                          setState(() {
+                            search = '';
+                            selectedCategory = 'all';
+                          });
+                        },
+                      )
+                    else
+                      for (var i = 0; i < filteredMaterials.length; i++) ...[
+                        _MaterialCard(
+                          item: filteredMaterials[i],
+                          onPressed: () {
+                            final material = filteredMaterials[i];
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => MaterialDetailScreen(
+                                  title: material.title,
+                                  subject: material.subject,
+                                  teacher: material.teacher,
+                                  format: material.format,
+                                  size: material.category == 'islam'
+                                      ? '4.2 MB'
+                                      : 'Online',
+                                  pageCount: material.category == 'islam'
+                                      ? 12
+                                      : 1,
+                                  subjectIcon: material.icon,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        if (i != filteredMaterials.length - 1)
+                          const SizedBox(height: 10),
+                      ],
                   ],
                 ] else ...[
                   if (PortalRepository.hasActiveSession)
                     FutureBuilder<List<Map<String, dynamic>>>(
                       future: assignmentsFuture,
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 22),
                             child: Center(child: CircularProgressIndicator()),
@@ -308,7 +335,9 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                         if (rows.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.all(18),
-                            child: Center(child: Text('Belum ada tugas aktif.')),
+                            child: Center(
+                              child: Text('Belum ada tugas aktif.'),
+                            ),
                           );
                         }
                         return Column(
@@ -319,13 +348,22 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                 onPressed: () => _openAssignment(
                                   context,
                                   title: row['title'] as String? ?? 'Penugasan',
-                                  subject: row['subject_name'] as String? ?? 'Mata Pelajaran',
+                                  subject:
+                                      row['subject_name'] as String? ??
+                                      'Mata Pelajaran',
                                   teacher: 'Guru pengampu',
                                   deadline: _deadline(row['due_at'] as String?),
-                                  instructions: row['instructions'] as String? ?? '',
+                                  instructions:
+                                      row['instructions'] as String? ?? '',
                                   assignmentId: row['id'] as String,
-                                  submission: row['submissions'] is List && (row['submissions'] as List).isNotEmpty
-                                      ? Map<String, dynamic>.from((row['submissions'] as List).first as Map)
+                                  submission:
+                                      row['submissions'] is List &&
+                                          (row['submissions'] as List)
+                                              .isNotEmpty
+                                      ? Map<String, dynamic>.from(
+                                          (row['submissions'] as List).first
+                                              as Map,
+                                        )
                                       : null,
                                   onSubmitted: () => setState(_reload),
                                 ),
@@ -337,81 +375,83 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                       },
                     )
                   else ...[
-                  const SizedBox(height: 12),
-                  _TaskCard(
-                    deadline: 'Besok, 17:00 WIB',
-                    deadlineColor: Color(0xFF855300),
-                    deadlineBackground: Color(0xFFFEF3C7),
-                    subject: 'Matematika',
-                    subjectColor: _brown,
-                    subjectBackground: Color(0xFFE8F5EE),
-                    title: 'Latihan Menghitung Pecahan Sederhana Halaman 42',
-                    description: 'Kerjakan soal latihan 1 sampai 10 di buku tulis halus, lalu unggah foto jawaban.',
-                    format: 'Format: Foto / PDF',
-                    action: 'Kirim Jawaban',
-                    actionIcon: Icons.cloud_upload,
-                    urgent: true,
-                    onPressed: () => _openAssignment(
-                      context,
-                      title: 'Latihan Menghitung Pecahan Sederhana Halaman 42',
+                    const SizedBox(height: 12),
+                    _TaskCard(
+                      deadline: 'Besok, 17:00 WIB',
+                      deadlineColor: Color(0xFF855300),
+                      deadlineBackground: Color(0xFFFEF3C7),
                       subject: 'Matematika',
-                      teacher: 'Bpk. Hendra Saputra',
-                      deadline: 'Besok, 17.00 WIB',
-                      instructions: 'Kerjakan soal latihan 1 sampai 10 di buku tulis halus, lalu unggah foto jawaban dengan jelas.',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _TaskCard(
-                    deadline: 'Sabtu, 12:00 WIB',
-                    deadlineColor: Color(0xFF93000A),
-                    deadlineBackground: Color(0xFFFFDAD6),
-                    subject: 'IPAS',
-                    subjectColor: _blue,
-                    subjectBackground: Color(0xFFE0F2FE),
-                    title: 'Pengamatan Sumber Air Bersih di Lingkungan Rumah',
-                    description: 'Catat sumber air di rumahmu, amati kejernihan, dan tulis 3 cara menghemat air.',
-                    format: 'Formulir Singkat',
-                    action: 'Isi Lembar Kerja',
-                    actionIcon: Icons.edit_note,
-                    onPressed: () => _openAssignment(
-                      context,
-                      title: 'Pengamatan Sumber Air Bersih di Lingkungan Rumah',
-                      subject: 'IPAS',
-                      teacher: 'Ibu Rina Wulandari',
-                      deadline: 'Sabtu, 12.00 WIB',
-                      instructions: 'Catat sumber air di rumahmu, amati kejernihannya, dan tulis tiga cara menghemat air.',
-                      isAudio: false,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const _CompletedTaskCard(),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => const PendingAssignmentsScreen(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.assignment_outlined),
-                      label: const Text(
-                        'Lihat Semua Tugas Perlu Dikirim',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                      subjectColor: _brown,
+                      subjectBackground: Color(0xFFE8F5EE),
+                      title: 'Latihan Menghitung Pecahan Sederhana Halaman 42',
+                      description: 'Kerjakan soal latihan 1 sampai 10 di buku tulis halus, lalu unggah foto jawaban.',
+                      format: 'Format: Foto / PDF',
+                      action: 'Kirim Jawaban',
+                      actionIcon: Icons.cloud_upload,
+                      urgent: true,
+                      onPressed: () => _openAssignment(
+                        context,
+                        title:
+                            'Latihan Menghitung Pecahan Sederhana Halaman 42',
+                        subject: 'Matematika',
+                        teacher: 'Bpk. Hendra Saputra',
+                        deadline: 'Besok, 17.00 WIB',
+                        instructions: 'Kerjakan soal latihan 1 sampai 10 di buku tulis halus, lalu unggah foto jawaban dengan jelas.',
                       ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _primary,
-                        side: const BorderSide(color: Color(0xFFBFCED0)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9),
+                    ),
+                    const SizedBox(height: 10),
+                    _TaskCard(
+                      deadline: 'Sabtu, 12:00 WIB',
+                      deadlineColor: Color(0xFF93000A),
+                      deadlineBackground: Color(0xFFFFDAD6),
+                      subject: 'IPAS',
+                      subjectColor: _blue,
+                      subjectBackground: Color(0xFFE0F2FE),
+                      title: 'Pengamatan Sumber Air Bersih di Lingkungan Rumah',
+                      description: 'Catat sumber air di rumahmu, amati kejernihan, dan tulis 3 cara menghemat air.',
+                      format: 'Formulir Singkat',
+                      action: 'Isi Lembar Kerja',
+                      actionIcon: Icons.edit_note,
+                      onPressed: () => _openAssignment(
+                        context,
+                        title:
+                            'Pengamatan Sumber Air Bersih di Lingkungan Rumah',
+                        subject: 'IPAS',
+                        teacher: 'Ibu Rina Wulandari',
+                        deadline: 'Sabtu, 12.00 WIB',
+                        instructions: 'Catat sumber air di rumahmu, amati kejernihannya, dan tulis tiga cara menghemat air.',
+                        isAudio: false,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const _CompletedTaskCard(),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const PendingAssignmentsScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.assignment_outlined),
+                        label: const Text(
+                          'Lihat Semua Tugas Perlu Dikirim',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _primary,
+                          side: const BorderSide(color: Color(0xFFBFCED0)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   ],
                 ],
               ],
@@ -492,18 +532,36 @@ class _BackendAssignmentCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(subject, style: const TextStyle(color: _primary, fontWeight: FontWeight.w800)),
+            Text(
+              subject,
+              style: const TextStyle(
+                color: _primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text(title, style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800)),
+            Text(
+              title,
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 6),
             Text(instructions, maxLines: 3, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
-            Text('Tenggat: ${_deadline(row['due_at'] as String?)} · ${submitted ? 'Sudah dikumpulkan' : 'Belum dikumpulkan'}', style: const TextStyle(fontSize: 11)),
+            Text(
+              'Tenggat: ${_deadline(row['due_at'] as String?)} · ${submitted ? 'Sudah dikumpulkan' : 'Belum dikumpulkan'}',
+              style: const TextStyle(fontSize: 11),
+            ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: onPressed,
               icon: Icon(submitted ? Icons.edit : Icons.upload_file),
-              label: Text(submitted ? 'Lihat / perbarui jawaban' : 'Kumpulkan tugas'),
+              label: Text(
+                submitted ? 'Lihat / perbarui jawaban' : 'Kumpulkan tugas',
+              ),
             ),
           ],
         ),
