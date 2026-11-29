@@ -253,10 +253,12 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               final rows = (snapshot.data ?? []).where((row) {
                 final status = row['status'] as String? ?? '';
-                if (selectedSubmissionStatus == 'Perlu Nilai')
+                if (selectedSubmissionStatus == 'Perlu Nilai') {
                   return status == 'terkirim';
-                if (selectedSubmissionStatus == 'Selesai')
+                }
+                if (selectedSubmissionStatus == 'Selesai') {
                   return status == 'dinilai';
+                }
                 return status == 'terkirim' || status == 'dinilai';
               }).toList();
               if (rows.isEmpty) {
