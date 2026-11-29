@@ -192,7 +192,9 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                       teacher: items[i].teacher,
                                       format: items[i].format,
                                       description: items[i].description,
-                                      fileUrlFuture: PortalRepository().signedMaterialUrl(items[i].filePath!),
+                                      fileUrlFuture: items[i].filePath == null || items[i].filePath!.isEmpty
+                                          ? null
+                                          : PortalRepository().signedMaterialUrl(items[i].filePath!),
                                       subjectIcon: items[i].icon,
                                     ),
                                   ),
