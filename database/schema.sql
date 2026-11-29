@@ -276,7 +276,9 @@ set search_path = public set row_security = off
 as $$
   select exists (
     select 1 from public.student_enrollments e
-    where e.student_id = auth.uid() and e.classroom_id = p_classroom_id and e.ended_at is null
+    join public.profiles p on p.id = e.student_id
+    where e.student_id = auth.uid() and p.role = 'siswa' and p.status = 'aktif'
+      and e.classroom_id = p_classroom_id and e.ended_at is null
   );
 $$;
 
@@ -286,10 +288,14 @@ set search_path = public set row_security = off
 as $$
   select exists (
     select 1 from public.teacher_assignments ta
-    where ta.teacher_id = auth.uid() and ta.classroom_id = p_classroom_id
+    join public.profiles p on p.id = ta.teacher_id
+    where ta.teacher_id = auth.uid() and p.role = 'guru' and p.status = 'aktif'
+      and ta.classroom_id = p_classroom_id
   ) or exists (
     select 1 from public.classrooms c
+    join public.profiles p on p.id = c.homeroom_teacher_id
     where c.id = p_classroom_id and c.homeroom_teacher_id = auth.uid()
+      and p.role = 'guru' and p.status = 'aktif'
   );
 $$;
 
@@ -454,14 +460,16 @@ create policy classrooms_member_read on public.classrooms
 create policy enrollments_admin_all on public.student_enrollments
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy enrollments_student_read on public.student_enrollments
-  for select to authenticated using (student_id = auth.uid());
+  for select to authenticated using (
+    student_id = auth.uid() and public.is_enrolled_student(classroom_id)
+  );
 create policy enrollments_teacher_read on public.student_enrollments
   for select to authenticated using (public.is_assigned_teacher(classroom_id));
 create policy teacher_assignments_admin_all on public.teacher_assignments
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy teacher_assignments_member_read on public.teacher_assignments
   for select to authenticated using (
-    teacher_id = auth.uid() or public.is_enrolled_student(classroom_id)
+    public.is_assigned_teacher(classroom_id) or public.is_enrolled_student(classroom_id)
   );
 create policy rooms_admin_all on public.rooms
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
@@ -504,10 +512,13 @@ create policy assignments_teacher_update on public.assignments
 create policy submissions_admin_all on public.submissions
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy submissions_student_read on public.submissions
-  for select to authenticated using (student_id = auth.uid());
+  for select to authenticated using (
+    student_id = auth.uid() and public.can_access_assignment(assignment_id)
+  );
 create policy submissions_student_insert on public.submissions
   for insert to authenticated with check (
-    student_id = auth.uid() and public.can_access_assignment(assignment_id)
+    student_id = auth.uid() and public.current_portal_role() = 'siswa'
+      and public.can_access_assignment(assignment_id)
   );
 create policy submissions_student_update on public.submissions
   for update to authenticated using (
@@ -526,7 +537,10 @@ create policy submissions_teacher_update on public.submissions
 create policy grades_admin_all on public.grades
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy grades_student_read on public.grades
-  for select to authenticated using (student_id = auth.uid() and published_at is not null);
+  for select to authenticated using (
+    student_id = auth.uid() and published_at is not null
+      and public.is_enrolled_student(classroom_id)
+  );
 create policy grades_teacher_read on public.grades
   for select to authenticated using (public.is_assigned_teacher(classroom_id));
 create policy grades_teacher_insert on public.grades
