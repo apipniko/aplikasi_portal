@@ -451,6 +451,65 @@ void _openAssignment(
   );
 }
 
+String _deadline(String? value) {
+  if (value == null) return 'Tanpa tenggat';
+  final date = DateTime.tryParse(value)?.toLocal();
+  if (date == null) return 'Tanpa tenggat';
+  return '${date.day}/${date.month}/${date.year}, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+}
+
+class _BackendNotice extends StatelessWidget {
+  const _BackendNotice({required this.text, required this.onRetry});
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      title: Text(text, style: const TextStyle(fontSize: 12)),
+      trailing: IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
+    ),
+  );
+}
+
+class _BackendAssignmentCard extends StatelessWidget {
+  const _BackendAssignmentCard({required this.row, required this.onPressed});
+  final Map<String, dynamic> row;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = row['title'] as String? ?? 'Penugasan';
+    final subject = row['subject_name'] as String? ?? 'Mata Pelajaran';
+    final instructions = row['instructions'] as String? ?? '';
+    final submissions = row['submissions'];
+    final submitted = submissions is List && submissions.isNotEmpty;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(subject, style: const TextStyle(color: _primary, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(title, style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(instructions, maxLines: 3, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 8),
+            Text('Tenggat: ${_deadline(row['due_at'] as String?)} · ${submitted ? 'Sudah dikumpulkan' : 'Belum dikumpulkan'}', style: const TextStyle(fontSize: 11)),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: onPressed,
+              icon: Icon(submitted ? Icons.edit : Icons.upload_file),
+              label: Text(submitted ? 'Lihat / perbarui jawaban' : 'Kumpulkan tugas'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _MaterialsHeader extends StatelessWidget {
   const _MaterialsHeader();
 
