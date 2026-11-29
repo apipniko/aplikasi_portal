@@ -14,6 +14,8 @@ if (!config?.url || !config?.publishableKey) {
   document.body.append(gate);
   main.style.visibility = 'hidden';
   document.getElementById('storageLabel').textContent = 'Terhubung ke database';
+  document.querySelector('.notice .tag').textContent = 'Database terhubung';
+  document.querySelector('.table-foot span:last-child').textContent = 'Aksi akun dicatat di log audit.';
 
   const prettyRole = (role) => ({ siswa: 'Siswa', guru: 'Guru', staf: 'Staf' })[role] ?? role;
   const dbRole = (role) => ({ Siswa: 'siswa', Guru: 'guru', Staf: 'staf' })[role] ?? role.toLowerCase();
