@@ -135,12 +135,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
       const SizedBox(height: 12),
       LayoutBuilder(
         builder: (context, constraints) {
-          const subjects = [
-            'Semua',
-            'Kemuhammadiyahan',
-            'Matematika',
-            'IPAS',
-          ];
+          const subjects = ['Semua', 'Kemuhammadiyahan', 'Matematika', 'IPAS'];
           const spacing = 6.0;
           final chipWidth = (constraints.maxWidth - spacing * 3) / 4;
 
@@ -155,9 +150,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                     child: _FilterChip(
                       subjects[i],
                       active: selectedSubject == subjects[i],
-                      onTap: () => setState(
-                        () => selectedSubject = subjects[i],
-                      ),
+                      onTap: () =>
+                          setState(() => selectedSubject = subjects[i]),
                     ),
                   ),
                 ],
@@ -184,7 +178,9 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               final rows = (snapshot.data ?? []).where((row) {
                 final subject = row['subject_name'] as String? ?? '';
                 return selectedSubject == 'Semua' ||
-                    subject.toLowerCase().contains(selectedSubject.toLowerCase());
+                    subject.toLowerCase().contains(
+                      selectedSubject.toLowerCase(),
+                    );
               }).toList();
               if (rows.isEmpty) {
                 return _TeacherEmptyState(
@@ -198,7 +194,9 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                     _TeacherBackendCard(
                       title: rows[i]['title'] as String? ?? 'Materi',
                       subject: rows[i]['subject_name'] as String? ?? 'Mapel',
-                      detail: rows[i]['description'] as String? ?? 'Materi diterbitkan',
+                      detail:
+                          rows[i]['description'] as String? ??
+                          'Materi diterbitkan',
                       icon: Icons.menu_book,
                     ),
                     if (i < rows.length - 1) const SizedBox(height: 10),
@@ -208,35 +206,36 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
             },
           )
         else ...[
-        if (selectedSubject == 'Semua' || selectedSubject == 'Kemuhammadiyahan')
-        const _MaterialCard(
-          subject: 'Kemuhammadiyahan',
-          chapter: 'Bab 4',
-          title: 'Biografi Tokoh KH Ahmad Dahlan',
-          detail: 'PDF • 4.2 MB • Disusun 12 Feb 2025',
-          icon: Icons.picture_as_pdf,
-          tone: Color(0xFFE8F5EE),
-        ),
-        const SizedBox(height: 10),
-        if (selectedSubject == 'Semua' || selectedSubject == 'IPAS')
-        const _MaterialCard(
-          subject: 'IPAS',
-          chapter: 'Bab 5',
-          title: 'Ekosistem & Air Tamantirto',
-          detail: 'Slide Interaktif • 18 Lembar',
-          icon: Icons.slideshow,
-          tone: Color(0xFFE0F2FE),
-        ),
-        const SizedBox(height: 10),
-        if (selectedSubject == 'Semua' || selectedSubject == 'Matematika')
-        const _MaterialCard(
-          subject: 'Matematika',
-          chapter: 'Tema 3',
-          title: 'Pecahan Senilai dengan Peraga',
-          detail: 'Video 08:45 • Rangkuman Catatan',
-          icon: Icons.smart_display,
-          tone: Color(0xFFFEF3C7),
-        ),
+          if (selectedSubject == 'Semua' ||
+              selectedSubject == 'Kemuhammadiyahan')
+            const _MaterialCard(
+              subject: 'Kemuhammadiyahan',
+              chapter: 'Bab 4',
+              title: 'Biografi Tokoh KH Ahmad Dahlan',
+              detail: 'PDF • 4.2 MB • Disusun 12 Feb 2025',
+              icon: Icons.picture_as_pdf,
+              tone: Color(0xFFE8F5EE),
+            ),
+          const SizedBox(height: 10),
+          if (selectedSubject == 'Semua' || selectedSubject == 'IPAS')
+            const _MaterialCard(
+              subject: 'IPAS',
+              chapter: 'Bab 5',
+              title: 'Ekosistem & Air Tamantirto',
+              detail: 'Slide Interaktif • 18 Lembar',
+              icon: Icons.slideshow,
+              tone: Color(0xFFE0F2FE),
+            ),
+          const SizedBox(height: 10),
+          if (selectedSubject == 'Semua' || selectedSubject == 'Matematika')
+            const _MaterialCard(
+              subject: 'Matematika',
+              chapter: 'Tema 3',
+              title: 'Pecahan Senilai dengan Peraga',
+              detail: 'Video 08:45 • Rangkuman Catatan',
+              icon: Icons.smart_display,
+              tone: Color(0xFFFEF3C7),
+            ),
         ],
       ] else ...[
         if (PortalRepository.hasActiveSession)
@@ -254,8 +253,10 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               final rows = (snapshot.data ?? []).where((row) {
                 final status = row['status'] as String? ?? '';
-                if (selectedSubmissionStatus == 'Perlu Nilai') return status == 'terkirim';
-                if (selectedSubmissionStatus == 'Selesai') return status == 'dinilai';
+                if (selectedSubmissionStatus == 'Perlu Nilai')
+                  return status == 'terkirim';
+                if (selectedSubmissionStatus == 'Selesai')
+                  return status == 'dinilai';
                 return status == 'terkirim' || status == 'dinilai';
               }).toList();
               if (rows.isEmpty) {
@@ -275,11 +276,20 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                           MaterialPageRoute<void>(
                             builder: (_) => GradeSubmissionScreen(
                               submissionId: rows[i]['id'] as String,
-                              studentName: ((rows[i]['profiles'] as Map?)?['full_name'] as String?) ?? 'Siswa',
-                              fileName: (rows[i]['file_path'] as String?)?.split('/').last ?? 'Jawaban teks',
-                              answerText: rows[i]['answer_text'] as String? ?? '',
+                              studentName:
+                                  ((rows[i]['profiles'] as Map?)?['full_name']
+                                      as String?) ??
+                                  'Siswa',
+                              fileName:
+                                  (rows[i]['file_path'] as String?)
+                                      ?.split('/')
+                                      .last ??
+                                  'Jawaban teks',
+                              answerText:
+                                  rows[i]['answer_text'] as String? ?? '',
                               initialScore: rows[i]['score'] as num?,
-                              initialFeedback: rows[i]['feedback'] as String? ?? '',
+                              initialFeedback:
+                                  rows[i]['feedback'] as String? ?? '',
                               isLate: false,
                             ),
                           ),
@@ -294,33 +304,33 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
             },
           )
         else ...[
-        _SubmissionMetrics(
-          selectedStatus: selectedSubmissionStatus,
-          onStatusSelected: (status) =>
-              setState(() => selectedSubmissionStatus = status),
-        ),
-        const SizedBox(height: 10),
-        if (selectedSubmissionStatus != 'Selesai' &&
-            (selectedSubject == 'Semua' ||
-                selectedSubject == 'Kemuhammadiyahan')) ...[
-        const _SubmissionAssignmentCard(),
-        const SizedBox(height: 10),
-        ],
-        if (selectedSubmissionStatus != 'Perlu Nilai') ...[
-        if (selectedSubject == 'Semua' || selectedSubject == 'IPAS')
-        const _CompletedAssignmentCard(
-          subject: 'IPAS',
-          title: 'Laporan Pengamatan Siklus Air & Lingkungan Tamantirto',
-          progress: '21/21 Terkumpul',
-        ),
-        const SizedBox(height: 10),
-        if (selectedSubject == 'Semua' || selectedSubject == 'Matematika')
-        const _CompletedAssignmentCard(
-          subject: 'Matematika',
-          title: 'Latihan Pecahan Campuran',
-          progress: '21/21 Terkumpul',
-        ),
-        ],
+          _SubmissionMetrics(
+            selectedStatus: selectedSubmissionStatus,
+            onStatusSelected: (status) =>
+                setState(() => selectedSubmissionStatus = status),
+          ),
+          const SizedBox(height: 10),
+          if (selectedSubmissionStatus != 'Selesai' &&
+              (selectedSubject == 'Semua' ||
+                  selectedSubject == 'Kemuhammadiyahan')) ...[
+            const _SubmissionAssignmentCard(),
+            const SizedBox(height: 10),
+          ],
+          if (selectedSubmissionStatus != 'Perlu Nilai') ...[
+            if (selectedSubject == 'Semua' || selectedSubject == 'IPAS')
+              const _CompletedAssignmentCard(
+                subject: 'IPAS',
+                title: 'Laporan Pengamatan Siklus Air & Lingkungan Tamantirto',
+                progress: '21/21 Terkumpul',
+              ),
+            const SizedBox(height: 10),
+            if (selectedSubject == 'Semua' || selectedSubject == 'Matematika')
+              const _CompletedAssignmentCard(
+                subject: 'Matematika',
+                title: 'Latihan Pecahan Campuran',
+                progress: '21/21 Terkumpul',
+              ),
+          ],
         ],
       ],
     ],
@@ -363,7 +373,12 @@ class _TeacherEmptyState extends StatelessWidget {
 }
 
 class _TeacherBackendCard extends StatelessWidget {
-  const _TeacherBackendCard({required this.title, required this.subject, required this.detail, required this.icon});
+  const _TeacherBackendCard({
+    required this.title,
+    required this.subject,
+    required this.detail,
+    required this.icon,
+  });
   final String title, subject, detail;
   final IconData icon;
 
@@ -379,7 +394,10 @@ class _TeacherBackendCard extends StatelessWidget {
 }
 
 class _TeacherBackendSubmissionCard extends StatelessWidget {
-  const _TeacherBackendSubmissionCard({required this.row, required this.onPressed});
+  const _TeacherBackendSubmissionCard({
+    required this.row,
+    required this.onPressed,
+  });
   final Map<String, dynamic> row;
   final VoidCallback onPressed;
 
@@ -392,7 +410,9 @@ class _TeacherBackendSubmissionCard extends StatelessWidget {
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.person_outline)),
         title: Text(name),
-        subtitle: Text('${row['assignment_title'] ?? 'Tugas'} · ${row['subject_name'] ?? ''} · $status'),
+        subtitle: Text(
+          '${row['assignment_title'] ?? 'Tugas'} · ${row['subject_name'] ?? ''} · $status',
+        ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onPressed,
       ),
@@ -629,67 +649,72 @@ class _MetricCard extends StatelessWidget {
     color: background,
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Container(
-    height: 104,
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: active ? const Color(0xFFE8F5EE) : background,
+      onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: active ? _green : Colors.transparent, width: 1.5),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            Icon(icon, color: color, size: 16),
-          ],
-        ),
-        const Spacer(),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Text(
-                suffix,
-                style: const TextStyle(color: _muted, fontSize: 9),
-              ),
-            ),
-          ],
-        ),
-        Text(
-          note,
-          style: TextStyle(
-            color: color,
-            fontSize: 9,
-            fontWeight: FontWeight.w700,
+      child: Container(
+        height: 104,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFE8F5EE) : background,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active ? _green : Colors.transparent,
+            width: 1.5,
           ),
         ),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(icon, color: color, size: 16),
+              ],
+            ),
+            const Spacer(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    suffix,
+                    style: const TextStyle(color: _muted, fontSize: 9),
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              note,
+              style: TextStyle(
+                color: color,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
-  )));
+  );
 }
 
 class _SubmissionAssignmentCard extends StatelessWidget {
