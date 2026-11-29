@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF64748B);
@@ -12,6 +14,7 @@ class TeacherScheduleScreen extends StatefulWidget {
 
 class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
   int selectedDay = 2;
+  Future<List<Map<String, dynamic>>>? scheduleFuture;
   final days = const [
     ('Sen', '03'),
     ('Sel', '04'),
@@ -19,6 +22,77 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
     ('Kam', '06'),
     ('Jum', '07'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (PortalRepository.hasActiveSession) {
+      scheduleFuture = PortalRepository().teacherSchedule();
+    }
+  }
+
+  String _time(dynamic value) {
+    final parts = value.toString().split(':');
+    return parts.length < 2 ? value.toString() : '${parts[0]}.${parts[1]}';
+  }
+
+  String _className(dynamic classroom) {
+    if (classroom is! Map || classroom['grade'] == null) return 'Kelas';
+    return 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}';
+  }
+
+  Widget _remoteSchedule() {
+    final future = scheduleFuture;
+    if (future == null) return const SizedBox.shrink();
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return _ScheduleNotice(
+            message: 'Jadwal belum dapat dimuat.',
+            onRetry: () => setState(
+              () => scheduleFuture = PortalRepository().teacherSchedule(),
+            ),
+          );
+        }
+        final rows = (snapshot.data ?? [])
+            .where((row) => (row['weekday'] as num).toInt() == selectedDay + 1)
+            .toList();
+        if (rows.isEmpty) {
+          return const _ScheduleNotice(
+            message: 'Belum ada jadwal mengajar pada hari ini.',
+          );
+        }
+        return Column(
+          children: [
+            for (final row in rows) ...[
+              _SessionCard(
+                time:
+                    '${_time(row['starts_at'])} - ${_time(row['ends_at'])} WIB',
+                session: 'Sesi',
+                title: row['subject_name'] as String,
+                detail:
+                    '${_className(row['classrooms'])} · ${_roomName(row['rooms'])}',
+                status: 'Terjadwal',
+                color: _green,
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  String _roomName(dynamic room) => room is Map && room['name'] != null
+      ? room['name'] as String
+      : 'Ruang belum ditentukan';
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -107,37 +181,40 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
         ),
       ),
       const SizedBox(height: 16),
-      const Text(
-        'Jadwal Mengajar Rabu',
-        style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
+      Text(
+        'Jadwal Mengajar ${['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'][selectedDay]}',
+        style: const TextStyle(color: _ink, fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 8),
-      const _SessionCard(
-        time: '07.30 - 09.00 WIB',
-        session: 'Sesi 1',
-        title: 'Kemuhammadiyahan',
-        detail: 'Kelas 4A • Ruang K-202',
-        status: 'Modul Bab 4 Siap',
-        color: _green,
-      ),
-      const SizedBox(height: 8),
-      const _SessionCard(
-        time: '09.30 - 10.15 WIB',
-        session: 'Sesi 2 • Ibadah',
-        title: 'Bimbingan Adab & Sholat Dhuha',
-        detail: 'Musholla Utama',
-        status: 'Pembiasaan karakter islami',
-        color: Color(0xFFFBBF24),
-      ),
-      const SizedBox(height: 8),
-      const _SessionCard(
-        time: '10.30 - 11.45 WIB',
-        session: 'Sesi 3',
-        title: 'Kemuhammadiyahan',
-        detail: 'Kelas 4B • Ruang K-203',
-        status: 'Bahan Ajar Terhubung',
-        color: _green,
-      ),
+      if (scheduleFuture == null) ...[
+        const _SessionCard(
+          time: '07.30 - 09.00 WIB',
+          session: 'Sesi 1',
+          title: 'Kemuhammadiyahan',
+          detail: 'Kelas 4A • Ruang K-202',
+          status: 'Modul Bab 4 Siap',
+          color: _green,
+        ),
+        const SizedBox(height: 8),
+        const _SessionCard(
+          time: '09.30 - 10.15 WIB',
+          session: 'Sesi 2 • Ibadah',
+          title: 'Bimbingan Adab & Sholat Dhuha',
+          detail: 'Musholla Utama',
+          status: 'Pembiasaan karakter islami',
+          color: Color(0xFFFBBF24),
+        ),
+        const SizedBox(height: 8),
+        const _SessionCard(
+          time: '10.30 - 11.45 WIB',
+          session: 'Sesi 3',
+          title: 'Kemuhammadiyahan',
+          detail: 'Kelas 4B • Ruang K-203',
+          status: 'Bahan Ajar Terhubung',
+          color: _green,
+        ),
+      ] else
+        _remoteSchedule(),
       const SizedBox(height: 16),
       const Text(
         'Rencana Agenda Mendatang',
@@ -316,6 +393,31 @@ class _AgendaCard extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    ),
+  );
+}
+
+class _ScheduleNotice extends StatelessWidget {
+  const _ScheduleNotice({required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.info_outline, color: _green),
+        const SizedBox(width: 8),
+        Expanded(child: Text(message, style: const TextStyle(fontSize: 12))),
+        if (onRetry != null)
+          IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
       ],
     ),
   );
