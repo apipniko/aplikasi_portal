@@ -313,9 +313,11 @@ class PortalRepository {
     DateTime? dueAt,
     bool publish = true,
   }) async {
+    final termId = await _currentTermId();
     await _client.from('assignments').insert({
       'teacher_id': _userId,
       'classroom_id': classroomId,
+      'term_id': termId,
       'subject_name': subject,
       'title': title.trim(),
       'instructions': instructions.trim(),
@@ -362,6 +364,14 @@ class PortalRepository {
     required String feedback,
     bool requestRevision = false,
   }) async {
+    final submission = await _client
+        .from('submissions')
+        .select(
+          'assignment_id,student_id,assignments!inner(classroom_id,term_id,subject_name,title)',
+        )
+        .eq('id', submissionId)
+        .single();
+    final assignment = submission['assignments'] as Map<String, dynamic>;
     await _client
         .from('submissions')
         .update({
@@ -370,6 +380,18 @@ class PortalRepository {
           'status': requestRevision ? 'perlu_revisi' : 'dinilai',
         })
         .eq('id', submissionId);
+    if (!requestRevision) {
+      await _client.from('grades').upsert({
+        'student_id': submission['student_id'],
+        'teacher_id': _userId,
+        'classroom_id': assignment['classroom_id'],
+        'term_id': assignment['term_id'],
+        'subject_name': assignment['subject_name'],
+        'assessment_name': assignment['title'],
+        'score': score,
+        'published_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'student_id,term_id,subject_name,assessment_name');
+    }
   }
 
   Future<List<Map<String, dynamic>>> studentGrades() async {
