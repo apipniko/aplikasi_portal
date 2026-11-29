@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+
 import 'upload_material_screen.dart';
 import 'create_assignment_screen.dart';
 import 'submissions_screen.dart';
@@ -19,6 +21,27 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   bool showTasks = false;
   String selectedSubject = 'Semua';
   String selectedSubmissionStatus = 'Terkumpul';
+  late Future<List<Map<String, dynamic>>> materialsFuture;
+  late Future<List<Map<String, dynamic>>> assignmentsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    materialsFuture = PortalRepository().teacherMaterials();
+    assignmentsFuture = PortalRepository().teacherSubmissions();
+  }
+
+  Future<void> _openForm(Widget screen) async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(builder: (_) => screen),
+    );
+    if (mounted) setState(_reload);
+  }
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -52,12 +75,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const UploadMaterialScreen(),
-                      ),
-                    ),
+                    onPressed: () => _openForm(const UploadMaterialScreen()),
                     icon: const Icon(Icons.upload_file, size: 18),
                     label: const Text('Unggah Materi'),
                     style: FilledButton.styleFrom(
@@ -69,12 +87,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CreateAssignmentScreen(),
-                      ),
-                    ),
+                    onPressed: () => _openForm(const CreateAssignmentScreen()),
                     icon: const Icon(Icons.add_task, size: 18),
                     label: const Text('Buat Tugas'),
                     style: FilledButton.styleFrom(
@@ -103,7 +116,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 active: !showTasks,
                 icon: Icons.menu_book,
                 label: 'Materi Ajar',
-                count: '14',
+                count: PortalRepository.hasActiveSession ? 'DB' : '14',
                 onTap: () => setState(() => showTasks = false),
               ),
             ),
@@ -112,7 +125,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 active: showTasks,
                 icon: Icons.assignment_late,
                 label: 'Tugas Masuk',
-                count: '3',
+                count: PortalRepository.hasActiveSession ? 'DB' : '3',
                 onTap: () => setState(() => showTasks = true),
               ),
             ),
@@ -155,6 +168,46 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
       ),
       const SizedBox(height: 12),
       if (!showTasks) ...[
+        if (PortalRepository.hasActiveSession)
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: materialsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _TeacherEmptyState(
+                  text: 'Materi belum dapat dimuat: ${snapshot.error}',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              final rows = (snapshot.data ?? []).where((row) {
+                final subject = row['subject_name'] as String? ?? '';
+                return selectedSubject == 'Semua' ||
+                    subject.toLowerCase().contains(selectedSubject.toLowerCase());
+              }).toList();
+              if (rows.isEmpty) {
+                return _TeacherEmptyState(
+                  text: 'Belum ada materi pada filter ini.',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              return Column(
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    _TeacherBackendCard(
+                      title: rows[i]['title'] as String? ?? 'Materi',
+                      subject: rows[i]['subject_name'] as String? ?? 'Mapel',
+                      detail: rows[i]['description'] as String? ?? 'Materi diterbitkan',
+                      icon: Icons.menu_book,
+                    ),
+                    if (i < rows.length - 1) const SizedBox(height: 10),
+                  ],
+                ],
+              );
+            },
+          )
+        else ...[
         if (selectedSubject == 'Semua' || selectedSubject == 'Kemuhammadiyahan')
         const _MaterialCard(
           subject: 'Kemuhammadiyahan',
@@ -184,6 +237,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
           icon: Icons.smart_display,
           tone: Color(0xFFFEF3C7),
         ),
+        ],
       ] else ...[
         _SubmissionMetrics(
           selectedStatus: selectedSubmissionStatus,
