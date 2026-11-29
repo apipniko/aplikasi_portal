@@ -14,7 +14,9 @@ import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/grade_management_screen.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+const supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+);
 const demoMode = bool.fromEnvironment('DEMO_MODE', defaultValue: false);
 bool get backendConfigured =>
     supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
@@ -53,7 +55,9 @@ class MadaniApp extends StatelessWidget {
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Backend belum dikonfigurasi untuk aplikasi ini.'),
+                content: Text(
+                  'Backend belum dikonfigurasi untuk aplikasi ini.',
+                ),
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -71,7 +75,9 @@ class MadaniApp extends StatelessWidget {
             final message = response.data is Map
                 ? response.data['error']?.toString()
                 : null;
-            throw Exception(message ?? 'Nomor identitas atau sandi tidak valid.');
+            throw Exception(
+              message ?? 'Nomor identitas atau sandi tidak valid.',
+            );
           }
 
           final payload = Map<String, dynamic>.from(response.data as Map);
