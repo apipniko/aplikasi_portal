@@ -129,6 +129,82 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                   },
                 ),
                 if (showMaterials) ...[
+                  if (PortalRepository.hasActiveSession)
+                    FutureBuilder<List<Map<String, dynamic>>>(
+                      future: materialsFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 22),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return _BackendNotice(
+                            text: 'Materi belum dapat dimuat: ${snapshot.error}',
+                            onRetry: () => setState(_reload),
+                          );
+                        }
+                        final rows = snapshot.data ?? [];
+                        final items = rows.map((row) {
+                          final subject = row['subject_name'] as String? ?? 'Materi';
+                          final title = row['title'] as String? ?? 'Materi';
+                          final path = row['file_path'] as String? ?? '';
+                          return _MaterialItem(
+                            category: _categoryFor(subject),
+                            subject: subject,
+                            format: _formatName(path),
+                            title: title,
+                            teacher: 'Materi dari guru',
+                            status: 'Tersedia',
+                            statusIcon: Icons.check_circle,
+                            action: 'Buka Materi',
+                            actionIcon: Icons.arrow_forward,
+                            icon: _iconFor(subject),
+                            iconColor: _colorFor(subject),
+                            iconBackground: const Color(0xFFE8F5EE),
+                            searchText: '$title $subject ${row['description'] ?? ''}',
+                            filePath: path,
+                            description: row['description'] as String? ?? '',
+                          );
+                        }).where((item) {
+                          final query = search.toLowerCase();
+                          return (selectedCategory == 'all' || item.category == selectedCategory) &&
+                              (query.isEmpty || item.searchText.toLowerCase().contains(query));
+                        }).toList();
+                        if (items.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.all(18),
+                            child: Center(child: Text('Belum ada materi untuk rombel ini.')),
+                          );
+                        }
+                        return Column(
+                          children: [
+                            for (var i = 0; i < items.length; i++) ...[
+                              _MaterialCard(
+                                item: items[i],
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => MaterialDetailScreen(
+                                      title: items[i].title,
+                                      subject: items[i].subject,
+                                      teacher: items[i].teacher,
+                                      format: items[i].format,
+                                      description: items[i].description,
+                                      fileUrlFuture: PortalRepository().signedMaterialUrl(items[i].filePath!),
+                                      subjectIcon: items[i].icon,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (i < items.length - 1) const SizedBox(height: 10),
+                            ],
+                          ],
+                        );
+                      },
+                    )
+                  else ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     height: 38,
@@ -208,7 +284,57 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                       if (i != filteredMaterials.length - 1)
                         const SizedBox(height: 10),
                     ],
+                  ],
                 ] else ...[
+                  if (PortalRepository.hasActiveSession)
+                    FutureBuilder<List<Map<String, dynamic>>>(
+                      future: assignmentsFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 22),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return _BackendNotice(
+                            text: 'Tugas belum dapat dimuat: ${snapshot.error}',
+                            onRetry: () => setState(_reload),
+                          );
+                        }
+                        final rows = snapshot.data ?? [];
+                        if (rows.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.all(18),
+                            child: Center(child: Text('Belum ada tugas aktif.')),
+                          );
+                        }
+                        return Column(
+                          children: [
+                            for (final row in rows) ...[
+                              _BackendAssignmentCard(
+                                row: row,
+                                onPressed: () => _openAssignment(
+                                  context,
+                                  title: row['title'] as String? ?? 'Penugasan',
+                                  subject: row['subject_name'] as String? ?? 'Mata Pelajaran',
+                                  teacher: 'Guru pengampu',
+                                  deadline: _deadline(row['due_at'] as String?),
+                                  instructions: row['instructions'] as String? ?? '',
+                                  assignmentId: row['id'] as String,
+                                  submission: row['submissions'] is List && (row['submissions'] as List).isNotEmpty
+                                      ? Map<String, dynamic>.from((row['submissions'] as List).first as Map)
+                                      : null,
+                                  onSubmitted: () => setState(_reload),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                          ],
+                        );
+                      },
+                    )
+                  else ...[
                   const SizedBox(height: 12),
                   _TaskCard(
                     deadline: 'Besok, 17:00 WIB',
@@ -284,6 +410,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                       ),
                     ),
                   ),
+                  ],
                 ],
               ],
             ),
@@ -301,6 +428,9 @@ void _openAssignment(
   required String teacher,
   required String deadline,
   required String instructions,
+  String? assignmentId,
+  Map<String, dynamic>? submission,
+  VoidCallback? onSubmitted,
   bool isAudio = true,
 }) {
   Navigator.push(
@@ -313,6 +443,9 @@ void _openAssignment(
         deadline: deadline,
         instructions: instructions,
         isAudio: isAudio,
+        assignmentId: assignmentId,
+        submission: submission,
+        onSubmitted: onSubmitted,
       ),
     ),
   );
