@@ -215,10 +215,8 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                     setState(() => recording = false);
                     _message('Rekaman dihapus.');
                   },
-                  onSubmit: saving ? null : () => _saveSubmission(submit: true),
-                  onSaveDraft: saving
-                      ? null
-                      : () => _saveSubmission(submit: false),
+                  onSubmit: () => _saveSubmission(submit: true),
+                  onSaveDraft: () => _saveSubmission(submit: false),
                   saving: saving,
                   savedDraft: savedDraft,
                 ),
