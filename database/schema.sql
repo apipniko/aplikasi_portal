@@ -114,8 +114,11 @@ create table public.assignments (
   classroom_id uuid not null references public.classrooms(id) on delete cascade,
   subject_name text not null,
   title text not null,
+  category text not null default 'Tugas Formatif',
+  weight smallint not null default 20 check (weight between 0 and 100),
   instructions text not null,
   due_at timestamptz,
+  allow_late boolean not null default false,
   status public.assignment_status not null default 'draft',
   created_at timestamptz not null default now()
 );
@@ -419,6 +422,19 @@ grant execute on function public.can_manage_assignment(uuid) to authenticated;
 grant execute on function public.can_grade_submission(uuid, uuid) to authenticated;
 grant execute on function public.current_portal_role() to authenticated;
 
+create or replace function public.try_uuid(value text)
+returns uuid language plpgsql immutable
+set search_path = pg_catalog
+as $$
+begin
+  return value::uuid;
+exception when invalid_text_representation then
+  return null;
+end;
+$$;
+revoke all on function public.try_uuid(text) from public;
+grant execute on function public.try_uuid(text) to authenticated;
+
 -- Admin console access plus class-scoped student, teacher, and parent-facing data.
 create policy profiles_admin_all on public.profiles
   for all to authenticated
@@ -582,3 +598,92 @@ create policy terms_authenticated_read on public.terms
   for select to authenticated using (true);
 create policy login_attempt_limits_admin_read on public.login_attempt_limits
   for select to authenticated using (public.is_portal_admin());
+
+-- Private file buckets. Objects use the paths
+-- materials/<classroom UUID>/<teacher UUID>/<file> and
+-- submissions/<assignment UUID>/<student UUID>/<file>.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('portal-materials', 'portal-materials', false, 26214400,
+   array['application/pdf','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','video/mp4','audio/mpeg','audio/mp4','image/jpeg','image/png']),
+  ('portal-submissions', 'portal-submissions', false, 26214400,
+   array['application/pdf','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','video/mp4','audio/mpeg','audio/mp4','image/jpeg','image/png'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+create policy portal_materials_read on storage.objects
+  for select to authenticated using (
+    bucket_id = 'portal-materials'
+    and case when bucket_id = 'portal-materials'
+      then public.can_access_classroom(public.try_uuid((storage.foldername(name))[1]))
+      else false end
+    and (public.is_portal_admin()
+      or exists (select 1 from public.materials m
+        where m.file_path = name and m.published_at is not null)
+      or exists (select 1 from public.materials m
+        where m.file_path = name and m.teacher_id = auth.uid()))
+  );
+create policy portal_materials_insert on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'portal-materials'
+    and case when bucket_id = 'portal-materials'
+      then public.is_assigned_teacher(public.try_uuid((storage.foldername(name))[1]))
+        and (storage.foldername(name))[2] = auth.uid()::text
+      else false end
+  );
+create policy portal_materials_update on storage.objects
+  for update to authenticated using (
+    bucket_id = 'portal-materials'
+    and public.is_assigned_teacher(public.try_uuid((storage.foldername(name))[1]))
+    and (storage.foldername(name))[2] = auth.uid()::text
+  ) with check (
+    bucket_id = 'portal-materials'
+    and public.is_assigned_teacher(public.try_uuid((storage.foldername(name))[1]))
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
+create policy portal_materials_delete on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'portal-materials'
+    and public.is_assigned_teacher(public.try_uuid((storage.foldername(name))[1]))
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
+
+create policy portal_submissions_read on storage.objects
+  for select to authenticated using (
+    bucket_id = 'portal-submissions'
+    and case when bucket_id = 'portal-submissions'
+      then public.can_access_assignment(public.try_uuid((storage.foldername(name))[1]))
+      else false end
+    and ((storage.foldername(name))[2] = auth.uid()::text
+      or public.can_manage_assignment(public.try_uuid((storage.foldername(name))[1])))
+  );
+create policy portal_submissions_insert on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'portal-submissions'
+    and case when bucket_id = 'portal-submissions'
+      then public.current_portal_role() = 'siswa'
+        and public.can_access_assignment(public.try_uuid((storage.foldername(name))[1]))
+        and (storage.foldername(name))[2] = auth.uid()::text
+      else false end
+  );
+create policy portal_submissions_update on storage.objects
+  for update to authenticated using (
+    bucket_id = 'portal-submissions'
+    and public.current_portal_role() = 'siswa'
+    and public.can_access_assignment(public.try_uuid((storage.foldername(name))[1]))
+    and (storage.foldername(name))[2] = auth.uid()::text
+  ) with check (
+    bucket_id = 'portal-submissions'
+    and public.current_portal_role() = 'siswa'
+    and public.can_access_assignment(public.try_uuid((storage.foldername(name))[1]))
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
+create policy portal_submissions_delete on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'portal-submissions'
+    and public.current_portal_role() = 'siswa'
+    and public.can_access_assignment(public.try_uuid((storage.foldername(name))[1]))
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
