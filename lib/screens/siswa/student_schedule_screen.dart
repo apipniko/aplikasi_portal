@@ -36,7 +36,14 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
     try {
       final rows = await PortalRepository().studentSchedule();
       final sessions = <({String day, _ScheduleSession session})>[];
-      const weekdayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const weekdayNames = [
+        'Senin',
+        'Selasa',
+        'Rabu',
+        'Kamis',
+        'Jumat',
+        'Sabtu',
+      ];
       for (final row in rows) {
         final weekday = (row['weekday'] as num).toInt();
         if (weekday < 1 || weekday > weekdayNames.length) continue;
@@ -182,7 +189,8 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                   )
                 else if (schedule.isEmpty)
                   const _ScheduleMessage(
-                    message: 'Belum ada jadwal yang diterbitkan untuk hari ini.',
+                    message:
+                        'Belum ada jadwal yang diterbitkan untuk hari ini.',
                   )
                 else
                   ...schedule.map(
