@@ -72,6 +72,7 @@ create table public.teacher_assignments (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references public.profiles(id) on delete cascade,
   classroom_id uuid not null references public.classrooms(id) on delete cascade,
+  term_id uuid not null references public.terms(id) on delete restrict,
   subject_name text not null,
   unique (teacher_id, classroom_id, subject_name)
 );
@@ -112,6 +113,7 @@ create table public.assignments (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references public.profiles(id) on delete restrict,
   classroom_id uuid not null references public.classrooms(id) on delete cascade,
+  term_id uuid not null references public.terms(id) on delete restrict,
   subject_name text not null,
   title text not null,
   category text not null default 'Tugas Formatif',
