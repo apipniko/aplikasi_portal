@@ -217,6 +217,37 @@ class PortalRepository {
         .createSignedUrl(filePath, 60 * 60);
   }
 
+  Future<String> signedSubmissionUrl(String filePath) async {
+    return _client.storage.from('portal-submissions').createSignedUrl(
+      filePath,
+      60 * 60,
+    );
+  }
+
+  Future<String> uploadSubmissionFile({
+    required String assignmentId,
+    required Uint8List fileBytes,
+    required String fileName,
+    required String contentType,
+  }) async {
+    if (fileBytes.length > 20 * 1024 * 1024) {
+      throw ArgumentError('Ukuran berkas maksimal 20 MB.');
+    }
+    final safeName = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final filePath =
+        '$assignmentId/$_userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+    await _client.storage.from('portal-submissions').uploadBinary(
+      filePath,
+      fileBytes,
+      fileOptions: FileOptions(
+        cacheControl: '3600',
+        upsert: false,
+        contentType: contentType,
+      ),
+    );
+    return filePath;
+  }
+
   Future<List<Map<String, dynamic>>> studentAssignments() async {
     final classroomId = await _studentClassroomId();
     if (classroomId == null) return [];
@@ -279,13 +310,24 @@ class PortalRepository {
     String? filePath,
     bool submit = true,
   }) async {
-    await _client.from('submissions').upsert({
+    final existing = await _client
+        .from('submissions')
+        .select('id')
+        .eq('assignment_id', assignmentId)
+        .eq('student_id', _userId)
+        .maybeSingle();
+    final payload = {
       'assignment_id': assignmentId,
       'student_id': _userId,
       'answer_text': answer.trim(),
       'file_path': filePath,
       'status': submit ? 'terkirim' : 'draf',
-    }, onConflict: 'assignment_id,student_id');
+    };
+    if (existing == null) {
+      await _client.from('submissions').insert(payload);
+    } else {
+      await _client.from('submissions').update(payload).eq('id', existing['id']);
+    }
   }
 
   Future<void> gradeSubmission({
