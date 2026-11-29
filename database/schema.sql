@@ -270,14 +270,178 @@ revoke all on function public.clear_login_failures(text) from public;
 grant execute on function public.register_login_failure(text) to service_role;
 grant execute on function public.clear_login_failures(text) to service_role;
 
--- Admin console access. Add the student/teacher policies after their precise
--- class and ownership rules have been reviewed; these policies do not grant
--- broad access to non-admin accounts.
+create or replace function public.is_enrolled_student(p_classroom_id uuid)
+returns boolean language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select exists (
+    select 1 from public.student_enrollments e
+    where e.student_id = auth.uid() and e.classroom_id = p_classroom_id and e.ended_at is null
+  );
+$$;
+
+create or replace function public.is_assigned_teacher(p_classroom_id uuid)
+returns boolean language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select exists (
+    select 1 from public.teacher_assignments ta
+    where ta.teacher_id = auth.uid() and ta.classroom_id = p_classroom_id
+  ) or exists (
+    select 1 from public.classrooms c
+    where c.id = p_classroom_id and c.homeroom_teacher_id = auth.uid()
+  );
+$$;
+
+create or replace function public.can_access_classroom(p_classroom_id uuid)
+returns boolean language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select public.is_portal_admin()
+    or public.is_assigned_teacher(p_classroom_id)
+    or public.is_enrolled_student(p_classroom_id);
+$$;
+
+create or replace function public.can_access_assignment(p_assignment_id uuid)
+returns boolean language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select exists (
+    select 1 from public.assignments a
+    where a.id = p_assignment_id
+      and (public.is_portal_admin()
+        or public.is_assigned_teacher(a.classroom_id)
+        or public.is_enrolled_student(a.classroom_id))
+  );
+$$;
+
+create or replace function public.can_manage_assignment(p_assignment_id uuid)
+returns boolean language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select exists (
+    select 1 from public.assignments a
+    where a.id = p_assignment_id
+      and (public.is_portal_admin() or public.is_assigned_teacher(a.classroom_id))
+  );
+$$;
+
+create or replace function public.can_grade_submission(p_assignment_id uuid, p_student_id uuid)
+returns boolean language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select exists (
+    select 1 from public.assignments a
+    join public.student_enrollments e on e.classroom_id = a.classroom_id
+    where a.id = p_assignment_id and e.student_id = p_student_id and e.ended_at is null
+      and (public.is_portal_admin() or public.is_assigned_teacher(a.classroom_id))
+  );
+$$;
+
+create or replace function public.current_portal_role()
+returns public.portal_role language sql stable security definer
+set search_path = public set row_security = off
+as $$
+  select role from public.profiles
+  where id = auth.uid() and status = 'aktif'
+  limit 1;
+$$;
+
+create or replace function public.guard_submission_changes()
+returns trigger language plpgsql security definer
+set search_path = public set row_security = off
+as $$
+declare
+  actor_role public.portal_role := public.current_portal_role();
+begin
+  if actor_role = 'siswa' then
+    if tg_op = 'INSERT' then
+      new.score := null;
+      new.feedback := null;
+      new.graded_by := null;
+      new.graded_at := null;
+      if new.status not in ('draf', 'terkirim') then
+        raise exception 'Status pengumpulan tidak valid.' using errcode = '42501';
+      end if;
+      new.submitted_at := case when new.status = 'terkirim' then now() else null end;
+    else
+      if old.student_id <> auth.uid()
+        or old.status not in ('draf', 'perlu_revisi')
+        or new.student_id <> old.student_id
+        or new.assignment_id <> old.assignment_id then
+        raise exception 'Pengumpulan ini tidak dapat diubah.' using errcode = '42501';
+      end if;
+      if (old.status = 'draf' and new.status not in ('draf', 'terkirim'))
+        or (old.status = 'perlu_revisi' and new.status not in ('perlu_revisi', 'terkirim')) then
+        raise exception 'Perubahan status tidak valid.' using errcode = '42501';
+      end if;
+      new.score := old.score;
+      new.feedback := old.feedback;
+      new.graded_by := old.graded_by;
+      new.graded_at := old.graded_at;
+      new.submitted_at := case when new.status = 'terkirim' then now() else null end;
+    end if;
+  elsif actor_role = 'guru' then
+    if tg_op = 'UPDATE' and (new.student_id <> old.student_id or new.assignment_id <> old.assignment_id) then
+      raise exception 'Identitas pengumpulan tidak dapat diubah.' using errcode = '42501';
+    end if;
+    if new.status = 'dinilai' then
+      new.graded_by := auth.uid();
+      new.graded_at := now();
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger submissions_guard_changes
+before insert or update on public.submissions
+for each row execute function public.guard_submission_changes();
+
+revoke all on function public.is_enrolled_student(uuid) from public;
+revoke all on function public.is_assigned_teacher(uuid) from public;
+revoke all on function public.can_access_classroom(uuid) from public;
+revoke all on function public.can_access_assignment(uuid) from public;
+revoke all on function public.can_manage_assignment(uuid) from public;
+revoke all on function public.can_grade_submission(uuid, uuid) from public;
+revoke all on function public.current_portal_role() from public;
+grant execute on function public.is_enrolled_student(uuid) to authenticated;
+grant execute on function public.is_assigned_teacher(uuid) to authenticated;
+grant execute on function public.can_access_classroom(uuid) to authenticated;
+grant execute on function public.can_access_assignment(uuid) to authenticated;
+grant execute on function public.can_manage_assignment(uuid) to authenticated;
+grant execute on function public.can_grade_submission(uuid, uuid) to authenticated;
+grant execute on function public.current_portal_role() to authenticated;
+
+-- Admin console access plus class-scoped student, teacher, and parent-facing data.
 create policy profiles_admin_all on public.profiles
   for all to authenticated
   using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy profiles_self_read on public.profiles
   for select to authenticated using (id = auth.uid());
+create policy profiles_teacher_student_read on public.profiles
+  for select to authenticated using (
+    role = 'siswa' and exists (
+      select 1 from public.student_enrollments e
+      where e.student_id = profiles.id and e.ended_at is null
+        and public.is_assigned_teacher(e.classroom_id)
+    )
+    or (role = 'siswa' and exists (
+      select 1 from public.classrooms c
+      join public.student_enrollments e on e.classroom_id = c.id
+      where e.student_id = profiles.id and e.ended_at is null
+        and c.homeroom_teacher_id = auth.uid()
+    ))
+  );
+create policy profiles_class_teacher_read on public.profiles
+  for select to authenticated using (
+    role = 'guru' and (
+      exists (select 1 from public.teacher_assignments ta
+        where ta.teacher_id = profiles.id and public.is_enrolled_student(ta.classroom_id))
+      or exists (select 1 from public.classrooms c
+        where c.homeroom_teacher_id = profiles.id and public.is_enrolled_student(c.id))
+    )
+  );
 
 create policy academic_years_admin_all on public.academic_years
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
@@ -285,23 +449,122 @@ create policy terms_admin_all on public.terms
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
 create policy classrooms_admin_all on public.classrooms
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy classrooms_member_read on public.classrooms
+  for select to authenticated using (public.can_access_classroom(id));
 create policy enrollments_admin_all on public.student_enrollments
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy enrollments_student_read on public.student_enrollments
+  for select to authenticated using (student_id = auth.uid());
+create policy enrollments_teacher_read on public.student_enrollments
+  for select to authenticated using (public.is_assigned_teacher(classroom_id));
 create policy teacher_assignments_admin_all on public.teacher_assignments
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy teacher_assignments_member_read on public.teacher_assignments
+  for select to authenticated using (
+    teacher_id = auth.uid() or public.is_enrolled_student(classroom_id)
+  );
 create policy rooms_admin_all on public.rooms
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy rooms_member_read on public.rooms
+  for select to authenticated using (true);
 create policy schedule_entries_admin_all on public.schedule_entries
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy schedule_entries_member_read on public.schedule_entries
+  for select to authenticated using (public.can_access_classroom(classroom_id));
 create policy materials_admin_all on public.materials
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy materials_member_read on public.materials
+  for select to authenticated using (
+    public.can_access_classroom(classroom_id)
+    and (published_at is not null or public.is_assigned_teacher(classroom_id))
+  );
+create policy materials_teacher_insert on public.materials
+  for insert to authenticated with check (
+    teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id)
+  );
+create policy materials_teacher_update on public.materials
+  for update to authenticated using (
+    teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id)
+  ) with check (teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id));
 create policy assignments_admin_all on public.assignments
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy assignments_member_read on public.assignments
+  for select to authenticated using (
+    public.can_access_classroom(classroom_id)
+    and (status = 'terbit' or public.is_assigned_teacher(classroom_id))
+  );
+create policy assignments_teacher_insert on public.assignments
+  for insert to authenticated with check (
+    teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id)
+  );
+create policy assignments_teacher_update on public.assignments
+  for update to authenticated using (
+    teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id)
+  ) with check (teacher_id = auth.uid() and public.is_assigned_teacher(classroom_id));
 create policy submissions_admin_all on public.submissions
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy submissions_student_read on public.submissions
+  for select to authenticated using (student_id = auth.uid());
+create policy submissions_student_insert on public.submissions
+  for insert to authenticated with check (
+    student_id = auth.uid() and public.can_access_assignment(assignment_id)
+  );
+create policy submissions_student_update on public.submissions
+  for update to authenticated using (
+    student_id = auth.uid() and status in ('draf', 'perlu_revisi')
+  ) with check (
+    student_id = auth.uid() and status in ('draf', 'terkirim', 'perlu_revisi')
+      and public.can_access_assignment(assignment_id)
+  );
+create policy submissions_teacher_read on public.submissions
+  for select to authenticated using (
+    public.can_grade_submission(assignment_id, student_id)
+  );
+create policy submissions_teacher_update on public.submissions
+  for update to authenticated using (public.can_grade_submission(assignment_id, student_id))
+  with check (public.can_grade_submission(assignment_id, student_id));
 create policy grades_admin_all on public.grades
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy grades_student_read on public.grades
+  for select to authenticated using (student_id = auth.uid() and published_at is not null);
+create policy grades_teacher_read on public.grades
+  for select to authenticated using (public.is_assigned_teacher(classroom_id));
+create policy grades_teacher_insert on public.grades
+  for insert to authenticated with check (
+    public.is_assigned_teacher(classroom_id)
+    and exists (select 1 from public.student_enrollments e
+      where e.student_id = grades.student_id and e.classroom_id = grades.classroom_id
+        and e.ended_at is null)
+  );
+create policy grades_teacher_update on public.grades
+  for update to authenticated using (public.is_assigned_teacher(classroom_id))
+  with check (
+    public.is_assigned_teacher(classroom_id)
+    and exists (select 1 from public.student_enrollments e
+      where e.student_id = grades.student_id and e.classroom_id = grades.classroom_id
+        and e.ended_at is null)
+  );
 create policy announcements_admin_all on public.announcements
   for all to authenticated using (public.is_portal_admin()) with check (public.is_portal_admin());
+create policy announcements_member_read on public.announcements
+  for select to authenticated using (
+    published_at is not null and (audience_classroom_id is null
+      or public.is_enrolled_student(audience_classroom_id)
+      or public.is_assigned_teacher(audience_classroom_id))
+  );
+create policy announcements_teacher_write on public.announcements
+  for all to authenticated using (
+    author_id = auth.uid() and audience_classroom_id is not null
+      and public.is_assigned_teacher(audience_classroom_id)
+  ) with check (
+    author_id = auth.uid() and audience_classroom_id is not null
+      and public.is_assigned_teacher(audience_classroom_id)
+  );
 create policy audit_logs_admin_read on public.audit_logs
+  for select to authenticated using (public.is_portal_admin());
+create policy academic_years_authenticated_read on public.academic_years
+  for select to authenticated using (true);
+create policy terms_authenticated_read on public.terms
+  for select to authenticated using (true);
+create policy login_attempt_limits_admin_read on public.login_attempt_limits
   for select to authenticated using (public.is_portal_admin());
