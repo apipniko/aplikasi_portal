@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 const _page = Color(0xFFF9F9FF);
 const _ink = Color(0xFF111C2D);
@@ -34,7 +35,6 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   final notesController = TextEditingController();
   int currentPage = 1;
   int zoomLevel = 0;
-  bool savedOffline = false;
 
   @override
   void dispose() {
@@ -102,11 +102,24 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                               await showDialog<void>(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  title: const Text(
-                                    'Berkas materi siap dibuka',
-                                  ),
+                                  title: const Text('Tautan berkas materi'),
                                   content: SelectableText(url),
                                   actions: [
+                                    TextButton.icon(
+                                      onPressed: () async {
+                                        await Clipboard.setData(
+                                          ClipboardData(text: url),
+                                        );
+                                        if (context.mounted) {
+                                          Navigator.pop(context);
+                                          _showMessage(
+                                            'Tautan sementara disalin. Berlaku selama 1 jam.',
+                                          );
+                                        }
+                                      },
+                                      icon: const Icon(Icons.copy),
+                                      label: const Text('Salin tautan'),
+                                    ),
                                     TextButton(
                                       onPressed: () => Navigator.pop(context),
                                       child: const Text('Tutup'),
@@ -138,48 +151,20 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      setState(() => savedOffline = !savedOffline);
-                      _showMessage(
-                        savedOffline
-                            ? 'Materi berhasil disimpan untuk akses offline!'
-                            : 'Materi dihapus dari daftar offline.',
-                      );
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEA619),
-                      foregroundColor: _ink,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                    ),
-                    icon: Icon(
-                      savedOffline
-                          ? Icons.bookmark_added
-                          : Icons.bookmark_add_outlined,
-                      size: 20,
-                    ),
-                    label: Text(
-                      savedOffline
-                          ? 'Tersimpan Offline'
-                          : 'Simpan ke Materi Offline Saya',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+                OutlinedButton.icon(
+                  onPressed: null,
+                  icon: Icon(Icons.bookmark_add_outlined),
+                  label: Text('Simpan offline belum tersedia'),
                 ),
                 const SizedBox(height: 12),
                 _StudyNotes(
                   controller: notesController,
-                  onSave: () => _showMessage('Catatan berhasil disimpan!'),
+                  onSave: () => _showMessage(
+                    'Catatan tersedia selama layar ini terbuka saja.',
+                  ),
                 ),
                 const SizedBox(height: 12),
-                const Center(
+                Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -187,7 +172,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                       SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          'Data Contoh Prototipe Akademik - SD Muhammadiyah Tamantirto',
+                          widget.fileUrlFuture == null
+                              ? 'Data contoh prototipe akademik'
+                              : 'Materi dari data sekolah',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.black45, fontSize: 10),
                         ),
