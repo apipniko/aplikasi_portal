@@ -35,8 +35,8 @@ if (!config?.url || !config?.publishableKey) {
   document.querySelector('.notice .tag').textContent = 'Database terhubung';
   document.querySelector('.table-foot span:last-child').textContent = 'Aksi akun dicatat di log audit.';
 
-  const prettyRole = (role) => ({ siswa: 'Siswa', guru: 'Guru', staf: 'Staf' })[role] ?? role;
-  const dbRole = (role) => ({ Siswa: 'siswa', Guru: 'guru', Staf: 'staf' })[role] ?? role.toLowerCase();
+  const prettyRole = (role) => ({ siswa: 'Siswa', guru: 'Guru' })[role] ?? role;
+  const dbRole = (role) => ({ Siswa: 'siswa', Guru: 'guru' })[role] ?? role.toLowerCase();
   const prettyStatus = (status) => ({ aktif: 'Aktif', nonaktif: 'Nonaktif', terkunci: 'Nonaktif' })[status] ?? 'Nonaktif';
   const backendError = (error) => error?.message || 'Permintaan ke server gagal.';
 
@@ -50,7 +50,7 @@ if (!config?.url || !config?.publishableKey) {
           { value: 'Guru pengampu', label: 'Guru pengampu — atur mapel di Data Akademik' },
           ...classes.map((item) => ({ value: `Wali Kelas ${item.grade}${item.section}`, label: `Wali Kelas ${item.grade}${item.section}` })),
         ]
-      : [{ value: 'Tata Usaha', label: 'Tata Usaha' }, { value: '', label: 'Tanpa penempatan khusus' }];
+      : [{ value: '', label: 'Tanpa penempatan khusus' }];
     if (selected && !choices.some((item) => item.value === selected)) {
       choices.unshift({ value: selected, label: selected });
     }
