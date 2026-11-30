@@ -18,13 +18,16 @@ class StudentScheduleScreen extends StatefulWidget {
 }
 
 class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
-  String selectedDay = 'Senin';
+  String selectedDay = _weekdayFor(DateTime.now().weekday);
   List<({String day, _ScheduleSession session})>? _remoteSchedule;
   bool _loadingSchedule = false;
   String? _scheduleError;
   Map<String, dynamic>? _scheduleContext;
 
   static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+  static String _weekdayFor(int weekday) =>
+      weekday >= 1 && weekday <= days.length ? days[weekday - 1] : 'Senin';
 
   @override
   void initState() {
@@ -117,48 +120,51 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  height: 42,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: days.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final day = days[index];
-                      final active = day == selectedDay;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: () => setState(() => selectedDay = day),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: active ? _primary : const Color(0xFFDEE8FF),
-                            borderRadius: BorderRadius.circular(999),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x12000000),
-                                blurRadius: 5,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            day,
-                            style: TextStyle(
+                if (!PortalRepository.hasActiveSession)
+                  SizedBox(
+                    height: 42,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: days.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final day = days[index];
+                        final active = day == selectedDay;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => setState(() => selectedDay = day),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
                               color: active
-                                  ? Colors.white
-                                  : const Color(0xFF3F4941),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                                  ? _primary
+                                  : const Color(0xFFDEE8FF),
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x12000000),
+                                  blurRadius: 5,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              day,
+                              style: TextStyle(
+                                color: active
+                                    ? Colors.white
+                                    : const Color(0xFF3F4941),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -510,7 +516,7 @@ class _ClassInfoCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.download, size: 17),
                     label: const Text(
-                      'Unduh PDF',
+                      'PDF contoh',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -667,6 +673,7 @@ class _ScheduleMessage extends StatelessWidget {
   );
 }
 
+// Demo fixture for the prototype schedule, retained for reference.
 List<_ScheduleSession> _scheduleFor(String day) {
   if (day == 'Senin') {
     return const [
@@ -1128,152 +1135,6 @@ class _SuppliesCard extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ClassProfileCard extends StatelessWidget {
-  const _ClassProfileCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Column(
-        children: [
-          const Row(
-            children: [
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0xFFDEE8FF),
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                  child: Icon(Icons.groups, color: _ink, size: 20),
-                ),
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Profil Rombel 4A',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              _SmallPill(
-                text: 'Aktif',
-                background: Color(0xFFE8F5EE),
-                foreground: _primary,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Row(
-            children: [
-              Expanded(
-                child: _ProfileStat(
-                  value: '28',
-                  label: 'Total Siswa',
-                  color: _primary,
-                ),
-              ),
-              SizedBox(width: 6),
-              Expanded(
-                child: _ProfileStat(
-                  value: '15 L',
-                  label: 'Laki-laki',
-                  color: _blue,
-                ),
-              ),
-              SizedBox(width: 6),
-              Expanded(
-                child: _ProfileStat(
-                  value: '13 P',
-                  label: 'Perempuan',
-                  color: _brown,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F3FF),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.star, size: 18, color: _brown),
-                SizedBox(width: 6),
-                Text(
-                  'Ketua Kelas:',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Spacer(),
-                Text(
-                  'Muhammad Fatih Al-Farisi',
-                  style: TextStyle(
-                    color: _primary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProfileStat extends StatelessWidget {
-  const _ProfileStat({
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  final String value, label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 66,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F3FF),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.black54, fontSize: 9),
           ),
         ],
       ),
