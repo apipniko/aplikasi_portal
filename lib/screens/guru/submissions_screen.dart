@@ -162,6 +162,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                               submissionFilePath: row['file_path'] as String?,
                               initialScore: row['score'] as num?,
                               initialFeedback: row['feedback'] as String? ?? '',
+                              isLate: row['is_late'] as bool? ?? false,
                             ),
                           ),
                         );
