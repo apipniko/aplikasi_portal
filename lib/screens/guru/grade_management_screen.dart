@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/portal_repository.dart';
+
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF64748B);
@@ -15,6 +17,15 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (PortalRepository.hasActiveSession) {
+      return const Center(
+        child: Text(
+          'Buku nilai dinamis tersedia pada tab Input Nilai. Data pada layar ini hanya contoh prototipe.',
+          textAlign: TextAlign.center,
+        ),
+      );
+    }
+
     final students =
         [
           (
