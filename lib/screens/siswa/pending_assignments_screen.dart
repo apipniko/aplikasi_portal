@@ -20,6 +20,8 @@ class PendingAssignmentsScreen extends StatefulWidget {
     this.instructions = 'Rekam bacaan doa dan surat pendek dengan suara jelas, lalu unggah berkas audio (MP3/M4A) atau dokumen catatan.',
     this.isAudio = true,
     this.assignmentId,
+    this.dueAt,
+    this.allowLate = false,
     this.submission,
     this.onSubmitted,
     this.readOnly = false,
@@ -28,6 +30,8 @@ class PendingAssignmentsScreen extends StatefulWidget {
   final String title, subject, teacher, deadline, instructions;
   final bool isAudio;
   final String? assignmentId;
+  final DateTime? dueAt;
+  final bool allowLate;
   final Map<String, dynamic>? submission;
   final VoidCallback? onSubmitted;
   final bool readOnly;
@@ -97,6 +101,12 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       _message('Tugas ini belum terhubung ke data backend.');
       return;
     }
+    if (submit && !_canSubmitLate) {
+      _message(
+        'Tenggat tugas sudah lewat. Pengumpulan terlambat tidak diizinkan.',
+      );
+      return;
+    }
     if (noteController.text.trim().isEmpty &&
         selectedFile == null &&
         widget.submission?['file_path'] == null) {
@@ -144,6 +154,11 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       if (mounted) setState(() => saving = false);
     }
   }
+
+  bool get _canSubmitLate =>
+      widget.allowLate ||
+      widget.dueAt == null ||
+      !DateTime.now().isAfter(widget.dueAt!);
 
   void _openOtherTask() {
     Navigator.pushReplacement(
@@ -206,7 +221,7 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                   _SubmissionStatusCard(submission: widget.submission!),
                 ],
                 const SizedBox(height: 12),
-                if (!widget.readOnly)
+                if (!widget.readOnly && (widget.allowLate || _canSubmitLate))
                   _SubmissionCard(
                     isAudio: widget.isAudio,
                     fileSelected: fileSelected,
@@ -233,6 +248,16 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
                     onSaveDraft: () => _saveSubmission(submit: false),
                     saving: saving,
                     savedDraft: savedDraft,
+                  ),
+                if (!widget.readOnly && !_canSubmitLate)
+                  const Card(
+                    child: ListTile(
+                      leading: Icon(Icons.lock_clock, color: _rose),
+                      title: Text('Tenggat pengumpulan sudah lewat'),
+                      subtitle: Text(
+                        'Guru tidak mengizinkan pengumpulan terlambat.',
+                      ),
+                    ),
                   ),
                 if (widget.assignmentId == null) ...[
                   const SizedBox(height: 18),
