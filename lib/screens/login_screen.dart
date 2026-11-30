@@ -155,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
               onSelected: (value) => setState(() => role = value),
               itemBuilder: (context) => const [
                 PopupMenuItem(value: 'Siswa', child: Text('Siswa')),
-                PopupMenuItem(value: 'Guru / Staf', child: Text('Guru / Staf')),
+                PopupMenuItem(value: 'Guru', child: Text('Guru')),
               ],
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -199,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           role == 'Siswa'
               ? 'Masukkan 10 digit NISN siswa.'
-              : 'Masukkan NIP / NBM Muhammadiyah pendidik atau staf.',
+              : 'Masukkan NIP / NBM Muhammadiyah guru.',
           style: const TextStyle(
             color: _surfaceVariant,
             fontSize: 12,
@@ -257,9 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Expanded(
               child: Text(
-                role == 'Siswa'
-                    ? 'PIN 6 digit siswa'
-                    : 'Kata sandi akun pendidik/staf',
+                role == 'Siswa' ? 'PIN 6 digit siswa' : 'Kata sandi akun guru',
                 style: const TextStyle(
                   color: _surfaceVariant,
                   fontSize: 11,
