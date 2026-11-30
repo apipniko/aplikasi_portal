@@ -70,18 +70,10 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                       final profile = data['profile'] as Map<String, dynamic>;
                       final schedule =
                           data['schedule'] as List<Map<String, dynamic>>;
-                      final assignments =
-                          data['assignments'] as List<Map<String, dynamic>>;
                       final grades =
                           data['grades'] as List<Map<String, dynamic>>;
-                      final pending = assignments.where((row) {
-                        final submissions = row['submissions'];
-                        if (submissions is! List || submissions.isEmpty) {
-                          return true;
-                        }
-                        final status = (submissions.first as Map)['status'];
-                        return status != 'terkirim' && status != 'dinilai';
-                      }).length;
+                      final pending =
+                          (data['pending_assignments'] as List).length;
                       final average = grades.isEmpty
                           ? null
                           : grades
@@ -267,8 +259,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                 final data = snapshot.data!;
                 final profile = data['profile'] as Map<String, dynamic>;
                 final schedule = data['schedule'] as List<Map<String, dynamic>>;
-                final assignments =
-                    data['assignments'] as List<Map<String, dynamic>>;
                 final grades = data['grades'] as List<Map<String, dynamic>>;
                 final announcements =
                     data['announcements'] as List<Map<String, dynamic>>;
@@ -278,12 +268,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                       (row) => (row['weekday'] as num?)?.toInt() == weekday,
                     )
                     .toList();
-                final pending = assignments.where((row) {
-                  final submissions = row['submissions'];
-                  if (submissions is! List || submissions.isEmpty) return true;
-                  final status = (submissions.first as Map)['status'];
-                  return status != 'terkirim' && status != 'dinilai';
-                }).toList();
+                final pending =
+                    data['pending_assignments'] as List<Map<String, dynamic>>;
                 final scores = grades
                     .map((row) => (row['score'] as num).toDouble())
                     .toList();
