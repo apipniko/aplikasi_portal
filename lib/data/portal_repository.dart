@@ -56,20 +56,16 @@ class PortalRepository {
       }
     }
 
-    final started = rows.where((raw) {
-      final start = DateTime.tryParse(raw['starts_on']?.toString() ?? '');
-      return start != null && !start.isAfter(now);
-    }).toList();
-    return Map<String, dynamic>.from(
-      started.isNotEmpty ? started.last : rows.first,
-    );
+    // Do not silently show a previous or future semester when the active
+    // academic year has no term covering today's date.
+    return null;
   }
 
   Future<String> _currentTermId() async {
     final row = await _currentTerm();
     if (row == null) {
       throw const PostgrestException(
-        message: 'Semester aktif belum disiapkan.',
+        message: 'Semester aktif belum disiapkan dengan tanggal mulai dan selesai yang sesuai.',
       );
     }
     return row['id'] as String;
@@ -443,12 +439,20 @@ class PortalRepository {
       if (submissions is! List) continue;
       for (final submission in submissions) {
         if (submission is! Map) continue;
+        final submittedAt = DateTime.tryParse(
+          submission['submitted_at']?.toString() ?? '',
+        );
+        final dueAt = DateTime.tryParse(assignment['due_at']?.toString() ?? '');
         results.add({
           ...Map<String, dynamic>.from(submission),
           'assignment_id': assignment['id'],
           'assignment_title': assignment['title'],
           'subject_name': assignment['subject_name'],
           'due_at': assignment['due_at'],
+          'is_late':
+              submittedAt != null &&
+              dueAt != null &&
+              submittedAt.isAfter(dueAt),
         });
       }
     }
