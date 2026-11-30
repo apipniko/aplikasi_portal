@@ -196,10 +196,17 @@ class PortalRepository {
     final assignments = await studentAssignments();
     final grades = await studentGrades();
     final announcements = await this.announcements();
+    final pendingAssignments = assignments.where((row) {
+      final submissions = row['submissions'];
+      if (submissions is! List || submissions.isEmpty) return true;
+      final status = (submissions.first as Map)['status'];
+      return status != 'terkirim' && status != 'dinilai';
+    }).toList();
     return {
       'profile': profile,
       'schedule': schedule,
       'assignments': assignments,
+      'pending_assignments': pendingAssignments,
       'grades': grades,
       'announcements': announcements,
     };
@@ -212,6 +219,9 @@ class PortalRepository {
     final materials = await teacherMaterials();
     final assignments = await teacherAssignments();
     final submissions = await teacherSubmissions();
+    final pendingSubmissions = submissions
+        .where((row) => row['status'] == 'terkirim')
+        .toList();
     return {
       'profile': profile,
       'classrooms': classrooms,
@@ -219,6 +229,7 @@ class PortalRepository {
       'materials': materials,
       'assignments': assignments,
       'submissions': submissions,
+      'pending_submissions': pendingSubmissions,
     };
   }
 
@@ -485,6 +496,7 @@ class PortalRepository {
         .maybeSingle();
     final oldFilePath = existing?['file_path'] as String?;
     final oldStatus = existing?['status'] as String?;
+    final now = DateTime.now().toUtc().toIso8601String();
     final payload = {
       'assignment_id': assignmentId,
       'student_id': _userId,
@@ -496,6 +508,7 @@ class PortalRepository {
           : oldStatus == 'perlu_revisi'
           ? 'perlu_revisi'
           : 'draf',
+      'submitted_at': submit ? now : null,
     };
     if (existing == null) {
       await _client.from('submissions').insert(payload);
