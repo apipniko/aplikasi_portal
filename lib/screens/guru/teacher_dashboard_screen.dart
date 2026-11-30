@@ -16,6 +16,10 @@ class TeacherDashboardScreen extends StatefulWidget {
 }
 
 class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
+  final bool demoMode = const bool.fromEnvironment(
+    'DEMO_MODE',
+    defaultValue: false,
+  );
   late Future<Map<String, dynamic>> _dashboardFuture;
   @override
   void initState() {
@@ -28,11 +32,22 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) {
+    if (!PortalRepository.hasActiveSession && !demoMode) {
+      return const Center(
+        child: Text('Masuk sebagai guru untuk melihat dashboard.'),
+      );
+    }
+    if (!PortalRepository.hasActiveSession && demoMode) {
+      return _buildDemoDashboard(context);
+    }
+    return _buildConnectedDashboard(context);
+  }
+
+  Widget _buildConnectedDashboard(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
     children: [
-      if (PortalRepository.hasActiveSession)
-        FutureBuilder<Map<String, dynamic>>(
+      FutureBuilder<Map<String, dynamic>>(
           future: _dashboardFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -79,15 +94,20 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
               ),
             );
           },
-        )
-      else ...[
+        ),
+    ],
+  );
+
+  Widget _buildDemoDashboard(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: const Color(0xFF0D6E3F),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _Badge('Sem. Genap 2024/2025 • Kampus Geblagan'),
@@ -120,7 +140,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                   SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      'Rabu Berkah, 05 Maret 2025',
+                      _demoDateLabel(),
                       style: TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
@@ -272,9 +292,36 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
             ],
           ),
         ),
-      ],
     ],
   );
+
+  String _demoDateLabel() {
+    const weekdays = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final now = DateTime.now();
+    return '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]} ${now.year}';
+  }
 }
 
 class _BackendTeacherDashboard extends StatelessWidget {
@@ -299,10 +346,8 @@ class _BackendTeacherDashboard extends StatelessWidget {
     final schedule = data['schedule'] as List<Map<String, dynamic>>;
     final materials = data['materials'] as List<Map<String, dynamic>>;
     final assignments = data['assignments'] as List<Map<String, dynamic>>;
-    final submissions = data['submissions'] as List<Map<String, dynamic>>;
-    final toGrade = submissions
-        .where((row) => row['status'] == 'terkirim')
-        .length;
+    final toGrade =
+        (data['pending_submissions'] as List<Map<String, dynamic>>).length;
     final today = DateTime.now().weekday;
     final todayRows = schedule
         .where((row) => (row['weekday'] as num).toInt() == today)
