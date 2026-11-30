@@ -252,7 +252,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       FilledButton.icon(
         onPressed: null,
         icon: const Icon(Icons.download),
-        label: const Text('Unduh Jadwal Lengkap (PDF)'),
+        label: const Text('Unduhan PDF belum tersedia'),
         style: FilledButton.styleFrom(
           backgroundColor: _green,
           minimumSize: const Size.fromHeight(48),
