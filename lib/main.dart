@@ -266,71 +266,71 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
       builder: (context, snapshot) {
         final profile = snapshot.data;
         return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+          height: 76,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x0A000000),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Menu',
-            onPressed: onMenu,
-            icon: Image.asset(
-              'assets/images/school_logo.png',
-              width: 42,
-              height: 42,
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'SD MUHAMMADIYAH TAMANTIRTO',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Color(0xFF0D6E3F),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .7,
-                  ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Menu',
+                onPressed: onMenu,
+                icon: Image.asset(
+                  'assets/images/school_logo.png',
+                  width: 42,
+                  height: 42,
+                  fit: BoxFit.contain,
                 ),
-                SizedBox(height: 2),
-                Text(
-                  profile?['full_name'] as String? ?? 'Guru / Staf',
-                  style: TextStyle(
-                    color: Color(0xFF111C2D),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SD MUHAMMADIYAH TAMANTIRTO',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFF0D6E3F),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .7,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      profile?['full_name'] as String? ?? 'Guru / Staf',
+                      style: TextStyle(
+                        color: Color(0xFF111C2D),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      '${profile?['assignment_label'] as String? ?? 'Guru / Staf'} • Portal Pendidik',
+                      style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                    ),
+                  ],
                 ),
-                Text(
-                  'Wali Kelas 4A • Portal Pendidik',
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              const CircleAvatar(
+                radius: 16,
+                backgroundColor: Color(0xFF0D6E3F),
+                child: Icon(Icons.person, color: Colors.white, size: 18),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          const CircleAvatar(
-            radius: 16,
-            backgroundColor: Color(0xFF0D6E3F),
-            child: Icon(Icons.person, color: Colors.white, size: 18),
-          ),
-        ],
-      ),
         );
       },
     ),
