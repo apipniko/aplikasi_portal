@@ -10,7 +10,6 @@ const _ink = Color(0xFF111C2D);
 const _green = Color(0xFF08492A);
 const _primary = Color(0xFF0D6E3F);
 const _blue = Color(0xFF004C76);
-const _gold = Color(0xFFFBBF24);
 const _brown = Color(0xFF855300);
 
 class StudentMaterialsScreen extends StatefulWidget {
@@ -222,6 +221,8 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                       subject: items[i].subject,
                                       teacher: items[i].teacher,
                                       format: items[i].format,
+                                      size: 'Ukuran tidak tersedia',
+                                      pageCount: 1,
                                       description: items[i].description,
                                       fileUrlFuture:
                                           items[i].filePath == null ||
@@ -366,6 +367,10 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                       'Mata Pelajaran',
                                   teacher: 'Guru pengampu',
                                   deadline: _deadline(row['due_at'] as String?),
+                                  dueAt: DateTime.tryParse(
+                                    row['due_at'] as String? ?? '',
+                                  ),
+                                  allowLate: row['allow_late'] == true,
                                   instructions:
                                       row['instructions'] as String? ?? '',
                                   assignmentId: row['id'] as String,
@@ -488,6 +493,8 @@ void _openAssignment(
   required String teacher,
   required String deadline,
   required String instructions,
+  DateTime? dueAt,
+  bool allowLate = false,
   String? assignmentId,
   Map<String, dynamic>? submission,
   VoidCallback? onSubmitted,
@@ -502,6 +509,8 @@ void _openAssignment(
         subject: subject,
         teacher: teacher,
         deadline: deadline,
+        dueAt: dueAt,
+        allowLate: allowLate,
         instructions: instructions,
         isAudio: isAudio,
         assignmentId: assignmentId,
@@ -719,74 +728,6 @@ class _MaterialsHeader extends StatelessWidget {
 
 /* Demo-only context banner retained for the prototype design. */
 // Demo-only prototype banner; the connected view uses _ConnectedContextBanner.
-class _ContextBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFDEE8FF),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.verified_user, size: 14, color: _blue),
-              SizedBox(width: 5),
-              Text(
-                'Materi dan tugas dari database sekolah',
-                style: TextStyle(
-                  color: Colors.black54,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Materi & Tugas',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  Text(
-                    'Kelas 4A • Semester Genap 2024/2025',
-                    style: TextStyle(color: Colors.black54, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Color(0xFFE8F5EE),
-                  borderRadius: BorderRadius.all(Radius.circular(11)),
-                ),
-                child: Icon(Icons.auto_stories, color: _primary, size: 24),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class _ConnectedContextBanner extends StatelessWidget {
   const _ConnectedContextBanner({required this.contextFuture});
   final Future<Map<String, dynamic>> contextFuture;
@@ -951,89 +892,6 @@ class _TabButton extends StatelessWidget {
 
 /* Demo-only metric strip retained for the prototype design. */
 // Demo-only prototype metrics; connected totals come from backend queries.
-class _MetricStrip extends StatelessWidget {
-  const _MetricStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F3FF),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Row(
-              children: [
-                SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Color(0xFFE8F5EE),
-                      borderRadius: BorderRadius.all(Radius.circular(7)),
-                    ),
-                    child: Icon(Icons.menu_book, size: 16, color: _primary),
-                  ),
-                ),
-                SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    '5 Modul Lengkap',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: const Row(
-              children: [
-                SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: _gold,
-                      borderRadius: BorderRadius.all(Radius.circular(7)),
-                    ),
-                    child: Icon(Icons.schedule, size: 16, color: _brown),
-                  ),
-                ),
-                SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    '2 Tugas Perlu Dikirim',
-                    style: TextStyle(
-                      color: _brown,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,
