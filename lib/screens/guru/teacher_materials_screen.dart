@@ -465,7 +465,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                               initialScore: rows[i]['score'] as num?,
                               initialFeedback:
                                   rows[i]['feedback'] as String? ?? '',
-                              isLate: false,
+                              isLate: rows[i]['is_late'] as bool? ?? false,
                             ),
                           ),
                         );
@@ -561,6 +561,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                                 initialScore: rows[i]['score'] as num?,
                                 initialFeedback:
                                     rows[i]['feedback'] as String? ?? '',
+                                isLate: rows[i]['is_late'] as bool? ?? false,
                               ),
                             ),
                           );
