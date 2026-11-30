@@ -87,8 +87,8 @@ class MadaniApp extends StatelessWidget {
           if (role == 'admin') {
             throw Exception('Admin masuk melalui halaman web /admin/.');
           }
-          final resolvedRole = role == 'guru' || role == 'staf'
-              ? 'Guru / Staf'
+          final resolvedRole = role == 'guru'
+              ? 'Guru'
               : role == 'siswa'
               ? 'Siswa'
               : null;
@@ -127,7 +127,7 @@ class PortalHome extends StatefulWidget {
 class _PortalHomeState extends State<PortalHome> {
   int selected = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  bool get isTeacher => widget.role == 'Guru / Staf';
+  bool get isTeacher => widget.role == 'Guru';
 
   List<Widget> get pages => isTeacher
       ? const [
@@ -309,7 +309,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      profile?['full_name'] as String? ?? 'Guru / Staf',
+                      profile?['full_name'] as String? ?? 'Guru',
                       style: TextStyle(
                         color: Color(0xFF111C2D),
                         fontSize: 17,
@@ -317,7 +317,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                       ),
                     ),
                     Text(
-                      '${profile?['assignment_label'] as String? ?? 'Guru / Staf'} • Portal Pendidik',
+                      '${profile?['assignment_label'] as String? ?? 'Guru'} • Portal Pendidik',
                       style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
                     ),
                   ],
