@@ -717,6 +717,8 @@ class _MaterialsHeader extends StatelessWidget {
   }
 }
 
+/* Demo-only context banner retained for the prototype design. */
+// Demo-only prototype banner; the connected view uses _ConnectedContextBanner.
 class _ContextBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -947,6 +949,8 @@ class _TabButton extends StatelessWidget {
   }
 }
 
+/* Demo-only metric strip retained for the prototype design. */
+// Demo-only prototype metrics; connected totals come from backend queries.
 class _MetricStrip extends StatelessWidget {
   const _MetricStrip();
 
