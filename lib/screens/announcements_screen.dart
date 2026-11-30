@@ -21,6 +21,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   bool ptsExpanded = false;
   String selectedCategory = 'all';
   late Future<List<Map<String, dynamic>>> announcementsFuture;
+  final bool demoMode = const bool.fromEnvironment(
+    'DEMO_MODE',
+    defaultValue: false,
+  );
 
   @override
   void initState() {
@@ -38,12 +42,13 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!PortalRepository.hasActiveSession) {
+    if (!PortalRepository.hasActiveSession && !demoMode) {
       return const Scaffold(
         body: Center(child: Text('Masuk untuk melihat pengumuman sekolah.')),
       );
     }
-    final agendas = _agendaData.where((item) {
+    final showDemoContent = demoMode && !PortalRepository.hasActiveSession;
+    final agendas = (showDemoContent ? _agendaData : const <_AgendaItem>[]).where((item) {
       return selectedCategory == 'all' ||
           item.categories.contains(selectedCategory);
     }).toList();
@@ -181,25 +186,26 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   const SizedBox(height: 12),
                   const _ContactCard(),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE7EEFF),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: const Text(
-                      'Data Contoh Prototipe • Portal Informasi Akademik Siswa',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
+                  if (showDemoContent)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE7EEFF),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Text(
+                        'Data Contoh Prototipe • Portal Informasi Akademik Siswa',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.black54,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ],
             ),
