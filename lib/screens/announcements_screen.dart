@@ -109,7 +109,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       );
                     },
                   )
-                else ...[
+                else if (showDemoContent) ...[
                   const _ContextBadge(),
                   const SizedBox(height: 12),
                   _PtsHero(
@@ -209,6 +209,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       ),
                     ),
                 ],
+                if (!PortalRepository.hasActiveSession && !showDemoContent)
+                  const _EmptyAgenda(),
               ],
             ),
           ),
