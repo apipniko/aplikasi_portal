@@ -12,6 +12,7 @@ import 'screens/guru/teacher_dashboard_screen.dart';
 import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/teacher_gradebook_screen.dart';
+import 'data/portal_repository.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabasePublishableKey = String.fromEnvironment(
@@ -260,7 +261,11 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
-    child: Container(
+    child: FutureBuilder<Map<String, dynamic>>(
+      future: PortalRepository().currentProfile(),
+      builder: (context, snapshot) {
+        final profile = snapshot.data;
+        return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
@@ -286,7 +291,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           const SizedBox(width: 4),
-          const Expanded(
+          Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,7 +309,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  'Ustadzah Rahma, S.Pd.',
+                  profile?['full_name'] as String? ?? 'Guru / Staf',
                   style: TextStyle(
                     color: Color(0xFF111C2D),
                     fontSize: 17,
@@ -318,11 +323,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Notifikasi',
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
+          const SizedBox(width: 8),
           const CircleAvatar(
             radius: 16,
             backgroundColor: Color(0xFF0D6E3F),
@@ -330,6 +331,8 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
+        );
+      },
     ),
   );
 }
