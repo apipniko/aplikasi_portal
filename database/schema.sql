@@ -4,7 +4,7 @@
 
 create extension if not exists pgcrypto;
 
-create type public.portal_role as enum ('siswa', 'guru', 'staf', 'admin');
+create type public.portal_role as enum ('siswa', 'guru', 'admin');
 create type public.account_status as enum ('aktif', 'nonaktif', 'terkunci');
 create type public.term_period as enum ('ganjil', 'genap');
 create type public.assignment_status as enum ('draft', 'terbit', 'ditutup');
@@ -479,6 +479,16 @@ begin
       if new.status not in ('draf', 'terkirim') then
         raise exception 'Status pengumpulan tidak valid.' using errcode = '42501';
       end if;
+      if new.status = 'terkirim' and exists (
+        select 1 from public.assignments a
+        where a.id = new.assignment_id
+          and not a.allow_late
+          and a.due_at is not null
+          and now() > a.due_at
+      ) then
+        raise exception 'Tenggat tugas sudah lewat dan pengumpulan terlambat tidak diizinkan.'
+          using errcode = '23514';
+      end if;
       new.submitted_at := case when new.status = 'terkirim' then now() else null end;
     else
       if old.student_id <> auth.uid()
@@ -490,6 +500,16 @@ begin
       if (old.status = 'draf' and new.status not in ('draf', 'terkirim'))
         or (old.status = 'perlu_revisi' and new.status not in ('perlu_revisi', 'terkirim')) then
         raise exception 'Perubahan status tidak valid.' using errcode = '42501';
+      end if;
+      if new.status = 'terkirim' and exists (
+        select 1 from public.assignments a
+        where a.id = new.assignment_id
+          and not a.allow_late
+          and a.due_at is not null
+          and now() > a.due_at
+      ) then
+        raise exception 'Tenggat tugas sudah lewat dan pengumpulan terlambat tidak diizinkan.'
+          using errcode = '23514';
       end if;
       new.score := old.score;
       new.feedback := old.feedback;
