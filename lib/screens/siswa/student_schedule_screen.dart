@@ -208,9 +208,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                   ...schedule.map(
                     (session) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: session.isBreak
-                          ? _BreakSession(session: session)
-                          : _LearningSession(session: session),
+                      child: _LearningSession(session: session),
                     ),
                   ),
                 const SizedBox(height: 4),
@@ -516,7 +514,7 @@ class _ClassInfoCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.download, size: 17),
                     label: const Text(
-                      'PDF contoh',
+                      'Unduhan PDF belum tersedia',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -637,14 +635,12 @@ class _ScheduleSession {
     required this.icon,
     this.location = 'Ruang Kelas 04',
     this.teacher,
-    this.isBreak = false,
   });
 
   final String subject, start, end, title, description, location;
   final String? teacher;
   final Color accent, tint;
   final IconData icon;
-  final bool isBreak;
 }
 
 class _ScheduleMessage extends StatelessWidget {
@@ -674,158 +670,6 @@ class _ScheduleMessage extends StatelessWidget {
 }
 
 // Demo fixture for the prototype schedule, retained for reference.
-List<_ScheduleSession> _scheduleFor(String day) {
-  if (day == 'Senin') {
-    return const [
-      _ScheduleSession(
-        subject: 'Pembiasaan Pagi',
-        start: '07.00',
-        end: '07.45 WIB',
-        title: "Upacara Bendera & Tadarus Al-Qur'an",
-        description:
-            'Penumbuhan karakter disiplin, doa bersama, dan hafalan Juz 30.',
-        accent: _green,
-        tint: Color(0xFFE8F5EE),
-        icon: Icons.flag,
-        location: 'Lapangan Upacara',
-      ),
-      _ScheduleSession(
-        subject: 'Al-Islam & Kemuhammadiyahan',
-        start: '07.45',
-        end: '09.05 WIB',
-        title: "Al-Qur'an Hadits: Hukum Bacaan Idzhar Halqi",
-        description: 'Mempelajari 6 huruf idzhar, pelafalan fasih, dan praktik membaca QS. Al-Falaq.',
-        accent: _primary,
-        tint: Color(0xFFE8F5EE),
-        icon: Icons.auto_stories,
-        teacher: 'Ustzh. Siti Aminah',
-      ),
-      _ScheduleSession(
-        subject: 'Istirahat Pagi & Snack Sehat',
-        start: '09.05',
-        end: '09.30',
-        title: 'Istirahat Pagi, Snack Sehat & Shalat Dhuha',
-        description: 'Area Serambi Musholla & Kantin Sehat',
-        accent: _gold,
-        tint: Color(0xFFFFF4C7),
-        icon: Icons.bakery_dining,
-        location: 'Serambi Musholla',
-        isBreak: true,
-      ),
-      _ScheduleSession(
-        subject: 'IPAS (Sains Terpadu)',
-        start: '09.30',
-        end: '10.40 WIB',
-        title: 'Ekosistem di Lingkungan Sekolah',
-        description:
-            'Observasi komponen biotik & abiotik di kolam dan taman botani.',
-        accent: _blue,
-        tint: Color(0xFFE0F2FE),
-        icon: Icons.science,
-        location: 'Lab IPA & Taman Edukasi',
-        teacher: 'Pak Budi Santoso, M.Pd.',
-      ),
-      _ScheduleSession(
-        subject: 'Bahasa Indonesia',
-        start: '10.40',
-        end: '11.45 WIB',
-        title: 'Menulis Teks Narasi & Paragraf Deskripsi',
-        description: 'Membuat karangan singkat tentang pengalaman berlibur bersama keluarga.',
-        accent: _brown,
-        tint: Color(0xFFFEF3C7),
-        icon: Icons.history_edu,
-        teacher: 'Bu Rahmawati, S.Pd.',
-      ),
-      _ScheduleSession(
-        subject: 'Shalat Dzuhur & Makan Siang',
-        start: '11.45',
-        end: '12.35',
-        title: 'Shalat Dzuhur Berjamaah & Makan Bersama',
-        description: 'Masjid Al-Ikhlas & Gazebo Sekolah',
-        accent: _primary,
-        tint: Color(0xFFE8F5EE),
-        icon: Icons.mosque,
-        isBreak: true,
-      ),
-      _ScheduleSession(
-        subject: 'Muatan Lokal (Basa Jawa)',
-        start: '12.35',
-        end: '13.45 WIB',
-        title: 'Unggah-Ungguh & Tembang Dolanan',
-        description: 'Praktik dialog basa krama alus dan melagukan tembang Gundhul Pacul.',
-        accent: Color(0xFF0D6E3F),
-        tint: Color(0xFFE7EEFF),
-        icon: Icons.translate,
-        teacher: 'Pak Haryadi, S.Pd.',
-      ),
-    ];
-  }
-
-  final base = <String, List<_ScheduleSession>>{
-    'Selasa': const [
-      _ScheduleSession(
-        subject: 'Matematika',
-        start: '07.45',
-        end: '09.05 WIB',
-        title: 'Pecahan Desimal & Bilangan Bulat',
-        description: 'Penyelesaian soal pecahan dan operasi bilangan bulat.',
-        accent: _blue,
-        tint: Color(0xFFE0F2FE),
-        icon: Icons.calculate,
-        teacher: 'Ibu Wahyuni, M.Pd.',
-      ),
-      _ScheduleSession(
-        subject: 'Istirahat & Shalat Dhuha',
-        start: '09.05',
-        end: '09.30',
-        title: 'Istirahat Pagi',
-        description: 'Snack sehat dan shalat dhuha.',
-        accent: _gold,
-        tint: Color(0xFFFFF4C7),
-        icon: Icons.bakery_dining,
-        isBreak: true,
-      ),
-      _ScheduleSession(
-        subject: 'Pendidikan Pancasila',
-        start: '09.30',
-        end: '10.40 WIB',
-        title: 'Gotong Royong dalam Kehidupan',
-        description: 'Menelaah nilai gotong royong di lingkungan sekolah.',
-        accent: _primary,
-        tint: Color(0xFFE8F5EE),
-        icon: Icons.diversity_3,
-        teacher: 'Bu Rahmawati, S.Pd.',
-      ),
-    ],
-  };
-
-  return base[day] ??
-      [
-        _ScheduleSession(
-          subject: 'Pembelajaran Aktif',
-          start: '07.45',
-          end: '09.05 WIB',
-          title: 'Materi sesuai jadwal mingguan',
-          description: 'Silakan melihat materi dan tugas pada hari $day.',
-          accent: _primary,
-          tint: Color(0xFFE8F5EE),
-          icon: Icons.school,
-          teacher: 'Tim Guru Kelas 4A',
-        ),
-        _ScheduleSession(
-          subject: 'Istirahat',
-          start: '09.05',
-          end: '09.30',
-          title: 'Istirahat Pagi',
-          description: 'Snack sehat dan shalat dhuha.',
-          accent: _gold,
-          tint: Color(0xFFFFF4C7),
-          icon: Icons.bakery_dining,
-          isBreak: true,
-        ),
-      ];
-}
-
 class _LearningSession extends StatelessWidget {
   const _LearningSession({required this.session});
 
@@ -957,74 +801,6 @@ class _LearningSession extends StatelessWidget {
                     style: const TextStyle(color: Colors.black54, fontSize: 10),
                   ),
                 ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BreakSession extends StatelessWidget {
-  const _BreakSession({required this.session});
-
-  final _ScheduleSession session;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0x66DEE8FF),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: session.tint,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(session.icon, size: 20, color: session.accent),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  session.title,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  session.description,
-                  style: const TextStyle(color: Colors.black54, fontSize: 10),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${session.start} - ${session.end}',
-                style: TextStyle(
-                  color: session.accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const Text(
-                'Istirahat',
-                style: TextStyle(color: Colors.black45, fontSize: 9),
-              ),
             ],
           ),
         ],
