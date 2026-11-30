@@ -48,10 +48,12 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       );
     }
     final showDemoContent = demoMode && !PortalRepository.hasActiveSession;
-    final agendas = (showDemoContent ? _agendaData : const <_AgendaItem>[]).where((item) {
-      return selectedCategory == 'all' ||
-          item.categories.contains(selectedCategory);
-    }).toList();
+    final agendas = (showDemoContent ? _agendaData : const <_AgendaItem>[])
+        .where((item) {
+          return selectedCategory == 'all' ||
+              item.categories.contains(selectedCategory);
+        })
+        .toList();
 
     return Scaffold(
       backgroundColor: _page,
