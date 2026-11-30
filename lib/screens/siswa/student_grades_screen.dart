@@ -30,7 +30,8 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
     _gradesFuture = PortalRepository().studentGrades();
   }
 
-  static const subjects = [
+  // This fixture is only shown when no authenticated backend session exists.
+  static const demoSubjects = [
     _Subject(
       'Al-Islam & Kemuhammadiyahan',
       'Ust. Zulkifli, S.Pd.I.',
@@ -216,9 +217,9 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            for (var i = 0; i < subjects.length; i++) ...[
+            for (var i = 0; i < demoSubjects.length; i++) ...[
               _SubjectCard(
-                subject: subjects[i],
+                subject: demoSubjects[i],
                 expanded: _expanded.contains(i),
                 onTap: () => setState(
                   () => _expanded.contains(i)
@@ -337,19 +338,20 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: () {},
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: .14),
+            if (!PortalRepository.hasActiveSession)
+              Tooltip(
+                message: 'Bagikan rekap nilai belum tersedia',
+                child: Icon(
+                  Icons.share_outlined,
+                  color: Colors.white.withValues(alpha: .55),
+                ),
               ),
-              icon: const Icon(Icons.share, color: Colors.white),
-            ),
           ],
         ),
         const SizedBox(height: 12),
         const Divider(color: Colors.white24, height: 1),
         const SizedBox(height: 10),
-        const Row(
+        Row(
           children: [
             Icon(Icons.supervisor_account, color: _amber, size: 18),
             SizedBox(width: 6),
@@ -362,7 +364,7 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
             ),
             SizedBox(width: 6),
             Text(
-              'Fase B',
+              PortalRepository.hasActiveSession ? 'Data resmi' : 'Fase B',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 12,
