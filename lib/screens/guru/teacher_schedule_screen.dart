@@ -13,15 +13,23 @@ class TeacherScheduleScreen extends StatefulWidget {
 }
 
 class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
-  int selectedDay = 2;
+  int selectedDay = DateTime.now().weekday <= 5
+      ? DateTime.now().weekday - 1
+      : 4;
   Future<List<Map<String, dynamic>>>? scheduleFuture;
-  final days = const [
-    ('Sen', '03'),
-    ('Sel', '04'),
-    ('Rab', '05'),
-    ('Kam', '06'),
-    ('Jum', '07'),
-  ];
+  List<(String, String)> get days {
+    final now = DateTime.now();
+    final monday = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: now.weekday - 1));
+    const labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
+    return List.generate(5, (index) {
+      final date = monday.add(Duration(days: index));
+      return (labels[index], date.day.toString().padLeft(2, '0'));
+    });
+  }
 
   @override
   void initState() {

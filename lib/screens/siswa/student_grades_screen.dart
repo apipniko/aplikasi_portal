@@ -112,6 +112,11 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!PortalRepository.hasActiveSession) {
+      return const Center(
+        child: Text('Masuk sebagai siswa untuk melihat nilai.'),
+      );
+    }
     return Container(
       color: _background,
       child: ListView(
@@ -291,7 +296,7 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
               ),
               alignment: Alignment.center,
               child: const Text(
-                'FP',
+                'S',
                 style: TextStyle(
                   color: _primary,
                   fontSize: 18,
@@ -308,7 +313,7 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Farhan Pratama',
+                          'Rekap nilai siswa',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white,
@@ -321,12 +326,12 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'NISN: 0124859302',
+                    'Nilai terbit dari database sekolah',
                     style: TextStyle(color: Colors.white, fontSize: 12),
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Kelas 4A • Semester Genap 2024/2025',
+                    'Nilai siswa yang dipublikasikan guru',
                     style: TextStyle(color: Colors.white70, fontSize: 11),
                   ),
                 ],
@@ -350,7 +355,7 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
             SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Wali Kelas: Ustzh. Siti Aminah',
+                'Nilai sesuai semester yang dipilih',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: Colors.white, fontSize: 12),
               ),

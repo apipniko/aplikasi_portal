@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
+import 'pending_assignments_screen.dart';
 
 const _green = Color(0xFF08492A);
 const _primary = Color(0xFF0D6E3F);
@@ -31,6 +32,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (PortalRepository.hasActiveSession) return _buildConnectedDashboard();
+
     return Scaffold(
       backgroundColor: _page,
       body: Column(
@@ -235,6 +238,231 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
       ),
     );
   }
+
+  Widget _buildConnectedDashboard() {
+    return Scaffold(
+      backgroundColor: _page,
+      body: Column(
+        children: [
+          const _StudentHeader(),
+          Expanded(
+            child: FutureBuilder<Map<String, dynamic>>(
+              future: _summaryFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: ListTile(
+                      title: Text('Data siswa gagal dimuat: ${snapshot.error}'),
+                      trailing: IconButton(
+                        onPressed: () => setState(_load),
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ),
+                  );
+                }
+
+                final data = snapshot.data!;
+                final profile = data['profile'] as Map<String, dynamic>;
+                final schedule = data['schedule'] as List<Map<String, dynamic>>;
+                final assignments =
+                    data['assignments'] as List<Map<String, dynamic>>;
+                final grades = data['grades'] as List<Map<String, dynamic>>;
+                final announcements =
+                    data['announcements'] as List<Map<String, dynamic>>;
+                final weekday = DateTime.now().weekday;
+                final today = schedule
+                    .where(
+                      (row) => (row['weekday'] as num?)?.toInt() == weekday,
+                    )
+                    .toList();
+                final pending = assignments.where((row) {
+                  final submissions = row['submissions'];
+                  if (submissions is! List || submissions.isEmpty) return true;
+                  final status = (submissions.first as Map)['status'];
+                  return status != 'terkirim' && status != 'dinilai';
+                }).toList();
+                final scores = grades
+                    .map((row) => (row['score'] as num).toDouble())
+                    .toList();
+                final average = scores.isEmpty
+                    ? null
+                    : scores.reduce((a, b) => a + b) / scores.length;
+
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  children: [
+                    _WelcomeBanner(
+                      name: profile['full_name'] as String? ?? 'Siswa',
+                      assignmentLabel:
+                          profile['assignment_label'] as String? ?? 'Siswa',
+                    ),
+                    const SizedBox(height: 16),
+                    _StatsGrid(
+                      scheduleCount: today.length,
+                      taskCount: pending.length,
+                      average: average,
+                    ),
+                    const SizedBox(height: 16),
+                    _SectionTitle(
+                      dot: _primary,
+                      title: 'Jadwal Hari Ini (${_weekdayLabel(weekday)})',
+                      trailing: '${today.length} sesi',
+                    ),
+                    const SizedBox(height: 8),
+                    if (today.isEmpty)
+                      const _DashboardEmpty(
+                        text: 'Belum ada jadwal untuk hari ini.',
+                      )
+                    else
+                      for (final row in today) ...[
+                        _ScheduleCard(
+                          accent: _primary,
+                          tint: const Color(0xFFE8F5EE),
+                          icon: Icons.menu_book,
+                          subject:
+                              row['subject_name'] as String? ?? 'Pelajaran',
+                          time:
+                              '${_dashboardTime(row['starts_at'])} - ${_dashboardTime(row['ends_at'])} WIB',
+                          title: row['subject_name'] as String? ?? 'Pelajaran',
+                          teacher:
+                              ((row['teacher'] as Map?)?['full_name']
+                                  as String?) ??
+                              'Guru',
+                          subjectColor: _primary,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    const SizedBox(height: 12),
+                    _SectionTitle(
+                      dot: _gold,
+                      title: 'Tugas yang Perlu Dikerjakan',
+                      trailing: '${pending.length} tugas',
+                    ),
+                    const SizedBox(height: 8),
+                    if (pending.isEmpty)
+                      const _DashboardEmpty(
+                        text: 'Tidak ada tugas yang menunggu dikumpulkan.',
+                      )
+                    else
+                      for (final row in pending.take(4))
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.assignment_outlined,
+                              color: _primary,
+                            ),
+                            title: Text(row['title'] as String? ?? 'Tugas'),
+                            subtitle: Text(
+                              '${row['subject_name'] ?? 'Mata pelajaran'} · Tenggat ${_dashboardDate(row['due_at'])}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              final submissions = row['submissions'];
+                              final submission =
+                                  submissions is List && submissions.isNotEmpty
+                                  ? Map<String, dynamic>.from(
+                                      submissions.first as Map,
+                                    )
+                                  : null;
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => PendingAssignmentsScreen(
+                                    assignmentId: row['id'] as String?,
+                                    title: row['title'] as String? ?? 'Tugas',
+                                    subject:
+                                        row['subject_name'] as String? ??
+                                        'Mata Pelajaran',
+                                    deadline: _dashboardDate(row['due_at']),
+                                    instructions:
+                                        row['instructions'] as String? ?? '',
+                                    submission: submission,
+                                    onSubmitted: () => setState(_load),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                    const SizedBox(height: 12),
+                    _SectionTitle(
+                      dot: _blue,
+                      title: 'Warta & Agenda Sekolah',
+                      trailing: '${announcements.length} pengumuman',
+                    ),
+                    const SizedBox(height: 8),
+                    if (announcements.isEmpty)
+                      const _DashboardEmpty(
+                        text: 'Belum ada pengumuman terbaru.',
+                      )
+                    else
+                      for (final row in announcements.take(3))
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.campaign_outlined,
+                              color: _blue,
+                            ),
+                            title: Text(
+                              row['title'] as String? ?? 'Pengumuman',
+                            ),
+                            subtitle: Text(
+                              '${row['body'] ?? ''}\n${_dashboardDate(row['published_at'])}',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            isThreeLine: true,
+                          ),
+                        ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _weekdayLabel(int weekday) => switch (weekday) {
+  1 => 'Senin',
+  2 => 'Selasa',
+  3 => 'Rabu',
+  4 => 'Kamis',
+  5 => 'Jumat',
+  6 => 'Sabtu',
+  _ => 'Minggu',
+};
+
+String _dashboardTime(dynamic value) {
+  if (value == null) return '--:--';
+  final parts = value.toString().split(':');
+  return parts.length < 2 ? value.toString() : '${parts[0]}.${parts[1]}';
+}
+
+String _dashboardDate(dynamic value) {
+  final date = value == null
+      ? null
+      : DateTime.tryParse(value.toString())?.toLocal();
+  if (date == null) return 'Tidak ditentukan';
+  return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+}
+
+class _DashboardEmpty extends StatelessWidget {
+  const _DashboardEmpty({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(text, style: const TextStyle(color: Colors.black54)),
+    ),
+  );
 }
 
 void _showMessage(BuildContext context, String message) {

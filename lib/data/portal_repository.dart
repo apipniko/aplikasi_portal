@@ -33,12 +33,40 @@ class PortalRepository {
     return Map<String, dynamic>.from(row);
   }
 
-  Future<String> _currentTermId() async {
-    final row = await _client
+  Future<Map<String, dynamic>?> _currentTerm() async {
+    final rows = await _client
         .from('terms')
-        .select('id,academic_years!inner(is_current)')
+        .select(
+          'id,period,starts_on,ends_on,academic_years!inner(name,is_current)',
+        )
         .eq('academic_years.is_current', true)
-        .maybeSingle();
+        .order('starts_on');
+    if (rows.isEmpty) return null;
+
+    final now = DateTime.now();
+    for (final raw in rows) {
+      final row = Map<String, dynamic>.from(raw);
+      final start = DateTime.tryParse(row['starts_on']?.toString() ?? '');
+      final end = DateTime.tryParse(row['ends_on']?.toString() ?? '');
+      if (start != null &&
+          end != null &&
+          !now.isBefore(DateTime(start.year, start.month, start.day)) &&
+          !now.isAfter(DateTime(end.year, end.month, end.day, 23, 59, 59))) {
+        return row;
+      }
+    }
+
+    final started = rows.where((raw) {
+      final start = DateTime.tryParse(raw['starts_on']?.toString() ?? '');
+      return start != null && !start.isAfter(now);
+    }).toList();
+    return Map<String, dynamic>.from(
+      started.isNotEmpty ? started.last : rows.first,
+    );
+  }
+
+  Future<String> _currentTermId() async {
+    final row = await _currentTerm();
     if (row == null) {
       throw const PostgrestException(
         message: 'Semester aktif belum disiapkan.',
@@ -46,6 +74,8 @@ class PortalRepository {
     }
     return row['id'] as String;
   }
+
+  Future<String> currentTermId() => _currentTermId();
 
   Future<String?> _studentClassroomId() async {
     final row = await _client
@@ -132,9 +162,15 @@ class PortalRepository {
   }
 
   Future<Map<String, dynamic>> studentScheduleContext() async {
+    final profile = await currentProfile();
     final classroomId = await _studentClassroomId();
     if (classroomId == null) {
-      return {'classroom': null, 'term': null, 'homeroom_teacher': null};
+      return {
+        'profile': profile,
+        'classroom': null,
+        'term': null,
+        'homeroom_teacher': null,
+      };
     }
     final classroom = await _client
         .from('classrooms')
@@ -143,12 +179,9 @@ class PortalRepository {
         )
         .eq('id', classroomId)
         .maybeSingle();
-    final term = await _client
-        .from('terms')
-        .select('period,academic_years!inner(name,is_current)')
-        .eq('academic_years.is_current', true)
-        .maybeSingle();
+    final term = await _currentTerm();
     return {
+      'profile': profile,
       'classroom': classroom,
       'term': term,
       'homeroom_teacher': classroom != null
@@ -162,11 +195,13 @@ class PortalRepository {
     final schedule = await studentSchedule();
     final assignments = await studentAssignments();
     final grades = await studentGrades();
+    final announcements = await this.announcements();
     return {
       'profile': profile,
       'schedule': schedule,
       'assignments': assignments,
       'grades': grades,
+      'announcements': announcements,
     };
   }
 

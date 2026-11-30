@@ -27,6 +27,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   final searchController = TextEditingController();
   late Future<List<Map<String, dynamic>>> materialsFuture;
   late Future<List<Map<String, dynamic>>> assignmentsFuture;
+  late Future<Map<String, dynamic>> contextFuture;
 
   final categories = const [
     ('all', 'Semua Mapel'),
@@ -56,6 +57,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   void _reload() {
     materialsFuture = PortalRepository().studentMaterials();
     assignmentsFuture = PortalRepository().studentAssignments();
+    contextFuture = PortalRepository().studentScheduleContext();
   }
 
   String _categoryFor(String subject) {
@@ -111,6 +113,13 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!PortalRepository.hasActiveSession) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Masuk sebagai siswa untuk melihat materi dan tugas.'),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: _page,
       body: Column(
@@ -120,15 +129,13 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
-                _ContextBanner(),
+                _ConnectedContextBanner(contextFuture: contextFuture),
                 const SizedBox(height: 12),
                 _TabSelector(
                   showMaterials: showMaterials,
                   onMaterials: () => setState(() => showMaterials = true),
                   onTasks: () => setState(() => showMaterials = false),
                 ),
-                const SizedBox(height: 12),
-                const _MetricStrip(),
                 const SizedBox(height: 12),
                 _SearchField(
                   controller: searchController,
@@ -728,7 +735,7 @@ class _ContextBanner extends StatelessWidget {
               Icon(Icons.verified_user, size: 14, color: _blue),
               SizedBox(width: 5),
               Text(
-                'Data Simulasi/Contoh Prototipe Akademik',
+                'Materi dan tugas dari database sekolah',
                 style: TextStyle(
                   color: Colors.black54,
                   fontSize: 10,
@@ -778,6 +785,67 @@ class _ContextBanner extends StatelessWidget {
   }
 }
 
+class _ConnectedContextBanner extends StatelessWidget {
+  const _ConnectedContextBanner({required this.contextFuture});
+  final Future<Map<String, dynamic>> contextFuture;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: contextFuture,
+      builder: (context, snapshot) {
+        final contextData = snapshot.data;
+        final profile = contextData?['profile'];
+        final classroom = contextData?['classroom'];
+        final term = contextData?['term'];
+        final year = term is Map ? term['academic_years'] : null;
+        final placement = classroom is Map
+            ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
+            : profile is Map
+            ? profile['assignment_label'] as String? ??
+                  'Rombel belum ditetapkan'
+            : 'Memuat rombel…';
+        final termLabel = term is Map
+            ? 'Semester ${term['period'] ?? ''}${year is Map ? ' · ${year['name'] ?? ''}' : ''}'
+            : 'Semester aktif';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDEE8FF),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'Terhubung ke data sekolah',
+                style: TextStyle(
+                  color: Colors.black54,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Materi & Tugas',
+              style: TextStyle(
+                color: _ink,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              '$placement · $termLabel',
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _TabSelector extends StatelessWidget {
   const _TabSelector({
     required this.showMaterials,
@@ -802,7 +870,7 @@ class _TabSelector extends StatelessWidget {
             child: _TabButton(
               active: showMaterials,
               icon: Icons.library_books,
-              text: 'Modul Ajar (5)',
+              text: 'Modul Ajar',
               onTap: onMaterials,
             ),
           ),
@@ -811,7 +879,7 @@ class _TabSelector extends StatelessWidget {
             child: _TabButton(
               active: !showMaterials,
               icon: Icons.assignment_late,
-              text: 'Tugas Siswa (2)',
+              text: 'Tugas Siswa',
               onTap: onTasks,
             ),
           ),

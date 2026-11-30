@@ -163,6 +163,13 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!PortalRepository.hasActiveSession || widget.assignmentId == null) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Pilih tugas yang diterbitkan guru terlebih dahulu.'),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: _page,
       body: Column(

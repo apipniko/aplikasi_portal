@@ -38,6 +38,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!PortalRepository.hasActiveSession) {
+      return const Scaffold(
+        body: Center(child: Text('Masuk untuk melihat pengumuman sekolah.')),
+      );
+    }
     final agendas = _agendaData.where((item) {
       return selectedCategory == 'all' ||
           item.categories.contains(selectedCategory);

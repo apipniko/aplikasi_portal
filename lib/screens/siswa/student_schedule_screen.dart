@@ -24,7 +24,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   String? _scheduleError;
   Map<String, dynamic>? _scheduleContext;
 
-  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
   @override
   void initState() {
@@ -89,12 +89,11 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final schedule = _remoteSchedule == null
-        ? _scheduleFor(selectedDay)
-        : _remoteSchedule!
-              .where((item) => item.day == selectedDay)
-              .map((item) => item.session)
-              .toList();
+    final schedule =
+        (_remoteSchedule ?? const <({String day, _ScheduleSession session})>[])
+            .where((item) => item.day == selectedDay)
+            .map((item) => item.session)
+            .toList();
 
     return Scaffold(
       backgroundColor: _page,
@@ -211,7 +210,6 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                 const SizedBox(height: 4),
                 const _SuppliesCard(),
                 const SizedBox(height: 12),
-                const _ClassProfileCard(),
                 const SizedBox(height: 10),
                 const Center(
                   child: Row(
@@ -351,9 +349,7 @@ class _ClassInfoCard extends StatelessWidget {
     final homeroom = contextData?['homeroom_teacher'];
     final className = classroom is Map
         ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
-        : PortalRepository.hasActiveSession
-        ? 'Rombel belum ditetapkan'
-        : 'Kelas 4A';
+        : 'Rombel belum ditetapkan';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration,

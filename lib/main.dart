@@ -11,7 +11,7 @@ import 'screens/announcements_screen.dart';
 import 'screens/guru/teacher_dashboard_screen.dart';
 import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
-import 'screens/guru/grade_management_screen.dart';
+import 'screens/guru/teacher_gradebook_screen.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabasePublishableKey = String.fromEnvironment(
@@ -132,7 +132,7 @@ class _PortalHomeState extends State<PortalHome> {
       ? const [
           TeacherDashboardScreen(),
           TeacherMaterialsScreen(),
-          GradeManagementScreen(),
+          TeacherGradebookScreen(),
           TeacherScheduleScreen(),
         ]
       : const [
