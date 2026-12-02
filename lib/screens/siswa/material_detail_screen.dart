@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const _page = Color(0xFFF9F9FF);
+const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
 const _green = Color(0xFF08492A);
 const _primary = Color(0xFF0D6E3F);
@@ -202,7 +202,7 @@ class _DetailTopBar extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: Color(0xF2F9F9FF),
+        color: Color(0xF2F7F8F5),
         boxShadow: [
           BoxShadow(
             color: Color(0x08000000),
@@ -428,7 +428,7 @@ class _DocumentMetric extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       margin: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: const Color(0xFFF7F8F5),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -526,7 +526,7 @@ class _DocumentPreview extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
-            color: const Color(0xFFF9F9FF),
+            color: const Color(0xFFF7F8F5),
             child: Column(
               children: [
                 const Text(
@@ -618,7 +618,7 @@ class _DocumentPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+              color: Color(0xFFF7F8F5),
               border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
             ),
             child: Row(
@@ -728,7 +728,7 @@ class _StudyNotes extends StatelessWidget {
                 height: 1.4,
               ),
               filled: true,
-              fillColor: const Color(0xFFF9F9FF),
+              fillColor: const Color(0xFFF7F8F5),
               contentPadding: const EdgeInsets.all(12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
