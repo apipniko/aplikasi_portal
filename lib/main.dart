@@ -84,12 +84,12 @@ class MadaniApp extends StatelessWidget {
       ),
     ),
     home: LoginScreen(
-      onLogin: (context, identity, password, selectedRole) async {
+      onLogin: (context, identity, password) async {
         if (!backendConfigured) {
           if (demoMode) {
             Navigator.of(context).pushReplacement(
               MaterialPageRoute<void>(
-                builder: (_) => PortalHome(role: selectedRole),
+                builder: (_) => const PortalHome(role: 'Siswa'),
               ),
             );
           } else {
@@ -131,8 +131,8 @@ class MadaniApp extends StatelessWidget {
               : role == 'siswa'
               ? 'Siswa'
               : null;
-          if (resolvedRole == null || resolvedRole != selectedRole) {
-            throw Exception('Peran akun tidak sesuai dengan pilihan masuk.');
+          if (resolvedRole == null) {
+            throw Exception('Peran akun tidak dikenali. Hubungi administrator.');
           }
 
           await client.auth.setSession(payload['refresh_token'] as String);
