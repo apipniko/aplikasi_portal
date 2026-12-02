@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type Role = 'siswa' | 'guru' | 'staf';
+type Role = 'siswa' | 'guru';
 type Operation = 'create' | 'update' | 'status' | 'reset_password' | 'deactivate';
 type AdminClient = SupabaseClient;
 
@@ -129,7 +129,7 @@ Deno.serve(async (request) => {
       const role = String(body.role ?? '') as Role;
       const assignmentLabel = String(body.assignment_label ?? '').trim();
       if (!fullName || fullName.length > 120 || !identityNumber || identityNumber.length > 40 ||
-        assignmentLabel.length > 100 || !['siswa', 'guru', 'staf'].includes(role)) {
+        assignmentLabel.length > 100 || !['siswa', 'guru'].includes(role)) {
         return response({ error: 'Periksa nama, nomor identitas, penempatan, dan peran. Batas nama 120 karakter, identitas 40, dan penempatan 100.' }, 400);
       }
       const password = passwordFor(role);
@@ -175,7 +175,7 @@ Deno.serve(async (request) => {
         const role = String(body.role ?? '') as Role;
         const requestedLabel = String(body.assignment_label ?? '').trim();
         if (!fullName || fullName.length > 120 || !identityNumber || identityNumber.length > 40 ||
-          requestedLabel.length > 100 || !['siswa', 'guru', 'staf'].includes(role)) {
+          requestedLabel.length > 100 || !['siswa', 'guru'].includes(role)) {
           return response({ error: 'Periksa data pengguna. Batas nama 120 karakter, identitas 40, dan penempatan 100.' }, 400);
         }
         const { data: oldProfile, error: oldError } = await admin.from('profiles')
