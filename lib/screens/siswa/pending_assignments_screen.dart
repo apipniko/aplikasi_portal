@@ -3,7 +3,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../data/portal_repository.dart';
 
-const _page = Color(0xFFF9F9FF);
+const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
 const _primary = Color(0xFF0D6E3F);
 const _blue = Color(0xFF004C76);
@@ -387,7 +387,7 @@ class _AssignmentHeader extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: Color(0xF2F9F9FF),
+        color: Color(0xF2F7F8F5),
         boxShadow: [
           BoxShadow(
             color: Color(0x08000000),
@@ -621,7 +621,7 @@ class _SubmissionCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: const Color(0xFFF7F8F5),
                 border: Border.all(color: const Color(0xFFBEC9BE), width: 1.5),
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -713,7 +713,7 @@ class _SubmissionCard extends StatelessWidget {
               hintText: 'Contoh: Ust, ini jawaban tugas saya...',
               hintStyle: const TextStyle(color: Colors.black38, fontSize: 11),
               filled: true,
-              fillColor: const Color(0xFFF9F9FF),
+              fillColor: const Color(0xFFF7F8F5),
               contentPadding: const EdgeInsets.all(12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
@@ -837,7 +837,7 @@ class _VoiceRecorder extends StatelessWidget {
             height: 42,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             decoration: BoxDecoration(
-              color: const Color(0xFFF9F9FF),
+              color: const Color(0xFFF7F8F5),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -886,7 +886,7 @@ class _VoiceRecorder extends StatelessWidget {
               IconButton(
                 onPressed: onPlay,
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF9F9FF),
+                  backgroundColor: const Color(0xFFF7F8F5),
                   foregroundColor: _ink,
                   side: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
@@ -895,7 +895,7 @@ class _VoiceRecorder extends StatelessWidget {
               IconButton(
                 onPressed: onDelete,
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF9F9FF),
+                  backgroundColor: const Color(0xFFF7F8F5),
                   foregroundColor: _rose,
                   side: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
