@@ -8,7 +8,7 @@ const _primary = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _blue = Color(0xFF004C76);
 const _gold = Color(0xFFFBBF24);
-const _page = Color(0xFFF9F9FF);
+const _page = Color(0xFFF7F8F5);
 
 class StudentDashboardScreen extends StatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -466,7 +466,7 @@ class _StudentHeader extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: Color(0xF2F9F9FF),
+        color: Color(0xF2F7F8F5),
         boxShadow: [
           BoxShadow(
             color: Color(0x08000000),
@@ -558,97 +558,67 @@ class _WelcomeBanner extends StatelessWidget {
   final String name, assignmentLabel;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_green, _primary],
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE3E7E1)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 4,
+          height: 70,
+          decoration: BoxDecoration(
+            color: _primary,
+            borderRadius: BorderRadius.circular(4),
+          ),
         ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A08492A),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          const Positioned(
-            right: -4,
-            top: -4,
-            child: Opacity(
-              opacity: .18,
-              child: Icon(Icons.wb_sunny, color: Colors.white, size: 88),
-            ),
-          ),
-          Column(
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x33E8F5EE),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 8,
-                      height: 8,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: _gold,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'Kegiatan hari ini',
-                      style: TextStyle(
-                        color: Color(0xFFE8F5EE),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Assalamu’alaikum, $name!',
+              const Text(
+                'BERANDA SISWA',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  height: 1.25,
-                  fontWeight: FontWeight.w900,
+                  color: _primary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 7),
+              Text(
+                "Assalamu'alaikum, $name",
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 21,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.35,
+                ),
+              ),
+              const SizedBox(height: 5),
               Text(
                 assignmentLabel,
-                style: TextStyle(
-                  color: Color(0xFFBDEBCB),
+                style: const TextStyle(
+                  color: Color(0xFF657067),
                   fontSize: 12,
-                  height: 1.4,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class _StatsGrid extends StatelessWidget {
