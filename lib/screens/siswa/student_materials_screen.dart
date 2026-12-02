@@ -5,7 +5,7 @@ import '../../data/portal_repository.dart';
 import 'material_detail_screen.dart';
 import 'pending_assignments_screen.dart';
 
-const _page = Color(0xFFF9F9FF);
+const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
 const _green = Color(0xFF08492A);
 const _primary = Color(0xFF0D6E3F);
@@ -632,7 +632,7 @@ class _MaterialsHeader extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: Color(0xF2F9F9FF),
+        color: Color(0xF2F7F8F5),
         boxShadow: [
           BoxShadow(
             color: Color(0x08000000),
