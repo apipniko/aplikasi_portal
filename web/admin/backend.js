@@ -199,7 +199,7 @@ if (!config?.url || !config?.publishableKey) {
       populatePlacementOptions(document.getElementById('role').value, placementSelect.value);
       const yearsById = new Map(years.data.map(year=>[year.id,year.name]));
       const itemRow = (type,id,label,detail='') => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e2e8f0"><span><b>${esc(label)}</b>${detail?`<small style="display:block;color:#526052;margin-top:2px">${esc(detail)}</small>`:''}</span><span><button class="mini" data-edit-academic="${type}:${esc(id)}" title="Edit">Edit</button><button class="mini danger" data-delete-academic="${type}:${esc(id)}" title="Hapus">Hapus</button></span></div>`;
-      document.getElementById('academicSummary').innerHTML = `<b>${years.data.length}</b> tahun ajaran · <b>${terms.data.length}</b> semester · <b>${classes.data.length}</b> rombel · <b>${rooms.data.length}</b> ruang · <b>${schedules.data.length}</b> jadwal<br><span style="display:block;margin-top:6px">Tahun aktif: ${esc(years.data.find(x=>x.is_current)?.name||'belum ditentukan')}</span><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px"><div><b>Tahun ajaran</b>${years.data.map(x=>itemRow('year',x.id,x.name,x.is_current?'Aktif':'')).join('')||'—'}</div><div><b>Semester</b>${terms.data.map(x=>itemRow('term',x.id,`${x.academic_years?.name||yearsById.get(x.academic_year_id)||''} · ${x.period}`,`${x.starts_on||'tanggal belum diatur'} – ${x.ends_on||'tanggal belum diatur'}`)).join('')||'—'}</div><div><b>Rombel</b>${classes.data.map(x=>itemRow('class',x.id,`Kelas ${x.grade}${x.section}`,yearsById.get(x.school_year_id)||'')).join('')||'—'}</div><div><b>Ruang</b>${rooms.data.map(x=>itemRow('room',x.id,x.name)).join('')||'—'}</div></div><div style="margin-top:16px;font-weight:800;color:#111c2d">Jadwal terdaftar</div>${schedules.data.length ? schedules.data.map(row=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e2e8f0"><span>${dayNames[row.weekday]||'Hari'} · Kelas ${row.classrooms?.grade||''}${esc(row.classrooms?.section||'')} · ${esc(row.subject_name)} · ${esc(row.starts_at)}–${esc(row.ends_at)} · ${esc(row.profiles?.full_name||'Guru belum dipilih')} · ${esc(row.rooms?.name||'Tanpa ruang')} · ${esc(terms.find(t=>t.id===row.term_id)?.academic_years?.name||'')} ${esc(terms.find(t=>t.id===row.term_id)?.period||'')}</span><span><button class="mini" data-edit-schedule="${esc(row.id)}" title="Edit jadwal">Edit</button><button class="mini danger" data-delete-schedule="${esc(row.id)}" title="Hapus jadwal">Hapus</button></span></div>`).join('') : '<div style="margin-top:6px">Belum ada jadwal.</div>'}`;
+      document.getElementById('academicSummary').innerHTML = `<b>${years.data.length}</b> tahun ajaran · <b>${terms.data.length}</b> semester · <b>${classes.data.length}</b> rombel · <b>${rooms.data.length}</b> ruang · <b>${schedules.data.length}</b> jadwal<br><span style="display:block;margin-top:6px">Tahun aktif: ${esc(years.data.find(x=>x.is_current)?.name||'belum ditentukan')}</span><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px"><div><b>Tahun ajaran</b>${years.data.map(x=>itemRow('year',x.id,x.name,x.is_current?'Aktif':'')).join('')||'—'}</div><div><b>Semester</b>${terms.data.map(x=>itemRow('term',x.id,`${x.academic_years?.name||yearsById.get(x.academic_year_id)||''} · ${x.period}`,`${x.starts_on||'tanggal belum diatur'} – ${x.ends_on||'tanggal belum diatur'}`)).join('')||'—'}</div><div><b>Rombel</b>${classes.data.map(x=>itemRow('class',x.id,`Kelas ${x.grade}${x.section}`,yearsById.get(x.school_year_id)||'')).join('')||'—'}</div><div><b>Ruang</b>${rooms.data.map(x=>itemRow('room',x.id,x.name)).join('')||'—'}</div></div><div style="margin-top:16px;font-weight:800;color:#111c2d">Jadwal terdaftar</div>${schedules.data.length ? schedules.data.map(row=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e2e8f0"><span>${dayNames[row.weekday]||'Hari'} · Kelas ${row.classrooms?.grade||''}${esc(row.classrooms?.section||'')} · ${esc(row.subject_name)} · ${esc(row.starts_at)}–${esc(row.ends_at)} · ${esc(row.profiles?.full_name||'Guru belum dipilih')} · ${esc(row.rooms?.name||'Tanpa ruang')} · ${esc(terms.data.find(t=>t.id===row.term_id)?.academic_years?.name||'')} ${esc(terms.data.find(t=>t.id===row.term_id)?.period||'')}</span><span><button class="mini" data-edit-schedule="${esc(row.id)}" title="Edit jadwal">Edit</button><button class="mini danger" data-delete-schedule="${esc(row.id)}" title="Hapus jadwal">Hapus</button></span></div>`).join('') : '<div style="margin-top:6px">Belum ada jadwal.</div>'}`;
       const summaryBox = document.getElementById('academicSummary');
       const currentYear = years.data.find((year) => year.is_current)?.name || 'Belum diatur';
       summaryBox.insertAdjacentHTML('afterbegin', `<div class="academic-metrics"><div><span class="icon">event</span><b>${years.data.length}</b><small>Tahun ajaran</small></div><div><span class="icon">date_range</span><b>${terms.data.length}</b><small>Semester</small></div><div><span class="icon">groups</span><b>${classes.data.length}</b><small>Rombel</small></div><div><span class="icon">meeting_room</span><b>${rooms.data.length}</b><small>Ruang</small></div><div><span class="icon">calendar_month</span><b>${schedules.data.length}</b><small>Jadwal</small></div></div><div class="academic-current-year"><span class="icon">check_circle</span><span>Tahun ajaran aktif</span><b>${esc(currentYear)}</b></div>`);
@@ -223,9 +223,9 @@ if (!config?.url || !config?.publishableKey) {
       document.querySelectorAll('[data-delete-schedule]').forEach(button=>button.onclick=()=>run(async()=>{if(!await openConfirm('Hapus jadwal?', 'Jadwal ini akan dihapus dari kalender kelas.', 'Hapus jadwal'))return;const {error}=await supabase.from('schedule_entries').delete().eq('id',button.dataset.deleteSchedule);if(error)throw error;}));
       document.querySelectorAll('[data-edit-schedule]').forEach(button=>button.onclick=()=>run(async()=>{
         const row=schedules.data.find(item=>item.id===button.dataset.editSchedule);if(!row)return;
-        const fields=await openForm({title:'Ubah jadwal',description:'Perbarui kelas, pengampu, ruang, dan waktu pelajaran.',fields:[{name:'term_id',label:'Semester',type:'select',value:row.term_id,options:terms.map(x=>({value:x.id,label:`${x.academic_years?.name||''} · ${x.period}`}))},{name:'classroom_id',label:'Rombel',type:'select',value:row.classroom_id,options:classes.map(x=>({value:x.id,label:`Kelas ${x.grade}${x.section}`}))},{name:'weekday',label:'Hari',type:'select',value:String(row.weekday),options:dayNames.slice(1).map((name,index)=>({value:String(index+1),label:name}))},{name:'subject_name',label:'Mata pelajaran',value:row.subject_name,required:true},{name:'teacher_id',label:'Guru pengampu',type:'select',value:row.teacher_id,options:teachers.map(x=>({value:x.id,label:x.full_name}))},{name:'starts_at',label:'Jam mulai',type:'time',value:row.starts_at?.slice(0,5),required:true},{name:'ends_at',label:'Jam selesai',type:'time',value:row.ends_at?.slice(0,5),required:true},{name:'room_id',label:'Ruang',type:'select',value:row.room_id||'',options:[{value:'',label:'Tanpa ruang'},...rooms.map(x=>({value:x.id,label:x.name}))]}],submitText:'Simpan jadwal'});
+        const fields=await openForm({title:'Ubah jadwal',description:'Perbarui kelas, pengampu, ruang, dan waktu pelajaran.',fields:[{name:'term_id',label:'Semester',type:'select',value:row.term_id,options:terms.data.map(x=>({value:x.id,label:`${x.academic_years?.name||''} · ${x.period}`}))},{name:'classroom_id',label:'Rombel',type:'select',value:row.classroom_id,options:classes.data.map(x=>({value:x.id,label:`Kelas ${x.grade}${x.section}`}))},{name:'weekday',label:'Hari',type:'select',value:String(row.weekday),options:dayNames.slice(1).map((name,index)=>({value:String(index+1),label:name}))},{name:'subject_name',label:'Mata pelajaran',value:row.subject_name,required:true},{name:'teacher_id',label:'Guru pengampu',type:'select',value:row.teacher_id,options:teachers.data.map(x=>({value:x.id,label:x.full_name}))},{name:'starts_at',label:'Jam mulai',type:'time',value:row.starts_at?.slice(0,5),required:true},{name:'ends_at',label:'Jam selesai',type:'time',value:row.ends_at?.slice(0,5),required:true},{name:'room_id',label:'Ruang',type:'select',value:row.room_id||'',options:[{value:'',label:'Tanpa ruang'},...rooms.data.map(x=>({value:x.id,label:x.name}))]}],submitText:'Simpan jadwal'});
         if(!fields)return;
-        const term=terms.find(x=>x.id===fields.term_id),classroom=classes.find(x=>x.id===fields.classroom_id),teacher=teachers.find(x=>x.id===fields.teacher_id),room=rooms.find(x=>x.id===fields.room_id);
+        const term=terms.data.find(x=>x.id===fields.term_id),classroom=classes.data.find(x=>x.id===fields.classroom_id),teacher=teachers.data.find(x=>x.id===fields.teacher_id),room=rooms.data.find(x=>x.id===fields.room_id);
         if(!term||!classroom||!teacher)throw new Error('Pilih semester, rombel, dan guru yang tersedia.');
         const weekday=Number(fields.weekday),subject_name=fields.subject_name.trim(),starts_at=fields.starts_at,ends_at=fields.ends_at;
         validTimeRange(starts_at,ends_at);
@@ -308,21 +308,119 @@ if (!config?.url || !config?.publishableKey) {
       if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1))throw new Error('Kapasitas ruang harus bilangan bulat positif.');
       const { error } = await supabase.from('rooms').insert({name,capacity}); if(error) throw error;
     });
+    function openWeeklyScheduleForm({terms, classes, rooms, teachers}) {
+      return new Promise((resolve) => {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'academic-dialog weekly-schedule-dialog';
+        const options = (items, label) => items.map((item) => `<option value="${esc(item.id)}">${esc(label(item))}</option>`).join('');
+        dialog.innerHTML = `<form class="academic-form weekly-schedule-form"><div class="academic-form-mark"><span class="icon">calendar_month</span></div><h2>Jadwal Senin–Jumat</h2><p>Pilih semester dan rombel, lalu masukkan satu sesi pelajaran per baris. Tambahkan baris untuk sesi berikutnya pada hari yang sama.</p><div class="academic-fields weekly-schedule-context"><label class="academic-field"><span>Semester</span><select name="term_id" required>${options(terms, (item) => `${item.academic_years?.name || ''} · ${item.period}`)}</select></label><label class="academic-field"><span>Rombel</span><select name="classroom_id" required>${options(classes, (item) => `Kelas ${item.grade}${item.section}`)}</select></label></div><div class="weekly-table-wrap"><table class="weekly-schedule-table"><thead><tr><th>Hari</th><th>Mata pelajaran</th><th>Mulai</th><th>Selesai</th><th>Guru</th><th>Ruang</th><th></th></tr></thead><tbody></tbody></table></div><div class="weekly-form-error" role="alert"></div><div class="academic-form-actions"><button type="button" class="btn weekly-cancel">Batal</button><button type="submit" class="btn primary">Simpan semua jadwal</button></div></form>`;
+        const form = dialog.querySelector('form');
+        const body = dialog.querySelector('tbody');
+        const errorBox = dialog.querySelector('.weekly-form-error');
+        const days = dayNames.slice(1, 6);
+        const teacherOptions = `<option value="">Pilih guru</option>${options(teachers, (item) => item.full_name)}`;
+        const roomOptions = `<option value="">Tanpa ruang</option>${options(rooms, (item) => item.name)}`;
+        const addRow = (weekday) => {
+          const row = document.createElement('tr');
+          row.dataset.weekday = String(weekday);
+          row.innerHTML = `<td class="weekly-day"><span>${days[weekday - 1]}</span><button class="mini weekly-add" data-add-day="${weekday}" type="button" title="Tambah sesi hari ${days[weekday - 1]}">+</button></td><td><input data-subject maxlength="120" placeholder="Mata pelajaran"></td><td><input data-start type="time"></td><td><input data-end type="time"></td><td><select data-teacher>${teacherOptions}</select></td><td><select data-room>${roomOptions}</select></td><td><button class="mini weekly-remove" type="button" title="Hapus sesi">Hapus</button></td>`;
+          body.append(row);
+        };
+        for (let weekday = 1; weekday <= 5; weekday++) addRow(weekday);
+        body.addEventListener('click', (event) => {
+          const addButton = event.target.closest('[data-add-day]');
+          if (addButton) {
+            addRow(Number(addButton.dataset.addDay));
+            return;
+          }
+          const button = event.target.closest('.weekly-remove');
+          if (!button) return;
+          const row = button.closest('tr');
+          const sameDay = [...body.querySelectorAll('tr')].filter((item) => item.dataset.weekday === row.dataset.weekday);
+          if (sameDay.length === 1) {
+            row.querySelectorAll('input').forEach((input) => { input.value = ''; });
+            row.querySelector('[data-teacher]').value = '';
+            row.querySelector('[data-room]').value = '';
+          } else row.remove();
+        });
+        dialog.querySelector('.weekly-cancel').onclick = () => {
+          dialog.close();
+          dialog.remove();
+          resolve(null);
+        };
+        dialog.addEventListener('cancel', (event) => {
+          event.preventDefault();
+          dialog.querySelector('.weekly-cancel').click();
+        });
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          errorBox.textContent = '';
+          if (!form.reportValidity()) return;
+          const allEntries = [...body.querySelectorAll('tr')].map((row) => ({
+            weekday: Number(row.dataset.weekday),
+            subject_name: row.querySelector('[data-subject]').value.trim(),
+            starts_at: row.querySelector('[data-start]').value,
+            ends_at: row.querySelector('[data-end]').value,
+            teacher_id: row.querySelector('[data-teacher]').value,
+            room_id: row.querySelector('[data-room]').value || null,
+          }));
+          const entries = allEntries.filter((entry) =>
+            entry.subject_name || entry.starts_at || entry.ends_at || entry.teacher_id || entry.room_id,
+          );
+          if (!entries.length) {
+            errorBox.textContent = 'Isi minimal satu sesi jadwal.';
+            return;
+          }
+          const minutes = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+          for (const entry of entries) {
+            if (!entry.subject_name || !entry.starts_at || !entry.ends_at || !entry.teacher_id) {
+              errorBox.textContent = `Lengkapi mata pelajaran, jam, dan guru untuk hari ${days[entry.weekday - 1]}.`;
+              return;
+            }
+            try { validTimeRange(entry.starts_at, entry.ends_at); }
+            catch (error) { errorBox.textContent = `${days[entry.weekday - 1]}: ${error.message}`; return; }
+          }
+          for (let index = 0; index < entries.length; index++) {
+            for (let otherIndex = index + 1; otherIndex < entries.length; otherIndex++) {
+              const entry = entries[index], other = entries[otherIndex];
+              if (entry.weekday === other.weekday && minutes(entry.starts_at) < minutes(other.ends_at) && minutes(entry.ends_at) > minutes(other.starts_at)) {
+                errorBox.textContent = `Jam pada hari ${days[entry.weekday - 1]} bertabrakan. Periksa sesi ${entry.starts_at}–${entry.ends_at} dan ${other.starts_at}–${other.ends_at}.`;
+                return;
+              }
+            }
+          }
+          const result = {
+            term_id: form.elements.term_id.value,
+            classroom_id: form.elements.classroom_id.value,
+            entries,
+          };
+          dialog.close();
+          dialog.remove();
+          resolve(result);
+        });
+        document.body.append(dialog);
+        dialog.showModal();
+      });
+    }
+
     document.getElementById('scheduleAdd').onclick = () => run(async () => {
-      const {terms,classes,rooms,teachers}=window.academicData;
-      if (!terms.length||!classes.length) throw new Error('Siapkan semester dan rombel sebelum membuat jadwal.');
+      const {terms, classes, rooms, teachers} = window.academicData;
+      if (!terms.length || !classes.length) throw new Error('Siapkan semester dan rombel sebelum membuat jadwal.');
       if (!teachers.length) throw new Error('Belum ada akun guru aktif. Buat akun guru terlebih dahulu.');
-      const fields=await openForm({title:'Tambah jadwal',description:'Atur jadwal pelajaran untuk rombel dan pengampu.',fields:[{name:'term_id',label:'Semester',type:'select',value:terms[0].id,options:terms.map(x=>({value:x.id,label:`${x.academic_years?.name||''} · ${x.period}`}))},{name:'classroom_id',label:'Rombel',type:'select',value:classes[0].id,options:classes.map(x=>({value:x.id,label:`Kelas ${x.grade}${x.section}`}))},{name:'weekday',label:'Hari',type:'select',value:'1',options:dayNames.slice(1).map((name,index)=>({value:String(index+1),label:name}))},{name:'subject_name',label:'Mata pelajaran',placeholder:'Matematika',required:true},{name:'teacher_id',label:'Guru pengampu',type:'select',value:teachers[0].id,options:teachers.map(x=>({value:x.id,label:x.full_name}))},{name:'starts_at',label:'Jam mulai',type:'time',required:true},{name:'ends_at',label:'Jam selesai',type:'time',required:true},{name:'room_id',label:'Ruang',type:'select',value:'',options:[{value:'',label:'Tanpa ruang'},...rooms.map(x=>({value:x.id,label:x.name}))]}],submitText:'Simpan jadwal'});
-      if(!fields)return;
-      const term=terms.find(x=>x.id===fields.term_id),classroom=classes.find(x=>x.id===fields.classroom_id),teacher=teachers.find(x=>x.id===fields.teacher_id),room=rooms.find(x=>x.id===fields.room_id);
-      if(!term||!classroom||!teacher)throw new Error('Pilih semester, rombel, dan guru yang tersedia.');
-      const weekday=Number(fields.weekday),subject_name=fields.subject_name.trim(),starts_at=fields.starts_at,ends_at=fields.ends_at;
-      validTimeRange(starts_at,ends_at);
-      await ensureNoScheduleOverlap({term_id:term.id,classroom_id:classroom.id,room_id:room?.id,weekday,starts_at,ends_at});
-      const {error:assignmentError}=await supabase.from('teacher_assignments').upsert({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name},{onConflict:'teacher_id,classroom_id,subject_name'});if(assignmentError)throw assignmentError;
-      const { error } = await supabase.from('schedule_entries').insert({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name,weekday,starts_at,ends_at,room_id:room?.id||null}); if(error) throw error;
-    });
-    await refresh();
+      const weekly = await openWeeklyScheduleForm({terms, classes, rooms, teachers});
+      if (!weekly) return;
+      const entries = weekly.entries.map((entry) => ({...entry, term_id: weekly.term_id, classroom_id: weekly.classroom_id}));
+      await Promise.all(entries.map((entry) => ensureNoScheduleOverlap({...entry})));
+      const assignments = new Map();
+      for (const entry of entries) {
+        const key = `${entry.teacher_id}:${entry.classroom_id}:${entry.subject_name}`;
+        assignments.set(key, {term_id: entry.term_id, classroom_id: entry.classroom_id, teacher_id: entry.teacher_id, subject_name: entry.subject_name});
+      }
+      const {error:assignmentError} = await supabase.from('teacher_assignments').upsert([...assignments.values()], {onConflict:'teacher_id,classroom_id,subject_name'});
+      if (assignmentError) throw assignmentError;
+      const {error} = await supabase.from('schedule_entries').insert(entries);
+      if (error) throw error;
+    });    await refresh();
   }
 
   document.getElementById('adminLogin').addEventListener('submit', async (event) => {
