@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 const portalGreen = Color(0xFF0D6E3F),
     portalInk = Color(0xFF1E293B),
-    portalBg = Color(0xFFF9F9FF);
+    portalBg = Color(0xFFF7F8F5);
 
 class PortalScreen extends StatefulWidget {
   const PortalScreen({
@@ -143,7 +143,7 @@ class _PageHeader extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
-        color: Color(0xDDF9F9FF),
+        color: Color(0xDDF7F8F5),
         boxShadow: [
           BoxShadow(
             color: Color(0x08000000),
