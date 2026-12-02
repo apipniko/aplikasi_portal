@@ -74,62 +74,53 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 
-  Widget _header() => Column(
+  Widget _header() => Row(
     children: [
       Container(
-        width: 92,
-        height: 92,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Image.asset(
-          'assets/images/school_logo.png',
-          fit: BoxFit.contain,
+        width: 54,
+        height: 54,
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: _borderSubtle),
         ),
+        child: Image.asset('assets/images/school_logo.png'),
       ),
-      const Text(
-        'SD Muhammadiyah Tamantirto',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: _onSurface,
-          fontSize: 24,
-          height: 1.3,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -.4,
+      const SizedBox(width: 13),
+      const Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'SD Muhammadiyah Tamantirto',
+              style: TextStyle(
+                color: _onSurface,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.2,
+              ),
+            ),
+            SizedBox(height: 3),
+            Text(
+              'PORTAL AKADEMIK',
+              style: TextStyle(
+                color: portalGreen,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ],
         ),
-      ),
-      const SizedBox(height: 4),
-      const Text(
-        'Portal Akademik & Pembelajaran • Geblagan, Tamantirto, Kasihan, Bantul',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: _surfaceVariant, fontSize: 13, height: 1.45),
-      ),
-      const SizedBox(height: 10),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          _badge(
-            Icons.event_available,
-            'Semester Genap 2024/2025',
-            const Color(0xFFE8F5EE),
-            portalGreen,
-          ),
-          _badge(
-            Icons.info_outline,
-            'Data Simulasi / Contoh',
-            const Color(0xFFDEE8FF),
-            _surfaceVariant,
-          ),
-        ],
       ),
     ],
   );
-
   Widget _loginCard() => Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: _borderSubtle),
       boxShadow: const [
         BoxShadow(
@@ -142,46 +133,41 @@ class _LoginScreenState extends State<LoginScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: _FieldLabel(
-                icon: Icons.badge_outlined,
-                label: 'Nomor Induk / Identitas Pengguna',
-              ),
+        const Text(
+          'Masuk ke akun',
+          style: TextStyle(
+            color: _onSurface,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.4,
+          ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'Pilih jenis akun untuk melanjutkan.',
+          style: TextStyle(color: _surfaceVariant, fontSize: 13),
+        ),
+        const SizedBox(height: 18),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(
+              value: 'Siswa',
+              label: Text('Siswa'),
+              icon: Icon(Icons.school_outlined),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'Pilih peran',
-              onSelected: (value) => setState(() => role = value),
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'Siswa', child: Text('Siswa')),
-                PopupMenuItem(value: 'Guru', child: Text('Guru')),
-              ],
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _surfaceLow,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      role,
-                      style: const TextStyle(
-                        color: portalGreen,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(Icons.expand_more, color: portalGreen, size: 15),
-                  ],
-                ),
-              ),
+            ButtonSegment(
+              value: 'Guru',
+              label: Text('Guru'),
+              icon: Icon(Icons.cast_for_education_outlined),
             ),
           ],
+          selected: {role},
+          onSelectionChanged: (selection) =>
+              setState(() => role = selection.first),
+          showSelectedIcon: false,
         ),
+        const SizedBox(height: 18),
+        const _FieldLabel(icon: Icons.badge_outlined, label: 'Nomor induk'),
         const SizedBox(height: 7),
         TextFormField(
           controller: id,
@@ -390,7 +376,7 @@ class _LoginScreenState extends State<LoginScreen> {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: _borderSubtle),
       boxShadow: const [
         BoxShadow(
@@ -556,34 +542,6 @@ class _FieldLabel extends StatelessWidget {
     ],
   );
 }
-
-Widget _badge(
-  IconData icon,
-  String label,
-  Color background,
-  Color foreground,
-) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-  decoration: BoxDecoration(
-    color: background,
-    borderRadius: BorderRadius.circular(999),
-  ),
-  child: Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, color: foreground, size: 14),
-      const SizedBox(width: 4),
-      Text(
-        label,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    ],
-  ),
-);
 
 void _showHelp(BuildContext context) => showDialog<void>(
   context: context,
