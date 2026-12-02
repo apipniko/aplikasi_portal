@@ -41,8 +41,47 @@ class MadaniApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0D6E3F)),
+      scaffoldBackgroundColor: const Color(0xFFF7F8F5),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF0D6E3F),
+        surface: const Color(0xFFF7F8F5),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE3E7E1)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFD9DFD8)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFD9DFD8)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF0D6E3F), width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
     ),
     home: LoginScreen(
       onLogin: (context, identity, password, selectedRole) async {
@@ -146,7 +185,7 @@ class _PortalHomeState extends State<PortalHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: _scaffoldKey,
-    backgroundColor: const Color(0xFFF9F9FF),
+    backgroundColor: const Color(0xFFF7F8F5),
     appBar: isTeacher
         ? _TeacherHeader(onMenu: () => _scaffoldKey.currentState?.openDrawer())
         : null,
