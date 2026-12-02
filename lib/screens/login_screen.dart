@@ -15,7 +15,6 @@ class LoginScreen extends StatefulWidget {
     BuildContext context,
     String identity,
     String password,
-    String role,
   )
   onLogin;
 
@@ -29,7 +28,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final pin = TextEditingController();
   bool hidePin = true;
   bool isSubmitting = false;
-  String role = 'Siswa';
 
   @override
   void dispose() {
@@ -144,27 +142,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 5),
         const Text(
-          'Pilih jenis akun untuk melanjutkan.',
+          'Masukkan nomor induk dan kata sandi untuk melanjutkan.',
           style: TextStyle(color: _surfaceVariant, fontSize: 13),
-        ),
-        const SizedBox(height: 18),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(
-              value: 'Siswa',
-              label: Text('Siswa'),
-              icon: Icon(Icons.school_outlined),
-            ),
-            ButtonSegment(
-              value: 'Guru',
-              label: Text('Guru'),
-              icon: Icon(Icons.cast_for_education_outlined),
-            ),
-          ],
-          selected: {role},
-          onSelectionChanged: (selection) =>
-              setState(() => role = selection.first),
-          showSelectedIcon: false,
         ),
         const SizedBox(height: 18),
         const _FieldLabel(icon: Icons.badge_outlined, label: 'Nomor induk'),
@@ -174,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
           maxLength: 30,
           keyboardType: TextInputType.text,
           decoration: _inputDecoration(
-            hintText: 'NISN (Siswa) atau NIP / NBM Muhammadiyah',
+            hintText: 'Masukkan NISN atau NIP / NBM',
             prefixIcon: Icons.account_circle_outlined,
           ),
           validator: (value) => value == null || value.trim().isEmpty
@@ -183,9 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 2),
         Text(
-          role == 'Siswa'
-              ? 'Masukkan 10 digit NISN siswa.'
-              : 'Masukkan NIP / NBM Muhammadiyah guru.',
+          'Gunakan nomor induk yang terdaftar pada akun Anda.',
           style: const TextStyle(
             color: _surfaceVariant,
             fontSize: 12,
@@ -243,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Expanded(
               child: Text(
-                role == 'Siswa' ? 'PIN 6 digit siswa' : 'Kata sandi akun guru',
+                'PIN atau kata sandi akun',
                 style: const TextStyle(
                   color: _surfaceVariant,
                   fontSize: 11,
@@ -277,7 +254,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         context,
                         id.text.trim(),
                         pin.text,
-                        role,
                       );
                     } finally {
                       if (mounted) setState(() => isSubmitting = false);
