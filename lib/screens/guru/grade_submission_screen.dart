@@ -6,7 +6,7 @@ import '../../data/portal_repository.dart';
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF64748B);
-const _surface = Color(0xFFF9F9FF);
+const _surface = Color(0xFFF7F8F5);
 
 class GradeSubmissionScreen extends StatefulWidget {
   const GradeSubmissionScreen({
@@ -745,7 +745,7 @@ class _DocumentCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: const Color(0xFFF7F8F5),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
