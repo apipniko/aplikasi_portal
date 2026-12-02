@@ -353,31 +353,61 @@ class _BackendTeacherDashboard extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
           decoration: BoxDecoration(
-            color: _green,
-            borderRadius: BorderRadius.circular(14),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE3E7E1)),
           ),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _Badge('Ringkasan akun guru'),
-              const SizedBox(height: 10),
-              Text(
-                "Assalamu'alaikum,",
-                style: TextStyle(color: Colors.white.withValues(alpha: .8)),
-              ),
-              Text(
-                profile['full_name'] as String? ?? 'Guru',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
+              Container(
+                width: 4,
+                height: 70,
+                decoration: BoxDecoration(
+                  color: _green,
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
-              Text(
-                profile['assignment_label'] as String? ?? 'Guru pengampu',
-                style: const TextStyle(color: Colors.white70),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'DASHBOARD GURU',
+                      style: TextStyle(
+                        color: _green,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      "Assalamu'alaikum, ${profile['full_name'] as String? ?? 'Guru'}",
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 21,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.35,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      profile['assignment_label'] as String? ?? 'Guru pengampu',
+                      style: const TextStyle(
+                        color: Color(0xFF657067),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
