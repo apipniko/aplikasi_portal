@@ -4,7 +4,7 @@ import '../../data/portal_repository.dart';
 
 const _primary = Color(0xFF0D6E3F);
 const _ink = Color(0xFF1E293B);
-const _background = Color(0xFFF9F9FF);
+const _background = Color(0xFFF7F8F5);
 const _border = Color(0xFFE2E8F0);
 const _sky = Color(0xFF0284C7);
 const _amber = Color(0xFFF59E0B);
@@ -877,7 +877,7 @@ class _SubjectCard extends StatelessWidget {
                   itemBuilder: (_, i) => Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9F9FF),
+                      color: const Color(0xFFF7F8F5),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(
