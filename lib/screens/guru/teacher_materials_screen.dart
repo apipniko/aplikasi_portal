@@ -22,15 +22,19 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   bool showTasks = false;
   String selectedSubject = 'Semua';
   String selectedSubmissionStatus = 'Terkumpul';
-  late Future<List<Map<String, dynamic>>> materialsFuture;
-  late Future<List<Map<String, dynamic>>> assignmentsFuture;
-  late Future<List<String>> subjectsFuture;
-  late Future<List<Map<String, dynamic>>> classroomsFuture;
+  Future<List<Map<String, dynamic>>> materialsFuture = Future.value(const []);
+  Future<List<Map<String, dynamic>>> assignmentsFuture = Future.value(const []);
+  Future<List<String>> subjectsFuture = Future.value(const []);
+  Future<List<Map<String, dynamic>>> classroomsFuture = Future.value(const []);
 
   @override
   void initState() {
     super.initState();
-    _reload();
+    if (PortalRepository.hasActiveSession) {
+      _reload();
+    } else {
+      subjectsFuture = Future.value(const ['Semua']);
+    }
   }
 
   void _reload() {

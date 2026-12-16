@@ -87,6 +87,15 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
     }
   }
 
+  List<_ScheduleSession> _demoScheduleFor(String day) {
+    if (day != 'Senin') return const [];
+    return const [
+      _ScheduleSession(subject: 'Al-Islam', start: '07.30', end: '08.15', title: 'Al-Islam & Kemuhammadiyahan', description: 'Pembelajaran kelas 4A', accent: _primary, tint: Color(0xFFE8F5EE), icon: Icons.menu_book),
+      _ScheduleSession(subject: 'Matematika', start: '08.15', end: '09.00', title: 'Matematika', description: 'Pembelajaran kelas 4A', accent: _blue, tint: Color(0xFFE0F2FE), icon: Icons.calculate),
+      _ScheduleSession(subject: 'IPAS', start: '09.30', end: '10.15', title: 'IPAS', description: 'Pembelajaran kelas 4A', accent: _brown, tint: Color(0xFFFEF3C7), icon: Icons.science),
+    ];
+  }
+
   String _formatTime(dynamic value) {
     final parts = value.toString().split(':');
     return parts.length < 2 ? value.toString() : '${parts[0]}.${parts[1]}';
@@ -94,11 +103,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final schedule =
-        (_remoteSchedule ?? const <({String day, _ScheduleSession session})>[])
+    final schedule = PortalRepository.hasActiveSession
+        ? (_remoteSchedule ?? const <({String day, _ScheduleSession session})>[])
             .where((item) => item.day == selectedDay)
             .map((item) => item.session)
-            .toList();
+            .toList()
+        : _demoScheduleFor(selectedDay);
 
     return Scaffold(
       backgroundColor: _page,
@@ -524,60 +534,6 @@ class _ClassInfoCard extends StatelessWidget {
   }
 }
 
-class _SchoolTimeBanner extends StatelessWidget {
-  const _SchoolTimeBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Row(
-        children: [
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Color(0x66FBBF24),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.notifications_active, size: 20, color: _brown),
-            ),
-          ),
-          SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'WAKTU UTAMA SEKOLAH',
-                  style: TextStyle(
-                    color: _brown,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  'Bel Masuk: 07.15 WIB • Shalat Dzuhur: 11.45 WIB',
-                  style: TextStyle(
-                    color: _brown,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SmallPill extends StatelessWidget {
   const _SmallPill({
     required this.text,
@@ -793,115 +749,6 @@ class _LearningSession extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SuppliesCard extends StatelessWidget {
-  const _SuppliesCard();
-
-  @override
-  Widget build(BuildContext context) {
-    const supplies = [
-      (Icons.menu_book, _primary, 'Buku Tulis Qur’an', 'Tajwid & Hafalan'),
-      (Icons.science, _blue, 'IPAS Merdeka Bab 5', 'Modul & Alat Tulis'),
-      (
-        Icons.accessibility_new,
-        _brown,
-        'Alat Shalat / Mukena',
-        'Dzuhur & Dhuha',
-      ),
-      (Icons.water_drop, _blue, 'Tumbler Air Minum', 'Bawa dari rumah'),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color(0xFFE8F5EE),
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
-                  child: Icon(Icons.backpack, color: _primary, size: 20),
-                ),
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Perlengkapan Hari Ini',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              Text(
-                'Wajib Dibawa',
-                style: TextStyle(color: Colors.black54, fontSize: 10),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            childAspectRatio: 2.2,
-            children: [
-              for (final item in supplies)
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF0F3FF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(item.$1, size: 19, color: item.$2),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.$3,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: _ink,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              item.$4,
-                              style: const TextStyle(
-                                color: Colors.black54,
-                                fontSize: 9,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
           ),
         ],
       ),

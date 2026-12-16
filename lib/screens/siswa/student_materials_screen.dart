@@ -50,7 +50,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    if (PortalRepository.hasActiveSession) _reload();
   }
 
   void _reload() {

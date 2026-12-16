@@ -331,7 +331,7 @@ as $$
     where id = auth.uid() and role = 'admin' and status = 'aktif'
   );
 $$;
-revoke all on function public.is_portal_admin() from public;
+revoke all on function public.is_portal_admin() from public, anon;
 grant execute on function public.is_portal_admin() to authenticated;
 
 create or replace function public.register_login_failure(p_identity_hash text)
@@ -375,8 +375,8 @@ as $$
   delete from public.login_attempt_limits where identity_hash = p_identity_hash;
 $$;
 
-revoke all on function public.register_login_failure(text) from public;
-revoke all on function public.clear_login_failures(text) from public;
+revoke all on function public.register_login_failure(text) from public, anon, authenticated;
+revoke all on function public.clear_login_failures(text) from public, anon, authenticated;
 grant execute on function public.register_login_failure(text) to service_role;
 grant execute on function public.clear_login_failures(text) to service_role;
 
@@ -546,13 +546,13 @@ create trigger submissions_set_updated_at
 before update on public.submissions
 for each row execute function public.set_submission_updated_at();
 
-revoke all on function public.is_enrolled_student(uuid) from public;
-revoke all on function public.is_assigned_teacher(uuid) from public;
-revoke all on function public.can_access_classroom(uuid) from public;
-revoke all on function public.can_access_assignment(uuid) from public;
-revoke all on function public.can_manage_assignment(uuid) from public;
-revoke all on function public.can_grade_submission(uuid, uuid) from public;
-revoke all on function public.current_portal_role() from public;
+revoke all on function public.is_enrolled_student(uuid) from public, anon;
+revoke all on function public.is_assigned_teacher(uuid) from public, anon;
+revoke all on function public.can_access_classroom(uuid) from public, anon;
+revoke all on function public.can_access_assignment(uuid) from public, anon;
+revoke all on function public.can_manage_assignment(uuid) from public, anon;
+revoke all on function public.can_grade_submission(uuid, uuid) from public, anon;
+revoke all on function public.current_portal_role() from public, anon;
 grant execute on function public.is_enrolled_student(uuid) to authenticated;
 grant execute on function public.is_assigned_teacher(uuid) to authenticated;
 grant execute on function public.can_access_classroom(uuid) to authenticated;
@@ -571,7 +571,7 @@ exception when invalid_text_representation then
   return null;
 end;
 $$;
-revoke all on function public.try_uuid(text) from public;
+revoke all on function public.try_uuid(text) from public, anon;
 grant execute on function public.try_uuid(text) to authenticated;
 
 -- Admin console access plus class-scoped student, teacher, and parent-facing data.

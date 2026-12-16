@@ -24,7 +24,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (PortalRepository.hasActiveSession) _load();
   }
 
   void _load() {

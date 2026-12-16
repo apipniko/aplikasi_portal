@@ -1,0 +1,150 @@
+# Roadmap Penyelesaian Portal Akademik
+
+Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan backend Supabase. Tahapan dikerjakan berurutan; setiap tahap harus memenuhi kriteria selesai sebelum tahap berikutnya. Perubahan yang belum diverifikasi tidak boleh disebut selesai.
+
+## Status saat ini
+
+- [x] Fondasi Flutter, halaman admin web, skema Supabase/RLS, serta Edge Functions tersedia.
+- [x] Perubahan awal identitas aplikasi, jadwal, administrasi jadwal, dan migrasi telah masuk ke commit `abe65a2`.
+- [x] `flutter analyze`: tidak ada warning/error; tersisa 22 info deprecasi Flutter.
+- [x] `flutter test --dart-define=DEMO_MODE=true` lulus: 3 test.
+- [ ] Uji integrasi dengan proyek Supabase nyata dan verifikasi role/RLS.
+- [ ] Build/install dan uji pada HP Android fisik.
+- [ ] Validasi pemilik sekolah atas alur, data, aturan nilai, materi, dan tugas.
+- [ ] Rilis produksi, signing, backup, monitoring, dan dokumentasi operasional.
+
+## Tahap 0 — Baseline dan penguncian ruang lingkup
+
+**Tujuan:** pastikan perubahan lokal/repo, kebutuhan, dan konfigurasi aman sebelum implementasi.
+
+- [ ] Periksa branch, status Git, commit terbaru; jangan menimpa perubahan kerja pengguna.
+- [ ] Tandai artefak build/cache agar tidak masuk commit.
+- [ ] Cocokkan layar Flutter/admin dengan PRD; daftar gap per peran.
+- [ ] Pastikan konfigurasi dan secret tidak tercatat di Git; publishable key saja yang boleh di klien.
+- [ ] Catat proyek Supabase target, status migrasi, URL/key yang sudah tersedia tanpa menampilkan secret.
+- [ ] Sepakati keputusan produk yang mengubah perilaku: data demo vs produksi, aturan tenggat/pengumpulan, alur reset sandi, kalender/semester, dan nilai.
+
+**Kriteria selesai:** daftar gap dan keputusan yang belum tersedia terdokumentasi; repo bersih dari secret/artefak yang tidak semestinya.
+
+## Tahap 1 — Stabilkan build, analisis, dan test otomatis
+
+**Tujuan:** jadikan pemeriksaan lokal dapat dipercaya sebelum fitur diubah.
+
+- [x] Perbarui `test/widget_test.dart` sesuai label aktual; isolasi Supabase test tanpa storage plugin.
+- [x] Tambah test layar guru untuk keadaan tanpa sesi; tidak memakai project produksi.
+- [ ] Tambah test untuk autentikasi berhasil/gagal dan routing role tanpa menyimpan kredensial nyata.
+- [x] Hapus dua deklarasi UI tak terpakai. Info deprecasi `material.dart` masih tersisa; API pengganti Flutter 3.50.2 perlu ditinjau terpisah.
+- [x] `flutter test --dart-define=DEMO_MODE=true`: 3 test lulus.
+- [x] `flutter analyze`: 0 warning/error; 22 info deprecasi.
+- [x] Versi Android diselaraskan ke template Flutter 3.50.2: AGP `9.3.1`, Gradle `9.5.0`, Kotlin `2.4.20`.
+- [x] `flutter build apk --debug --dart-define=DEMO_MODE=true`: APK debug ada di `build/app/outputs/flutter-apk/app-debug.apk` (161,518,896 bytes); `unzip -t` menyatakan arsip valid. APK belum diuji instalasi/perangkat.
+
+**Kriteria selesai:** semua test lulus; tidak ada warning/error analyzer; build debug sukses. Info deprecasi yang sengaja ditunda dicatat dengan alasan dan rencana.
+
+**Status: belum selesai.** Test hijau; analyzer tanpa warning/error; APK debug terbuat dan arsipnya valid. Test autentikasi berhasil/gagal serta routing role belum ada.
+
+## Tahap 2 — Audit dan lengkapi backend Supabase
+
+**Tujuan:** buktikan model data, kebijakan akses, dan fungsi server sesuai alur produk.
+
+- [x] Audit read-only proyek Supabase tertaut: daftar migrasi lokal/remote cocok pada `20261202000000`; skema remote memiliki 15 tabel publik dan RLS aktif pada semuanya. Belum menjalankan migrasi DDL terhadap production.
+- [x] Inventarisasi remote RLS policies, Storage buckets/policies, function ACL, serta daftar Edge Functions tanpa membaca data siswa. 15/15 tabel public RLS aktif; Storage buckets private (batas 25 MiB); dua Edge Functions remote berstatus ACTIVE; migrasi remote `20261202000000` cocok dengan daftar lokal.
+- [ ] Uji login siswa/guru/admin: akun aktif/nonaktif, sandi salah, identitas tak dikenal, pembatasan percobaan, sesi kedaluwarsa, dan pesan error. Belum dijalankan karena tidak memakai akun/data nyata tanpa test staging khusus.
+- [ ] Uji RLS sebagai siswa, guru, admin, dan tanpa sesi: akses jadwal, kelas, materi, tugas, kiriman, nilai, pengumuman, dan Storage. Inventaris RLS-only selesai; uji perilaku per role butuh akun uji staging.
+- [ ] Periksa semua Edge Function: validasi input, CORS, autentikasi/otorisasi, error handling, rollback, audit log, dan jangan mengembalikan service-role data. Daftar fungsi remote berstatus ACTIVE; audit perilaku rinci masih berlangsung.
+- [ ] Uji pembuatan/edit/nonaktif/reset akun admin beserta sinkronisasi profil, enrollment, penugasan wali kelas, dan kegagalan parsial.
+- [ ] Uji batasan database dan overlap jadwal, relasi data, tanggal semester, deadline tugas, serta migrasi terbaru pada staging.
+- [ ] Tambah integration/security tests yang dapat dijalankan berulang; jangan memakai data pribadi sekolah.
+
+**Kriteria selesai:** skema dan migrasi terverifikasi di staging; matriks akses seluruh role lulus; tidak ada jalur baca/tulis lintas role yang tidak sah.
+
+**Status: belum selesai.** Inventaris read-only rampung dan migrasi ACL dibuat. Perlu staging terisolasi atau persetujuan eksplisit untuk menerapkan perbaikan ke production, lalu tes ACL anonim dan perilaku tiap role.
+
+## Tahap 3 — Selesaikan alur fungsional siswa dan guru
+
+**Tujuan:** setiap tindakan penting tersimpan, terbaca kembali, dan aman.
+
+- [ ] Jadwal siswa/guru memakai semester aktif, zona waktu dan keadaan kosong/error yang tepat.
+- [ ] Materi guru: buat/edit/publikasi/hapus dan unggah/unduh berkas; materi siswa hanya terlihat untuk kelasnya.
+- [ ] Tugas: buat/edit/publikasi/tenggat dan validasi kelas/mata pelajaran.
+- [ ] Siswa: kirim jawaban teks/berkas sesuai keputusan produk; cegah submit di luar tenggat atau jelaskan aturan revisi; tampilkan status dan konfirmasi.
+- [ ] Guru: daftar kiriman, buka berkas secara aman, beri nilai/feedback, simpan, dan revisi sesuai aturan.
+- [ ] Nilai: validasi rentang/aturan KKM yang telah disahkan; siswa hanya melihat nilainya sendiri dan hanya setelah dipublikasikan jika kebijakan mengharuskan.
+- [ ] Pengumuman/kegiatan: otorisasi penerbit, target audiens, jadwal tayang, edit/hapus, dan visibilitas siswa.
+- [ ] Pastikan loading, empty, offline/error, retry, dan pencegahan submit ganda pada setiap alur.
+
+**Kriteria selesai:** alur end-to-end setiap role lulus dengan data staging; perubahan bertahan setelah aplikasi dimulai ulang; kegagalan jaringan tidak menimbulkan kehilangan/duplikasi data.
+
+## Tahap 4 — Lengkapi admin web
+
+**Tujuan:** admin dapat menyiapkan data operasional tanpa akses langsung ke database.
+
+- [ ] Pastikan login admin, sesi, logout, role guard, dan tampilan error aman.
+- [ ] Uji CRUD tahun ajaran/semester/rombel/ruang/jadwal dan pemeriksaan bentrok.
+- [ ] Uji CRUD pengguna, impor/ekspor bila memang diperlukan, penempatan siswa/guru, status akun, dan reset sandi.
+- [ ] Hapus/matikan data contoh dari alur produksi; mode pratinjau harus jelas dan tidak tampak sebagai data nyata.
+- [ ] Validasi semua form, konfirmasi aksi destruktif, keyboard, fokus, responsivitas, dan aksesibilitas dasar.
+- [ ] Uji browser sasaran dan jalur deploy `/admin/`; pastikan konfigurasi backend tak dapat tertukar dengan staging/produksi.
+
+**Kriteria selesai:** semua tindakan admin diuji pada staging; tidak ada tombol yang hanya mengubah localStorage ketika aplikasi ditandai terhubung.
+
+## Tahap 5 — Poles tampilan dan pengalaman HP
+
+**Tujuan:** UI nyaman, terbaca, dan operasional di layar kecil.
+
+- [ ] Uji login, dashboard, navigasi, daftar/detail, form, dialog, dan unggah berkas pada lebar HP kecil hingga tablet.
+- [ ] Perbaiki overflow, keyboard overlap, scroll, ukuran target sentuh, hierarki teks, kontras, label aksesibel, dan konsistensi visual.
+- [ ] Seragamkan loading/empty/error/success state; berikan konfirmasi tindakan yang mudah dipahami.
+- [ ] Uji font scaling, orientasi portrait, keyboard Android, navigasi Back, dan koneksi lambat.
+- [ ] Jangan menambahkan animasi/dependensi tanpa kebutuhan; pertahankan komponen sederhana.
+
+**Kriteria selesai:** seluruh layar kritis lolos pemeriksaan visual dan interaksi pada perangkat kecil; tidak ada overflow/aksi tertutup keyboard.
+
+## Tahap 6 — Uji perangkat fisik dan penerimaan pengguna
+
+**Tujuan:** pastikan paket bekerja di HP nyata dan sesuai kebutuhan sekolah.
+
+- [ ] Lengkapi lisensi/toolchain Android; buat APK debug/staging dengan konfigurasi backend yang benar.
+- [ ] Instal di minimal satu HP Android fisik; uji Wi-Fi/data seluler, jaringan putus/sambung, rotasi/orientasi, dan penyimpanan berkas.
+- [ ] Uji siswa dan guru menggunakan akun uji; jangan memasukkan data anak nyata sebelum persetujuan dan kontrol akses disetujui.
+- [ ] Jalankan skenario penerimaan PRD bersama perwakilan sekolah; catat bug, keputusan, dan persetujuan.
+- [ ] Periksa privasi data anak, kebijakan retensi, backup/pemulihan, dukungan perangkat, dan prosedur admin.
+
+**Kriteria selesai:** skenario penerimaan disetujui; tidak ada bug blocker/critical; perangkat serta versi OS yang diuji dicatat.
+
+## Tahap 7 — Persiapan rilis dan operasi
+
+**Tujuan:** rilis dapat dibangun, dipasang, dipulihkan, dan dipantau dengan aman.
+
+- [ ] Konfigurasi signing Android dan penyimpanan kunci di luar repo; atur versi/build number.
+- [ ] Siapkan environment production terpisah; tinjau migrasi dan jalankan dengan backup/rollback plan.
+- [ ] Verifikasi domain/HTTPS, redirect Auth, CORS, konfigurasi Edge Functions, storage limits, dan kebijakan backup.
+- [ ] Jalankan analyzer, test, build release, pemeriksaan dependency/secrets, dan smoke test rilis.
+- [ ] Tulis panduan deploy, bootstrap admin, reset akses, backup/restore, penanganan insiden, dan dukungan pengguna.
+- [ ] Rilis terbatas; pantau error dan siapkan prosedur rollback.
+
+**Kriteria selesai:** build release terverifikasi; kredensial/signing aman; owner menyetujui rilis dan prosedur operasi tersedia.
+
+## Aturan kerja tiap tahap
+
+1. Kerjakan satu tahap kecil pada satu waktu; baca kode terkait sebelum mengubahnya.
+2. Jangan commit file `.env`, service-role key, credential, database dump, cache, atau hasil build.
+3. Untuk setiap bug: reproduksi dulu, tambahkan/regresi test, perbaiki akar masalah, jalankan pemeriksaan ulang.
+4. Setelah perubahan, laporkan file/fitur, hasil test nyata, blocker, serta item tahap yang masih terbuka.
+5. Commit lokal hanya setelah pemeriksaan tahap lulus; push hanya setelah diminta/diizinkan.
+6. Jangan menyebut sistem siap produksi sebelum semua kriteria tahap 0–7 dan persetujuan pemilik produk terpenuhi.
+
+## Bug dan blocker
+
+- [x] Layar siswa/guru memulai query Supabase tanpa sesi dan memicu `AuthException`/`LateInitializationError`. Test reproduksi menuntun perbaikan: query hanya saat sesi aktif; layar guru diberi future kosong aman; jadwal demo memakai fixture lokal.
+- [x] Toolchain Android diselaraskan ke template Flutter 3.50.2: AGP `9.3.1`, Gradle `9.5.0`, Kotlin `2.4.20`.
+- [x] APK debug akhir terbuat; `unzip -t` menyatakan arsip valid.
+- [ ] `flutter analyze` menyisakan 22 info deprecasi import `package:flutter/material.dart` (Flutter 3.50.2); bukan warning/error.
+- [x] Audit read-only Supabase production menemukan grant `EXECUTE` `anon` berlebih pada `register_login_failure(text)` dan `clear_login_failures(text)`, sehingga anon bisa mengubah status lockout login; helper RLS lain juga punya grant anon yang tidak diperlukan. Dibuat migrasi least-privilege `supabase/migrations/20261216000100_restrict_anonymous_function_execution.sql` dan koreksi `database/schema.sql`.
+- [ ] Migrasi ACL belum diterapkan atau diuji pada database: target tertaut adalah production, staging tidak tersedia; perlu staging/approval deploy produksi dan verifikasi ACL pascamigrasi.
+
+## Catatan progres
+
+| Tanggal | Tahap | Perubahan/hasil | Bukti verifikasi | Sisa/blocker |
+|---|---|---|---|---|
+| 2026-12-16 | Tahap 1 / 2 berjalan | APK debug dibuat; audit read-only menemukan grant function `anon` berlebih; perubahan least-privilege disiapkan lokal. | Test: 3 lulus; analyzer: 0 warning/error (22 info); APK `app-debug.apk` arsip valid; remote: 15 tabel RLS aktif, migrasi `20261202000000` tercatat. ACL remote: `anon` dapat menjalankan `register_login_failure`/`clear_login_failures`. | Test autentikasi/routing belum ada; APK belum diuji instalasi; migrasi grant belum diterapkan ke production; staging belum tersedia/terverifikasi.

@@ -19,8 +19,14 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
   @override
   void initState() {
     super.initState();
-    classrooms = PortalRepository().teacherClassrooms();
-    _reload();
+    classrooms = PortalRepository.hasActiveSession
+        ? PortalRepository().teacherClassrooms()
+        : Future.value(const <Map<String, dynamic>>[]);
+    if (PortalRepository.hasActiveSession) {
+      _reload();
+    } else {
+      submissions = Future.value(const <Map<String, dynamic>>[]);
+    }
   }
 
   void _reload() {

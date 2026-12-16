@@ -23,7 +23,7 @@ class _StudentGradesScreenState extends State<StudentGradesScreen> {
   @override
   void initState() {
     super.initState();
-    _loadGrades();
+    if (PortalRepository.hasActiveSession) _loadGrades();
   }
 
   void _loadGrades() {
