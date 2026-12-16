@@ -22,6 +22,7 @@ migrate_working_dir/
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
 #.vscode/
+.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -31,9 +32,24 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/node_modules/
 /coverage/
 /web/admin/backend-config.js
+/supabase/flutter_config.json
 /supabase/functions/.env
+/supabase/.temp/
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+**/service-account*.json
+**/firebase-adminsdk*.json
 
 # Symbolication related
 app.*.symbols

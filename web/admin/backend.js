@@ -223,8 +223,9 @@ if (!config?.url || !config?.publishableKey) {
       document.querySelectorAll('[data-delete-schedule]').forEach(button=>button.onclick=()=>run(async()=>{if(!await openConfirm('Hapus jadwal?', 'Jadwal ini akan dihapus dari kalender kelas.', 'Hapus jadwal'))return;const {error}=await supabase.from('schedule_entries').delete().eq('id',button.dataset.deleteSchedule);if(error)throw error;}));
       document.querySelectorAll('[data-edit-schedule]').forEach(button=>button.onclick=()=>run(async()=>{
         const row=schedules.data.find(item=>item.id===button.dataset.editSchedule);if(!row)return;
-        const fields=await openForm({title:'Ubah jadwal',description:'Perbarui kelas, pengampu, ruang, dan waktu pelajaran.',fields:[{name:'term_id',label:'Semester',type:'select',value:row.term_id,options:terms.data.map(x=>({value:x.id,label:`${x.academic_years?.name||''} · ${x.period}`}))},{name:'classroom_id',label:'Rombel',type:'select',value:row.classroom_id,options:classes.data.map(x=>({value:x.id,label:`Kelas ${x.grade}${x.section}`}))},{name:'weekday',label:'Hari',type:'select',value:String(row.weekday),options:dayNames.slice(1).map((name,index)=>({value:String(index+1),label:name}))},{name:'subject_name',label:'Mata pelajaran',value:row.subject_name,required:true},{name:'teacher_id',label:'Guru pengampu',type:'select',value:row.teacher_id,options:teachers.data.map(x=>({value:x.id,label:x.full_name}))},{name:'starts_at',label:'Jam mulai',type:'time',value:row.starts_at?.slice(0,5),required:true},{name:'ends_at',label:'Jam selesai',type:'time',value:row.ends_at?.slice(0,5),required:true},{name:'room_id',label:'Ruang',type:'select',value:row.room_id||'',options:[{value:'',label:'Tanpa ruang'},...rooms.data.map(x=>({value:x.id,label:x.name}))]}],submitText:'Simpan jadwal'});
+        const fields=await openWeeklyScheduleForm({terms:terms.data,classes:classes.data,rooms:rooms.data,teachers:teachers.data,initialEntry:row});
         if(!fields)return;
+        if(fields.delete){if(!await openConfirm('Hapus jadwal?', 'Jadwal ini akan dihapus dari kalender kelas.', 'Hapus jadwal'))return;const {error}=await supabase.from('schedule_entries').delete().eq('id',fields.delete.id);if(error)throw error;return;}
         const term=terms.data.find(x=>x.id===fields.term_id),classroom=classes.data.find(x=>x.id===fields.classroom_id),teacher=teachers.data.find(x=>x.id===fields.teacher_id),room=rooms.data.find(x=>x.id===fields.room_id);
         if(!term||!classroom||!teacher)throw new Error('Pilih semester, rombel, dan guru yang tersedia.');
         const weekday=Number(fields.weekday),subject_name=fields.subject_name.trim(),starts_at=fields.starts_at,ends_at=fields.ends_at;
@@ -308,39 +309,108 @@ if (!config?.url || !config?.publishableKey) {
       if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1))throw new Error('Kapasitas ruang harus bilangan bulat positif.');
       const { error } = await supabase.from('rooms').insert({name,capacity}); if(error) throw error;
     });
-    function openWeeklyScheduleForm({terms, classes, rooms, teachers}) {
+    function openWeeklyScheduleForm({terms, classes, rooms, teachers, initialEntry = null}) {
       return new Promise((resolve) => {
         const dialog = document.createElement('dialog');
         dialog.className = 'academic-dialog weekly-schedule-dialog';
         const options = (items, label) => items.map((item) => `<option value="${esc(item.id)}">${esc(label(item))}</option>`).join('');
-        dialog.innerHTML = `<form class="academic-form weekly-schedule-form"><div class="academic-form-mark"><span class="icon">calendar_month</span></div><h2>Jadwal Senin–Jumat</h2><p>Pilih semester dan rombel, lalu masukkan satu sesi pelajaran per baris. Tambahkan baris untuk sesi berikutnya pada hari yang sama.</p><div class="academic-fields weekly-schedule-context"><label class="academic-field"><span>Semester</span><select name="term_id" required>${options(terms, (item) => `${item.academic_years?.name || ''} · ${item.period}`)}</select></label><label class="academic-field"><span>Rombel</span><select name="classroom_id" required>${options(classes, (item) => `Kelas ${item.grade}${item.section}`)}</select></label></div><div class="weekly-table-wrap"><table class="weekly-schedule-table"><thead><tr><th>Hari</th><th>Mata pelajaran</th><th>Mulai</th><th>Selesai</th><th>Guru</th><th>Ruang</th><th></th></tr></thead><tbody></tbody></table></div><div class="weekly-form-error" role="alert"></div><div class="academic-form-actions"><button type="button" class="btn weekly-cancel">Batal</button><button type="submit" class="btn primary">Simpan semua jadwal</button></div></form>`;
+        dialog.innerHTML = `<form class="academic-form weekly-schedule-form"><div class="academic-form-mark"><span class="icon">calendar_month</span></div><h2>${initialEntry ? 'Ubah jadwal pelajaran' : 'Tambah jadwal pelajaran'}</h2><p>${initialEntry ? 'Perbarui sesi atau hapus jadwal ini.' : 'Pilih hari, lalu tambahkan sesi pelajaran seperti kartu jadwal.'}</p><div class="academic-fields weekly-schedule-context"><label class="academic-field"><span>Semester</span><select name="term_id" required>${options(terms, (item) => `${item.academic_years?.name || ''} · ${item.period}`)}</select></label><label class="academic-field"><span>Rombel</span><select name="classroom_id" required>${options(classes, (item) => `Kelas ${item.grade}${item.section}`)}</select></label></div><nav class="weekly-day-tabs" role="tablist" aria-label="Pilih hari"></nav><section class="weekly-day-panel"><div class="weekly-day-heading"><div><span class="eyebrow">JADWAL HARI</span><h3 class="weekly-current-day"></h3></div><button class="btn weekly-add" data-add-day type="button"><span class="icon">add</span>Tambah sesi</button></div><div class="weekly-session-list"></div></section><div class="weekly-form-error" role="alert"></div><div class="academic-form-actions"><button type="button" class="btn weekly-cancel">Batal</button><button type="submit" class="btn primary">${initialEntry ? 'Simpan perubahan' : 'Simpan semua jadwal'}</button></div></form>`;
         const form = dialog.querySelector('form');
-        const body = dialog.querySelector('tbody');
+        const sessionList = dialog.querySelector('.weekly-session-list');
         const errorBox = dialog.querySelector('.weekly-form-error');
         const days = dayNames.slice(1, 6);
+        let activeDay = initialEntry ? Number(initialEntry.weekday) : 1;
+        if (initialEntry) {
+          form.elements.term_id.value = initialEntry.term_id;
+          form.elements.classroom_id.value = initialEntry.classroom_id;
+        }
+        const to24HourTime = (value) => {
+          const match = String(value || '').trim().match(/^(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?$/i);
+          if (!match) return value;
+          let hour = Number(match[1]);
+          const marker = match[3]?.toLowerCase();
+          if (marker) {
+            if (hour < 1 || hour > 12) return value;
+            hour = hour % 12 + (marker === 'p' ? 12 : 0);
+          }
+          return `${String(hour).padStart(2, '0')}:${match[2]}`;
+        };
         const teacherOptions = `<option value="">Pilih guru</option>${options(teachers, (item) => item.full_name)}`;
         const roomOptions = `<option value="">Tanpa ruang</option>${options(rooms, (item) => item.name)}`;
-        const addRow = (weekday) => {
-          const row = document.createElement('tr');
-          row.dataset.weekday = String(weekday);
-          row.innerHTML = `<td class="weekly-day"><span>${days[weekday - 1]}</span><button class="mini weekly-add" data-add-day="${weekday}" type="button" title="Tambah sesi hari ${days[weekday - 1]}">+</button></td><td><input data-subject maxlength="120" placeholder="Mata pelajaran"></td><td><input data-start type="time"></td><td><input data-end type="time"></td><td><select data-teacher>${teacherOptions}</select></td><td><select data-room>${roomOptions}</select></td><td><button class="mini weekly-remove" type="button" title="Hapus sesi">Hapus</button></td>`;
-          body.append(row);
+        const refreshDay = () => {
+          form.querySelector('.weekly-current-day').textContent = days[activeDay - 1];
+          form.querySelectorAll('[data-day-tab]').forEach((tab) => {
+            const selected = Number(tab.dataset.dayTab) === activeDay;
+            tab.classList.toggle('active', selected);
+            tab.setAttribute('aria-selected', String(selected));
+          });
+          sessionList.querySelectorAll('[data-weekday]').forEach((row) => {
+            row.hidden = Number(row.dataset.weekday) !== activeDay;
+          });
+          const dayRows = [...sessionList.querySelectorAll('[data-weekday]')].filter((row) => Number(row.dataset.weekday) === activeDay);
+          dayRows.forEach((row) => row.classList.remove('show-empty'));
+          if (!dayRows.some((row) => row.classList.contains('is-filled'))) dayRows[0]?.classList.add('show-empty');
         };
-        for (let weekday = 1; weekday <= 5; weekday++) addRow(weekday);
-        body.addEventListener('click', (event) => {
-          const addButton = event.target.closest('[data-add-day]');
-          if (addButton) {
-            addRow(Number(addButton.dataset.addDay));
-            return;
+        const addRow = (weekday) => {
+          const row = document.createElement('article');
+          row.className = 'weekly-session-card';
+          row.dataset.weekday = String(weekday);
+          row.innerHTML = `<div class="weekly-session-top"><label class="weekly-session-subject"><span>Mata pelajaran</span><input data-subject maxlength="120" placeholder="Contoh: Matematika"></label><button class="mini weekly-remove" type="button" title="Hapus sesi">Hapus</button></div><div class="weekly-session-meta"><label><span>Guru pengampu</span><select data-teacher>${teacherOptions}</select></label><label><span>Ruang</span><select data-room>${roomOptions}</select></label></div><div class="weekly-time-range"><label><span>Mulai</span><input data-start type="time" step="60"></label><span class="weekly-time-arrow icon">arrow_forward</span><label><span>Selesai</span><input data-end type="time" step="60"></label></div>`;
+          if (initialEntry) {
+            row.dataset.originalEntry = 'true';
+            row.querySelector('[data-subject]').value = initialEntry.subject_name;
+            row.querySelector('[data-teacher]').value = initialEntry.teacher_id;
+            row.querySelector('[data-room]').value = initialEntry.room_id || '';
+            row.querySelector('[data-start]').value = initialEntry.starts_at?.slice(0, 5) || '';
+            row.querySelector('[data-end]').value = initialEntry.ends_at?.slice(0, 5) || '';
+            row.classList.add('is-filled');
           }
+          row.querySelectorAll('input, select').forEach((field) => {
+            const updateFilledState = () => {
+              const filled = Boolean(row.querySelector('[data-subject]').value.trim() || row.querySelector('[data-start]').value || row.querySelector('[data-end]').value || row.querySelector('[data-teacher]').value || row.querySelector('[data-room]').value);
+              row.classList.toggle('is-filled', filled);
+              const dayRows = [...sessionList.querySelectorAll('[data-weekday]')].filter((item) => item.dataset.weekday === row.dataset.weekday);
+              dayRows.forEach((item) => item.classList.remove('show-empty'));
+              if (!dayRows.some((item) => item.classList.contains('is-filled'))) dayRows[0]?.classList.add('show-empty');
+            };
+            field.addEventListener('input', updateFilledState);
+            field.addEventListener('change', updateFilledState);
+          });
+          const sameDayRows = [...sessionList.querySelectorAll('[data-weekday]')].filter((item) => Number(item.dataset.weekday) === weekday);
+          const lastSameDayRow = sameDayRows.at(-1);
+          if (lastSameDayRow) lastSameDayRow.after(row);
+          else sessionList.append(row);
+          activeDay = weekday;
+          refreshDay();
+        };
+        const tabs = form.querySelector('.weekly-day-tabs');
+        tabs.innerHTML = days.map((name, index) => `<button type="button" role="tab" data-day-tab="${index + 1}" aria-selected="false">${name}</button>`).join('');
+        tabs.addEventListener('click', (event) => {
+          const tab = event.target.closest('[data-day-tab]');
+          if (!tab) return;
+          activeDay = Number(tab.dataset.dayTab);
+          refreshDay();
+        });
+        form.querySelector('[data-add-day]').onclick = () => addRow(activeDay);
+        if (initialEntry) addRow(activeDay);
+        else for (let weekday = 1; weekday <= 5; weekday++) addRow(weekday);
+        sessionList.addEventListener('click', (event) => {
           const button = event.target.closest('.weekly-remove');
           if (!button) return;
-          const row = button.closest('tr');
-          const sameDay = [...body.querySelectorAll('tr')].filter((item) => item.dataset.weekday === row.dataset.weekday);
-          if (sameDay.length === 1) {
+          const row = button.closest('[data-weekday]');
+          if (row.dataset.originalEntry === 'true') {
+            dialog.close();
+            dialog.remove();
+            resolve({delete: initialEntry});
+            return;
+          }
+          const sameDay = [...sessionList.querySelectorAll('[data-weekday]')].filter((item) => item.dataset.weekday === row.dataset.weekday);
+          if (sameDay.length === 1 && !initialEntry) {
             row.querySelectorAll('input').forEach((input) => { input.value = ''; });
             row.querySelector('[data-teacher]').value = '';
             row.querySelector('[data-room]').value = '';
+            row.classList.remove('is-filled');
+            row.classList.add('show-empty');
           } else row.remove();
         });
         dialog.querySelector('.weekly-cancel').onclick = () => {
@@ -355,12 +425,11 @@ if (!config?.url || !config?.publishableKey) {
         form.addEventListener('submit', (event) => {
           event.preventDefault();
           errorBox.textContent = '';
-          if (!form.reportValidity()) return;
-          const allEntries = [...body.querySelectorAll('tr')].map((row) => ({
+          const allEntries = [...sessionList.querySelectorAll('[data-weekday]')].map((row) => ({
             weekday: Number(row.dataset.weekday),
             subject_name: row.querySelector('[data-subject]').value.trim(),
-            starts_at: row.querySelector('[data-start]').value,
-            ends_at: row.querySelector('[data-end]').value,
+            starts_at: to24HourTime(row.querySelector('[data-start]').value),
+            ends_at: to24HourTime(row.querySelector('[data-end]').value),
             teacher_id: row.querySelector('[data-teacher]').value,
             room_id: row.querySelector('[data-room]').value || null,
           }));
@@ -390,8 +459,15 @@ if (!config?.url || !config?.publishableKey) {
             }
           }
           const result = {
+            edit: initialEntry,
             term_id: form.elements.term_id.value,
             classroom_id: form.elements.classroom_id.value,
+            weekday: initialEntry ? activeDay : undefined,
+            subject_name: initialEntry ? entries[0].subject_name : undefined,
+            teacher_id: initialEntry ? entries[0].teacher_id : undefined,
+            starts_at: initialEntry ? entries[0].starts_at : undefined,
+            ends_at: initialEntry ? entries[0].ends_at : undefined,
+            room_id: initialEntry ? entries[0].room_id : undefined,
             entries,
           };
           dialog.close();
@@ -409,7 +485,23 @@ if (!config?.url || !config?.publishableKey) {
       if (!teachers.length) throw new Error('Belum ada akun guru aktif. Buat akun guru terlebih dahulu.');
       const weekly = await openWeeklyScheduleForm({terms, classes, rooms, teachers});
       if (!weekly) return;
-      const entries = weekly.entries.map((entry) => ({...entry, term_id: weekly.term_id, classroom_id: weekly.classroom_id}));
+        if (weekly.edit) {
+          const term=terms.find(x=>x.id===weekly.term_id),classroom=classes.find(x=>x.id===weekly.classroom_id),teacher=teachers.find(x=>x.id===weekly.teacher_id),room=rooms.find(x=>x.id===weekly.room_id);
+          if(!term||!classroom||!teacher)throw new Error('Pilih semester, rombel, dan guru yang tersedia.');
+          validTimeRange(weekly.starts_at,weekly.ends_at);
+          await ensureNoScheduleOverlap({term_id:term.id,classroom_id:classroom.id,room_id:room?.id,weekday:weekly.weekday,starts_at:weekly.starts_at,ends_at:weekly.ends_at,excludeId:weekly.edit.id});
+          const {error:assignmentError}=await supabase.from('teacher_assignments').upsert({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name:weekly.subject_name},{onConflict:'teacher_id,classroom_id,subject_name'});if(assignmentError)throw assignmentError;
+          const {error}=await supabase.from('schedule_entries').update({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name:weekly.subject_name,weekday:weekly.weekday,starts_at:weekly.starts_at,ends_at:weekly.ends_at,room_id:room?.id||null}).eq('id',weekly.edit.id);if(error)throw error;
+          const additionalEntries=weekly.entries.slice(1).map(entry=>({...entry,term_id:term.id,classroom_id:classroom.id}));
+          if(additionalEntries.length){
+            await Promise.all(additionalEntries.map(entry=>ensureNoScheduleOverlap(entry)));
+            const newAssignments=new Map(additionalEntries.map(entry=>[`${entry.teacher_id}:${entry.classroom_id}:${entry.subject_name}`,{term_id:entry.term_id,classroom_id:entry.classroom_id,teacher_id:entry.teacher_id,subject_name:entry.subject_name}]));
+            const {error:newAssignmentError}=await supabase.from('teacher_assignments').upsert([...newAssignments.values()],{onConflict:'teacher_id,classroom_id,subject_name'});if(newAssignmentError)throw newAssignmentError;
+            const {error:newScheduleError}=await supabase.from('schedule_entries').insert(additionalEntries);if(newScheduleError)throw newScheduleError;
+          }
+          return;
+        }
+        const entries = weekly.entries.map((entry) => ({...entry, term_id: weekly.term_id, classroom_id: weekly.classroom_id}));
       await Promise.all(entries.map((entry) => ensureNoScheduleOverlap({...entry})));
       const assignments = new Map();
       for (const entry of entries) {

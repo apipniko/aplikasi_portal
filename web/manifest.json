@@ -1,11 +1,11 @@
 {
-    "name": "apk_sd_muh_tamantirto",
-    "short_name": "apk_sd_muh_tamantirto",
+    "name": "Madani Belajar - SD Muhammadiyah Tamantirto",
+    "short_name": "Madani Belajar",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8FAFC",
+    "theme_color": "#0D6E3F",
+    "description": "Portal akademik dan pembelajaran SD Muhammadiyah Tamantirto.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

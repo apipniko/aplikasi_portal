@@ -84,6 +84,37 @@ async function attachPlacement(
   }
 }
 
+async function syncStudentEnrollment(
+  admin: AdminClient,
+  studentId: string,
+  classroomId: string,
+) {
+  const { data: current, error: lookupError } = await admin.from('student_enrollments')
+    .select('id,classroom_id').eq('student_id', studentId).is('ended_at', null).maybeSingle();
+  if (lookupError) throw new Error(lookupError.message);
+  if (current?.classroom_id === classroomId) return;
+
+  if (current) {
+    const { error } = await admin.from('student_enrollments')
+      .update({ ended_at: new Date().toISOString().slice(0, 10) })
+      .eq('id', current.id).is('ended_at', null);
+    if (error) throw new Error(error.message);
+  }
+
+  const { error: insertError } = await admin.from('student_enrollments').insert({
+    student_id: studentId,
+    classroom_id: classroomId,
+  });
+  if (insertError) throw new Error(insertError.message);
+
+  const { data: verified, error: verifyError } = await admin.from('student_enrollments')
+    .select('classroom_id').eq('student_id', studentId).is('ended_at', null).maybeSingle();
+  if (verifyError) throw new Error(verifyError.message);
+  if (verified?.classroom_id !== classroomId) {
+    throw new Error('Penempatan siswa belum tersimpan pada rombel yang dipilih.');
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return response({ error: 'Metode tidak didukung.' }, 405);
@@ -202,11 +233,7 @@ Deno.serve(async (request) => {
             if (!classroom) {
               return response({ error: 'Akun siswa harus ditempatkan pada rombel, misalnya Kelas 4A.' }, 400);
             }
-            const { error: enrollmentError } = await admin.rpc(
-              'admin_move_student_enrollment',
-              { p_student_id: id, p_classroom_id: classroom.id },
-            );
-            if (enrollmentError) throw new Error(enrollmentError.message);
+            await syncStudentEnrollment(admin, id, classroom.id);
           } catch (error) {
             return response({ error: error instanceof Error ? error.message : 'Pemindahan rombel tidak berhasil.' }, 400);
           }

@@ -136,7 +136,7 @@ Persyaratan kuantitatif untuk kinerja, ketersediaan, pencadangan, dan kapasitas 
 
 Prototipe Flutter saat ini memperlihatkan:
 
-- Layar masuk dengan pemilihan peran siswa atau guru/staf.
+- Layar masuk dengan pemilihan peran siswa atau guru.
 - Dashboard dan navigasi untuk siswa dan guru.
 - Contoh layar jadwal, materi, tugas, nilai, pengumuman/kegiatan.
 - Contoh alur guru untuk unggah materi, pembuatan tugas, peninjauan kiriman, dan pengelolaan nilai.
@@ -169,7 +169,7 @@ Urutan dapat berubah sesuai keputusan sekolah dan dependensi teknis. Data produk
 ## 10. Asumsi dan keputusan yang perlu divalidasi
 
 1. Apakah produk akhir harus berupa web responsif, aplikasi Android/iOS, atau satu aplikasi Flutter yang menargetkan beberapa platform?
-2. Apakah siswa menggunakan NISN dan PIN, sementara guru/staf menggunakan NIP/NBM dan kata sandi seperti yang dicontohkan di layar login? Siapa yang menerbitkan dan mengatur ulang kredensial?
+2. Apakah siswa menggunakan NISN dan PIN, sementara guru menggunakan NIP/NBM dan kata sandi seperti yang dicontohkan di layar login? Siapa yang menerbitkan dan mengatur ulang kredensial?
 3. Apa cakupan hak admin, dan siapa yang boleh menerbitkan pengumuman/kegiatan?
 4. Bagaimana struktur kelas, mata pelajaran, tahun ajaran, semester, jadwal, dan kalender ditetapkan serta diperbarui?
 5. Apakah pengumpulan tugas harus mendukung teks, berkas, audio, atau kombinasi? Apa batasan ukuran dan format berkas?

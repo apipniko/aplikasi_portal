@@ -12,7 +12,7 @@
 
 Skema tidak membuat akun admin awal dan tidak mengimpor angka atau identitas dari prototipe. Buat akun admin awal lewat Supabase Auth, masukkan profilnya dengan SQL yang dijalankan pengelola proyek, lalu verifikasi hak `admin` sebelum akun dapat mengelola data. Admin selanjutnya dapat membuat akun dari halaman web melalui fungsi server.
 
-Untuk proyek yang sudah memakai skema sebelumnya, jalankan migrasi dari SQL Editor secara berurutan: `migrations/20261130_allow_enrollment_history.sql`, `migrations/20261130_atomic_student_enrollment_move.sql`, `migrations/20261130_atomic_homeroom_assignment.sql`, lalu `migrations/20261130_sync_student_placement_label.sql`. Jika migrasi riwayat sudah pernah dijalankan, jalankan tiga migrasi berikutnya. Migrasi enrollment dapat dijalankan ulang karena memakai `create or replace function`.
+Untuk proyek yang sudah memakai skema sebelumnya, jalankan migrasi dari SQL Editor secara berurutan: `migrations/20261130_allow_enrollment_history.sql`, `migrations/20261130_atomic_student_enrollment_move.sql`, `migrations/20261130_atomic_homeroom_assignment.sql`, `migrations/20261130_sync_student_placement_label.sql`, `migrations/20261130_enforce_assignment_deadline.sql`, `migrations/20261130_remove_staff_role.sql`, lalu `migrations/20261202_allow_scheduled_teacher_assignment_insert.sql`. Jika migrasi riwayat sudah pernah dijalankan, jalankan migrasi yang belum diterapkan. Migrasi ini mengizinkan guru yang tercatat pada jadwal kelas untuk menerbitkan tugas ke kelas tersebut.
 
 ## Halaman admin
 

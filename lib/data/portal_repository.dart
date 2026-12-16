@@ -56,8 +56,20 @@ class PortalRepository {
       }
     }
 
-    // Do not silently show a previous or future semester when the active
-    // academic year has no term covering today's date.
+    final undatedRows = rows
+        .map((row) => Map<String, dynamic>.from(row))
+        .where((row) => row['starts_on'] == null || row['ends_on'] == null)
+        .toList();
+    if (undatedRows.length == 1) return undatedRows.single;
+    if (undatedRows.length > 1) {
+      final expectedPeriod = now.month >= 7 ? 'ganjil' : 'genap';
+      for (final row in undatedRows) {
+        if (row['period']?.toString().toLowerCase() == expectedPeriod) {
+          return row;
+        }
+      }
+    }
+
     return null;
   }
 
@@ -171,7 +183,7 @@ class PortalRepository {
     final classroom = await _client
         .from('classrooms')
         .select(
-          'id,name,grade,section,rooms(name),homeroom_teacher:profiles!classrooms_homeroom_teacher_fk(full_name)',
+          'id,name,grade,section,homeroom_teacher:profiles!classrooms_homeroom_teacher_fk(full_name)',
         )
         .eq('id', classroomId)
         .maybeSingle();

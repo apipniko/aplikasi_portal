@@ -1,34 +1,41 @@
-# apk_sd_muh_tamantirto
+# Portal Akademik SD Muhammadiyah Tamantirto
 
-A new Flutter project.
+Portal akademik dan pembelajaran untuk siswa, guru, dan admin sekolah. Aplikasi Flutter menyediakan jadwal, materi, tugas, pengumpulan jawaban, nilai, dan pengumuman. Halaman admin web mengelola akun serta data akademik melalui Supabase.
 
-## Backend Supabase
+## Struktur utama
 
-Fondasi backend memakai Supabase Auth, PostgreSQL, Row Level Security, dan Edge Functions.
+- `lib/` — aplikasi Flutter siswa dan guru.
+- `web/admin/` — konsol admin web.
+- `database/schema.sql` — skema PostgreSQL, RLS, dan kebijakan berkas Supabase Storage.
+- `database/migrations/` — migrasi untuk proyek yang telah memakai skema sebelumnya.
+- `supabase/functions/` — Edge Functions untuk login identitas dan administrasi akun.
+- `PRD_Portal_Akademik.md` — kebutuhan produk dan daftar keputusan yang perlu divalidasi.
 
-- Skema database dan setup admin: [database/README.md](database/README.md)
-- Skema PostgreSQL: [database/schema.sql](database/schema.sql)
-- Fungsi server: `supabase/functions/`
-- Halaman admin web: sajikan `web/` agar tersedia di `/admin/`
+## Menjalankan aplikasi Flutter
 
-Jalankan `flutter pub get`, kemudian jalankan aplikasi dengan URL proyek dan publishable key:
+1. Pasang Flutter dan jalankan `flutter pub get`.
+2. Siapkan proyek Supabase mengikuti [panduan database](database/README.md).
+3. Jalankan aplikasi dengan URL dan publishable key proyek:
 
 ```powershell
 flutter run --dart-define=SUPABASE_URL=https://PROJECT_REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-Jangan masukkan service-role atau secret key ke aplikasi klien. Login admin web memakai email dan kata sandi; login siswa/guru memakai nomor identitas dan PIN/kata sandi melalui Edge Function.
+Mode demo tanpa backend hanya aktif bila build dijalankan dengan `--dart-define=DEMO_MODE=true`. Jangan gunakan mode demo untuk data sekolah.
 
-## Getting Started
+## Menjalankan admin web
 
-This project is a starting point for a Flutter application.
+Salin `web/admin/backend-config.example.js` menjadi `web/admin/backend-config.js`, isi URL dan publishable key, lalu sajikan folder `web/` di host web. Admin tersedia pada `/admin/`. Detail deploy Edge Functions dan setup admin awal ada di [database/README.md](database/README.md).
 
-A few resources to get you started if this is your first Flutter project:
+Publishable key boleh berada di klien karena akses dibatasi melalui RLS. Jangan pernah menaruh service-role key atau secret key di Flutter, browser, atau repositori.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Status kesiapan
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Backend Supabase dan alur inti sudah tersedia, tetapi proyek masih memerlukan validasi data sekolah, uji integrasi dan akses berbasis peran, serta konfigurasi signing Android sebelum distribusi produksi. Data pada mode demo adalah contoh dan bukan data resmi.
+
+## Pemeriksaan kode
+
+```powershell
+flutter analyze
+flutter test
+```

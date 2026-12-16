@@ -17,19 +17,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       ? DateTime.now().weekday - 1
       : 4;
   Future<List<Map<String, dynamic>>>? scheduleFuture;
-  List<(String, String)> get days {
-    final now = DateTime.now();
-    final monday = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(Duration(days: now.weekday - 1));
-    const labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
-    return List.generate(5, (index) {
-      final date = monday.add(Duration(days: index));
-      return (labels[index], date.day.toString().padLeft(2, '0'));
-    });
-  }
+  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
   @override
   void initState() {
@@ -151,52 +139,61 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
         style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 8),
-      SizedBox(
-        height: 68,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: days.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, index) {
-            final active = selectedDay == index;
-            final day = days[index];
-            return InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() => selectedDay = index),
-              child: Container(
-                width: 62,
-                decoration: BoxDecoration(
-                  color: active ? _green : const Color(0xFFE7EEFF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      day.$1,
-                      style: TextStyle(
-                        color: active ? Colors.white70 : _muted,
-                        fontSize: 11,
+      Material(
+        color: Colors.transparent,
+        child: Container(
+          height: 58,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDEFEB),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: const Color(0xFFE1E5E0)),
+          ),
+          child: Row(
+            children: [
+              for (var index = 0; index < days.length; index++)
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => selectedDay = index),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selectedDay == index
+                            ? Colors.white
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: selectedDay == index
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x12000000),
+                                  blurRadius: 4,
+                                  offset: Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        days[index],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selectedDay == index ? _green : _muted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                    Text(
-                      day.$2,
-                      style: TextStyle(
-                        color: active ? Colors.white : _ink,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            );
-          },
+            ],
+          ),
         ),
       ),
       const SizedBox(height: 16),
       Text(
-        'Jadwal Mengajar ${['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'][selectedDay]}',
+        'Jadwal Mengajar ${days[selectedDay]}',
         style: const TextStyle(color: _ink, fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 8),
@@ -310,52 +307,122 @@ class _SessionCard extends StatelessWidget {
   final String time, session, title, detail, status;
   final Color color;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-      border: Border(left: BorderSide(color: color, width: 5)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              time,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    final timeParts = time.replaceFirst(' WIB', '').split(' - ');
+    final start = timeParts.isNotEmpty ? timeParts.first : time;
+    final end = timeParts.length > 1 ? timeParts.last : '';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE3E8E3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0B000000),
+            blurRadius: 9,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5EE),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              session.toUpperCase(),
+              style: const TextStyle(
+                color: _green,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .5,
               ),
             ),
-            Text(session, style: const TextStyle(color: _muted, fontSize: 11)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          title,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
           ),
-        ),
-        Text(detail, style: const TextStyle(color: _muted, fontSize: 12)),
-        const SizedBox(height: 8),
-        Text(
-          status,
-          style: TextStyle(
-            color: color,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 20,
+              height: 1.25,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.meeting_room_outlined, size: 15, color: _green),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  detail,
+                  style: const TextStyle(color: _muted, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F6F5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE7E9E7)),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  start,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
+                  ),
+                ),
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFE0E4E0)),
+                  ),
+                  child: Icon(Icons.arrow_forward, size: 18, color: color),
+                ),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
+                  ),
+                ),
+                Text(
+                  end,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _AgendaCard extends StatelessWidget {

@@ -24,7 +24,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   String? _scheduleError;
   Map<String, dynamic>? _scheduleContext;
 
-  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 
   static String _weekdayFor(int weekday) =>
       weekday >= 1 && weekday <= days.length ? days[weekday - 1] : 'Senin';
@@ -40,15 +40,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
     try {
       final rows = await PortalRepository().studentSchedule();
       final scheduleContext = await PortalRepository().studentScheduleContext();
+      scheduleContext['room'] = rows
+          .map((row) => row['rooms'])
+          .whereType<Map>()
+          .firstOrNull;
       final sessions = <({String day, _ScheduleSession session})>[];
-      const weekdayNames = [
-        'Senin',
-        'Selasa',
-        'Rabu',
-        'Kamis',
-        'Jumat',
-        'Sabtu',
-      ];
+      const weekdayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
       for (final row in rows) {
         final weekday = (row['weekday'] as num).toInt();
         if (weekday < 1 || weekday > weekdayNames.length) continue;
@@ -59,7 +56,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
           session: _ScheduleSession(
             subject: row['subject_name'] as String,
             start: _formatTime(row['starts_at']),
-            end: '${_formatTime(row['ends_at'])} WIB',
+            end: _formatTime(row['ends_at']),
             title: row['subject_name'] as String,
             description: 'Jadwal pelajaran',
             accent: _primary,
@@ -72,10 +69,15 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
           ),
         ));
       }
+      final visibleDays = sessions.map((item) => item.day).toSet();
+      final preferredDay = visibleDays.contains(selectedDay)
+          ? selectedDay
+          : days.firstWhere(visibleDays.contains, orElse: () => selectedDay);
       if (mounted) {
         setState(() {
           _remoteSchedule = sessions;
           _scheduleContext = scheduleContext;
+          selectedDay = preferredDay;
         });
       }
     } catch (error) {
@@ -108,69 +110,64 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
                 _ClassInfoCard(contextData: _scheduleContext),
-                const SizedBox(height: 12),
-                const _SchoolTimeBanner(),
-                const SizedBox(height: 12),
-                const Text(
-                  'Pilih Hari',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                const SizedBox(height: 18),
+                Container(
+                  height: 58,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEDEFEB),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: const Color(0xFFE1E5E0)),
                   ),
-                ),
-                const SizedBox(height: 8),
-                if (!PortalRepository.hasActiveSession)
-                  SizedBox(
-                    height: 42,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: days.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final day = days[index];
-                        final active = day == selectedDay;
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () => setState(() => selectedDay = day),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? _primary
-                                  : const Color(0xFFDEE8FF),
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x12000000),
-                                  blurRadius: 5,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              day,
-                              style: TextStyle(
-                                color: active
+                  child: Row(
+                    children: [
+                      for (final day in days)
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => setState(() => selectedDay = day),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selectedDay == day
                                     ? Colors.white
-                                    : const Color(0xFF3F4941),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: selectedDay == day
+                                    ? const [
+                                        BoxShadow(
+                                          color: Color(0x12000000),
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Text(
+                                day,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: selectedDay == day
+                                      ? _primary
+                                      : const Color(0xFF68716A),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                    ],
                   ),
-                const SizedBox(height: 12),
+                ),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'Agenda Belajar Hari $selectedDay',
+                        'Jadwal Hari $selectedDay',
                         style: const TextStyle(
                           color: _ink,
                           fontSize: 17,
@@ -179,7 +176,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                       ),
                     ),
                     Text(
-                      '${schedule.length} Sesi Belajar',
+                      '${schedule.length} pelajaran',
                       style: const TextStyle(
                         color: _primary,
                         fontSize: 11,
@@ -196,13 +193,12 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                   )
                 else if (_scheduleError != null)
                   _ScheduleMessage(
-                    message: 'Jadwal belum dapat dimuat. Periksa koneksi lalu buka kembali halaman ini.',
+                    message: _scheduleError!,
                     onRetry: _loadSchedule,
                   )
                 else if (schedule.isEmpty)
-                  const _ScheduleMessage(
-                    message:
-                        'Belum ada jadwal yang diterbitkan untuk hari ini.',
+                  _ScheduleMessage(
+                    message: 'Belum ada jadwal untuk hari $selectedDay.',
                   )
                 else
                   ...schedule.map(
@@ -211,10 +207,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                       child: _LearningSession(session: session),
                     ),
                   ),
-                const SizedBox(height: 4),
-                const _SuppliesCard(),
                 const SizedBox(height: 12),
-                const SizedBox(height: 10),
                 const Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -349,7 +342,7 @@ class _ClassInfoCard extends StatelessWidget {
     final classroom = contextData?['classroom'];
     final term = contextData?['term'];
     final year = term is Map ? term['academic_years'] : null;
-    final room = classroom is Map ? classroom['rooms'] : null;
+    final room = contextData?['room'];
     final homeroom = contextData?['homeroom_teacher'];
     final className = classroom is Map
         ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
@@ -669,7 +662,6 @@ class _ScheduleMessage extends StatelessWidget {
   );
 }
 
-// Demo fixture for the prototype schedule, retained for reference.
 class _LearningSession extends StatelessWidget {
   const _LearningSession({required this.session});
 
@@ -678,122 +670,64 @@ class _LearningSession extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration.copyWith(
-        border: Border(left: BorderSide(color: session.accent, width: 6)),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE3E8E3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0B000000),
+            blurRadius: 9,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: session.tint,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  session.icon,
-                                  size: 14,
-                                  color: session.accent,
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    session.subject,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: session.accent,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      session.title,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 15,
-                        height: 1.25,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: session.tint,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'MATA PELAJARAN',
+              style: TextStyle(
+                color: session.accent,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .5,
               ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    session.start,
-                    style: TextStyle(
-                      color: session.accent,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  Text(
-                    session.end,
-                    style: const TextStyle(
-                      color: Colors.black54,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 10),
           Text(
-            session.description,
+            session.title,
             style: const TextStyle(
-              color: Colors.black54,
-              fontSize: 12,
-              height: 1.35,
+              color: _ink,
+              fontSize: 20,
+              height: 1.25,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(
-                session.location.contains('Ruang')
-                    ? Icons.meeting_room
-                    : Icons.location_on,
-                size: 16,
-                color: _blue,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
+              const Icon(Icons.meeting_room_outlined, size: 15, color: _blue),
+              const SizedBox(width: 5),
+              Flexible(
                 child: Text(
                   session.location,
-                  style: const TextStyle(color: _blue, fontSize: 11),
+                  style: const TextStyle(color: Colors.black54, fontSize: 11),
                 ),
               ),
-              if (session.teacher != null)
+              if (session.teacher != null) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 7),
+                  child: Icon(Icons.circle, size: 4, color: Colors.black26),
+                ),
                 Flexible(
                   child: Text(
                     session.teacher!,
@@ -801,7 +735,64 @@ class _LearningSession extends StatelessWidget {
                     style: const TextStyle(color: Colors.black54, fontSize: 10),
                   ),
                 ),
+              ],
             ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F6F5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE7E9E7)),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  session.start,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
+                  ),
+                ),
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFE0E4E0)),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward,
+                    size: 18,
+                    color: _primary,
+                  ),
+                ),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
+                  ),
+                ),
+                Text(
+                  session.end,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
