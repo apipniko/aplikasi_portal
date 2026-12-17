@@ -264,7 +264,7 @@ class PortalRepository {
     final rows = await _client
         .from('materials')
         .select(
-          'id,subject_name,title,description,file_path,published_at,created_at',
+          'id,subject_name,title,description,file_path,published_at,created_at,teacher:profiles!materials_teacher_id_fkey(full_name)',
         )
         .eq('classroom_id', classroomId)
         .not('published_at', 'is', null)
