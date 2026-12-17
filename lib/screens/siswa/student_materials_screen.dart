@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
+import '../../data/submission_status.dart';
 import '../../data/material_teacher_name.dart';
 
 import 'material_detail_screen.dart';
@@ -564,13 +565,7 @@ class _BackendAssignmentCard extends StatelessWidget {
     final instructions = row['instructions'] as String? ?? '';
     final submissions = row['submissions'];
     final status = _submissionStatus(submissions);
-    final statusLabel = switch (status) {
-      'perlu_revisi' => 'Perlu revisi',
-      'terkirim' => 'Menunggu penilaian',
-      'dinilai' => 'Sudah dinilai',
-      'draf' => 'Draf tersimpan',
-      _ => 'Belum dikumpulkan',
-    };
+    final statusLabel = submissionStatusLabel(status);
     final buttonLabel = switch (status) {
       'perlu_revisi' => 'Perbaiki jawaban',
       'terkirim' || 'dinilai' => 'Lihat jawaban dan umpan balik',

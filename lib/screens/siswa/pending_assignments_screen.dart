@@ -3,6 +3,8 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../data/portal_repository.dart';
 import '../../data/submission_file.dart';
+import '../../data/submission_status.dart';
+import '../../data/submission_answer.dart';
 
 const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
@@ -118,7 +120,10 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
     String? newFilePath;
     final hasSelectedFile = selectedFile != null;
     try {
-      String? filePath = widget.submission?['file_path'] as String?;
+      String? filePath = submissionFilePath(
+        widget.submission?['file_path'] as String?,
+        null,
+      );
       final file = selectedFile;
       if (file != null) {
         final bytes = await file.readAsBytes();
@@ -336,12 +341,7 @@ class _SubmissionStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = submission['status'] as String? ?? 'draf';
-    final title = switch (status) {
-      'perlu_revisi' => 'Perlu diperbaiki',
-      'terkirim' => 'Jawaban terkirim',
-      'dinilai' => 'Tugas sudah dinilai',
-      _ => 'Draf tersimpan',
-    };
+    final title = submissionStatusLabel(status);
     final color = status == 'perlu_revisi' ? const Color(0xFFB45309) : _primary;
     final feedback = submission['feedback'] as String? ?? '';
     final answer = submission['answer_text'] as String? ?? '';

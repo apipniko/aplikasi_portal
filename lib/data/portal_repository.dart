@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'submission_persistence.dart';
 import 'grade_score.dart';
+import 'assignment_input.dart';
 
 /// Supabase data access for authenticated student and teacher sessions.
 /// Database RLS policies remain the authority for every query and mutation.
@@ -489,6 +490,16 @@ class PortalRepository {
     DateTime? dueAt,
     bool publish = true,
   }) async {
+    if (!isValidAssignmentInput(
+      subject: subject,
+      title: title,
+      instructions: instructions,
+      weight: weight,
+    )) {
+      throw ArgumentError(
+        'Mapel, judul, petunjuk, dan bobot 0–100 wajib valid.',
+      );
+    }
     final termId = await _currentTermId();
     await _client.from('assignments').insert({
       'teacher_id': _userId,
