@@ -49,16 +49,17 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 - [x] Audit read-only proyek Supabase tertaut: daftar migrasi lokal/remote cocok pada `20261202000000`; skema remote memiliki 15 tabel publik dan RLS aktif pada semuanya. Belum menjalankan migrasi DDL terhadap production.
 - [x] Inventarisasi remote RLS policies, Storage buckets/policies, function ACL, serta daftar Edge Functions tanpa membaca data siswa. 15/15 tabel public RLS aktif; Storage buckets private (batas 25 MiB); dua Edge Functions remote berstatus ACTIVE; migrasi remote `20261202000000` cocok dengan daftar lokal.
-- [ ] Uji login siswa/guru/admin: akun aktif/nonaktif, sandi salah, identitas tak dikenal, pembatasan percobaan, sesi kedaluwarsa, dan pesan error. Belum dijalankan karena tidak memakai akun/data nyata tanpa test staging khusus.
-- [ ] Uji RLS sebagai siswa, guru, admin, dan tanpa sesi: akses jadwal, kelas, materi, tugas, kiriman, nilai, pengumuman, dan Storage. Inventaris RLS-only selesai; uji perilaku per role butuh akun uji staging.
-- [ ] Periksa semua Edge Function: validasi input, CORS, autentikasi/otorisasi, error handling, rollback, audit log, dan jangan mengembalikan service-role data. Daftar fungsi remote berstatus ACTIVE; audit perilaku rinci masih berlangsung.
+- [ ] Uji login siswa/guru/admin (aktif/nonaktif, sandi salah, identitas tak dikenal, throttle, sesi kedaluwarsa, pesan error). Perlu akun uji/staging; akun/data nyata tidak disentuh.
+- [ ] Uji RLS sebagai siswa, guru, admin, dan tanpa sesi untuk seluruh tabel/Storage. Inventaris kebijakan selesai; uji eksekusi per role butuh akun uji dan DB terisolasi.
+- [x] Periksa sumber Edge Function terdeploy: kedua fungsi remote sama dengan source lokal (MD5 cocok), role admin dicek melalui `getUser()` + profil aktif, service key hanya server-side, error dikembalikan generik.
+- [ ] Jalankan uji runtime CORS/otorisasi/error/rollback Edge Functions dengan fixture staging; belum dicoba ke data production.
 - [ ] Uji pembuatan/edit/nonaktif/reset akun admin beserta sinkronisasi profil, enrollment, penugasan wali kelas, dan kegagalan parsial.
 - [ ] Uji batasan database dan overlap jadwal, relasi data, tanggal semester, deadline tugas, serta migrasi terbaru pada staging.
-- [ ] Tambah integration/security tests yang dapat dijalankan berulang; jangan memakai data pribadi sekolah.
+- [ ] Tambah integration/security tests yang dapat dijalankan berulang pada DB terisolasi; jangan memakai data pribadi sekolah.
 
 **Kriteria selesai:** skema dan migrasi terverifikasi di staging; matriks akses seluruh role lulus; tidak ada jalur baca/tulis lintas role yang tidak sah.
 
-**Status: belum selesai.** Inventaris read-only rampung dan migrasi ACL dibuat. Perlu staging terisolasi atau persetujuan eksplisit untuk menerapkan perbaikan ke production, lalu tes ACL anonim dan perilaku tiap role.
+**Status: belum selesai.** Migrasi ACL sudah tercatat remote dan grant `anon` telah terverifikasi dicabut. Audit struktur dan source Edge Functions selesai. Tes runtime login/RLS per role dan operasi Edge Function butuh akun uji + environment lokal/staging yang tidak menyalin data production.
 
 ## Tahap 3 — Selesaikan alur fungsional siswa dan guru
 
@@ -68,12 +69,14 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 - [ ] Materi guru: buat/edit/publikasi/hapus dan unggah/unduh berkas; materi siswa hanya terlihat untuk kelasnya.
 - [ ] Tugas: buat/edit/publikasi/tenggat dan validasi kelas/mata pelajaran.
 - [ ] Siswa: kirim jawaban teks/berkas sesuai keputusan produk; cegah submit di luar tenggat atau jelaskan aturan revisi; tampilkan status dan konfirmasi.
-- [ ] Guru: daftar kiriman, buka berkas secara aman, beri nilai/feedback, simpan, dan revisi sesuai aturan.
+- [ ] Guru: daftar kiriman, buka berkas secara aman, beri nilai/feedback, simpan, dan revisi sesuai aturan. Filter daftar kiriman menurut rombel/status kini memicu pemuatan ulang dan menyaring hasil repository sebelum ditampilkan; diuji lewat suite widget umum, uji data backend peran belum ada.
 - [ ] Nilai: validasi rentang/aturan KKM yang telah disahkan; siswa hanya melihat nilainya sendiri dan hanya setelah dipublikasikan jika kebijakan mengharuskan.
 - [ ] Pengumuman/kegiatan: otorisasi penerbit, target audiens, jadwal tayang, edit/hapus, dan visibilitas siswa.
-- [ ] Pastikan loading, empty, offline/error, retry, dan pencegahan submit ganda pada setiap alur.
+- [ ] Pastikan loading, empty, offline/error, retry, dan pencegahan submit ganda pada setiap alur. Daftar kiriman sudah punya loading, empty, error + retry; submit ganda / offline persistence belum diverifikasi.
 
 **Kriteria selesai:** alur end-to-end setiap role lulus dengan data staging; perubahan bertahan setelah aplikasi dimulai ulang; kegagalan jaringan tidak menimbulkan kehilangan/duplikasi data.
+
+**Progres:** satu irisan selesai (filter kiriman guru); belum menutup tahap karena alur siswa/guru lain dan uji integrasi masih terbuka.
 
 ## Tahap 4 — Lengkapi admin web
 
@@ -134,6 +137,8 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 5. Commit lokal hanya setelah pemeriksaan tahap lulus; push hanya setelah diminta/diizinkan.
 6. Jangan menyebut sistem siap produksi sebelum semua kriteria tahap 0–7 dan persetujuan pemilik produk terpenuhi.
 
+| 2026-12-17 | Tahap 3 berjalan | Filter status kiriman guru memicu reload; repository menerapkan filter sebelum daftar dibangun. | `flutter test --dart-define=DEMO_MODE=true`: 3 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug berhasil dibangun. | Build APK tidak dipasang pada HP; filter hanya client-side setelah query nested assignments, jadi belum mengurangi data jaringan. Alur lain tahap 3 masih terbuka. |
+
 ## Bug dan blocker
 
 - [x] Layar siswa/guru memulai query Supabase tanpa sesi dan memicu `AuthException`/`LateInitializationError`. Test reproduksi menuntun perbaikan: query hanya saat sesi aktif; layar guru diberi future kosong aman; jadwal demo memakai fixture lokal.
@@ -141,7 +146,8 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 - [x] APK debug akhir terbuat; `unzip -t` menyatakan arsip valid.
 - [ ] `flutter analyze` menyisakan 22 info deprecasi import `package:flutter/material.dart` (Flutter 3.50.2); bukan warning/error.
 - [x] Audit read-only Supabase production menemukan grant `EXECUTE` `anon` berlebih pada `register_login_failure(text)` dan `clear_login_failures(text)`, sehingga anon bisa mengubah status lockout login; helper RLS lain juga punya grant anon yang tidak diperlukan. Dibuat migrasi least-privilege `supabase/migrations/20261216000100_restrict_anonymous_function_execution.sql` dan koreksi `database/schema.sql`.
-- [ ] Migrasi ACL belum diterapkan atau diuji pada database: target tertaut adalah production, staging tidak tersedia; perlu staging/approval deploy produksi dan verifikasi ACL pascamigrasi.
+- [x] Migrasi ACL `20261216000100` remote-applied; verifikasi `anon_execute=false` untuk `register_login_failure` dan `clear_login_failures`; ACL helper RLS: anon false, authenticated true; service_role tetap bisa menjalankan login throttle.
+- [ ] Integration test runtime masih perlu Supabase lokal/staging: Docker/Podman tidak terpasang; satu-satunya hosted branch adalah production. User hanya menyetujui opsi tanpa biaya, jadi preview branch berbayar tidak dibuat.
 
 ## Catatan progres
 

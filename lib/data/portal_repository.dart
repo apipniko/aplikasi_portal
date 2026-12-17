@@ -443,6 +443,7 @@ class PortalRepository {
 
   Future<List<Map<String, dynamic>>> teacherSubmissions({
     String? classroomId,
+    String? status,
   }) async {
     final assignments = await teacherAssignments(classroomId: classroomId);
     final results = <Map<String, dynamic>>[];
@@ -450,7 +451,10 @@ class PortalRepository {
       final submissions = assignment['submissions'];
       if (submissions is! List) continue;
       for (final submission in submissions) {
-        if (submission is! Map) continue;
+        if (submission is! Map ||
+            (status != null && submission['status'] != status)) {
+          continue;
+        }
         final submittedAt = DateTime.tryParse(
           submission['submitted_at']?.toString() ?? '',
         );

@@ -32,6 +32,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
   void _reload() {
     submissions = PortalRepository().teacherSubmissions(
       classroomId: classroomId,
+      status: status,
     );
   }
 
@@ -96,7 +97,10 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
               ChoiceChip(
                 label: Text(item.$2),
                 selected: status == item.$1,
-                onSelected: (_) => setState(() => status = item.$1),
+                onSelected: (_) => setState(() {
+                  status = item.$1;
+                  _reload();
+                }),
               ),
           ],
         ),
@@ -121,9 +125,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                 ),
               );
             }
-            final rows = (snapshot.data ?? [])
-                .where((row) => row['status'] == status)
-                .toList();
+            final rows = snapshot.data ?? [];
             if (rows.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.all(20),
