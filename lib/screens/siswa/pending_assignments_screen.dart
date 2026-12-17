@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../data/portal_repository.dart';
+import '../../data/submission_file.dart';
 
 const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
@@ -33,7 +34,7 @@ class PendingAssignmentsScreen extends StatefulWidget {
   final DateTime? dueAt;
   final bool allowLate;
   final Map<String, dynamic>? submission;
-  final VoidCallback? onSubmitted;
+  final Future<void> Function()? onSubmitted;
   final bool readOnly;
 
   @override
@@ -85,7 +86,7 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       if (!mounted || files.isEmpty) return;
       final size = await files.first.length();
       if (!mounted) return;
-      if (size != null && size > 20 * 1024 * 1024) {
+      if (size != null && !isValidSubmissionFileSize(size)) {
         _message('Ukuran berkas maksimal 20 MB.');
         return;
       }
@@ -114,13 +115,18 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       return;
     }
     setState(() => saving = true);
+    String? newFilePath;
+    final hasSelectedFile = selectedFile != null;
     try {
       String? filePath = widget.submission?['file_path'] as String?;
       final file = selectedFile;
       if (file != null) {
         final bytes = await file.readAsBytes();
+        if (!isValidSubmissionFileSize(bytes.length)) {
+          throw ArgumentError('Ukuran berkas harus 1–20 MiB.');
+        }
         final extension = file.extension?.toLowerCase();
-        filePath = await PortalRepository().uploadSubmissionFile(
+        newFilePath = await PortalRepository().uploadSubmissionFile(
           assignmentId: assignmentId,
           fileBytes: bytes,
           fileName: file.name,
@@ -135,6 +141,7 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
             _ => 'application/octet-stream',
           },
         );
+        filePath = newFilePath;
       }
       await PortalRepository().submitAssignment(
         assignmentId: assignmentId,
@@ -147,15 +154,28 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       _message(
         submit ? 'Jawaban berhasil dikirim.' : 'Draf jawaban tersimpan.',
       );
-      widget.onSubmitted?.call();
     } catch (error) {
       if (mounted) {
         setState(() => selectedFile = null);
-        _message('Jawaban belum tersimpan. Periksa koneksi lalu pilih ulang berkas.');
+        _message(
+          hasSelectedFile && newFilePath == null
+              ? 'Berkas gagal diunggah; pilih ulang lalu coba lagi.'
+              : 'Jawaban belum tersimpan. Periksa koneksi lalu coba lagi.',
+        );
       }
+      return;
     } finally {
       if (mounted) setState(() => saving = false);
     }
+    if (!mounted) return;
+    try {
+      await widget.onSubmitted?.call();
+    } catch (_) {
+      if (mounted) {
+        _message('Jawaban tersimpan, tetapi daftar belum diperbarui.');
+      }
+    }
+    if (submit && mounted) Navigator.of(context).pop(true);
   }
 
   bool get _canSubmitLate =>

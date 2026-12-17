@@ -389,7 +389,9 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                           'terkirim' ||
                                       _submissionStatus(row['submissions']) ==
                                           'dinilai',
-                                  onSubmitted: () => setState(_reload),
+                                  onSubmitted: () async {
+                                    setState(_reload);
+                                  },
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -498,7 +500,7 @@ void _openAssignment(
   bool allowLate = false,
   String? assignmentId,
   Map<String, dynamic>? submission,
-  VoidCallback? onSubmitted,
+  Future<void> Function()? onSubmitted,
   bool readOnly = false,
   bool isAudio = true,
 }) {

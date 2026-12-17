@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:apk_sd_muh_tamantirto/main.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/grade_submission_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_materials_screen.dart';
+import 'package:apk_sd_muh_tamantirto/screens/siswa/pending_assignments_screen.dart';
 
 class _EmptyAsyncStorage extends GotrueAsyncStorage {
   const _EmptyAsyncStorage();
@@ -27,7 +28,9 @@ void main() {
     );
   });
 
-  testWidgets('login and student routes render safely without session', (tester) async {
+  testWidgets('login and student routes render safely without session', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MadaniApp());
     expect(find.text('Nomor induk'), findsOneWidget);
     expect(find.text('PIN / Kata Sandi Masuk'), findsOneWidget);
@@ -42,10 +45,15 @@ void main() {
     expect(find.text('Jadwal Pelajaran'), findsOneWidget);
     await tester.tap(find.text('Materi'));
     await tester.pumpAndSettle();
-    expect(find.text('Masuk sebagai siswa untuk melihat materi dan tugas.'), findsOneWidget);
+    expect(
+      find.text('Masuk sebagai siswa untuk melihat materi dan tugas.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('teacher materials can show empty state without session', (tester) async {
+  testWidgets('teacher materials can show empty state without session', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: TeacherMaterialsScreen())),
     );
@@ -71,4 +79,18 @@ void main() {
     expect(find.text('Mumtaz (A)'), findsOneWidget);
     expect(find.text('Di atas KKM'), findsOneWidget);
   });
+
+  testWidgets(
+    'submission detail requires a real assignment and active session',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: PendingAssignmentsScreen()),
+      );
+      expect(
+        find.text('Pilih tugas yang diterbitkan guru terlebih dahulu.'),
+        findsOneWidget,
+      );
+      expect(find.text('Kirim Jawaban Tugas Sekarang'), findsNothing);
+    },
+  );
 }

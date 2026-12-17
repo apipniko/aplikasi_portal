@@ -366,7 +366,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                                     instructions:
                                         row['instructions'] as String? ?? '',
                                     submission: submission,
-                                    onSubmitted: () => setState(_load),
+                                    onSubmitted: () async {
+                                      setState(_load);
+                                    },
                                   ),
                                 ),
                               );
