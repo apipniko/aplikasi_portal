@@ -68,15 +68,15 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 - [ ] Jadwal siswa/guru memakai semester aktif, zona waktu dan keadaan kosong/error yang tepat.
 - [ ] Materi guru: buat/edit/publikasi/hapus dan unggah/unduh berkas; materi siswa hanya terlihat untuk kelasnya.
 - [ ] Tugas: buat/edit/publikasi/tenggat dan validasi kelas/mata pelajaran.
-- [ ] Siswa: kirim jawaban teks/berkas sesuai keputusan produk; cegah submit di luar tenggat atau jelaskan aturan revisi; tampilkan status dan konfirmasi.
-- [ ] Guru: daftar kiriman, buka berkas secara aman, beri nilai/feedback, simpan, dan revisi sesuai aturan. Filter daftar kiriman menurut rombel/status kini memicu pemuatan ulang dan menyaring hasil repository sebelum ditampilkan; diuji lewat suite widget umum, uji data backend peran belum ada.
+- [ ] Siswa: kirim jawaban teks/berkas sesuai keputusan produk; cegah submit di luar tenggat atau jelaskan aturan revisi; tampilkan status dan konfirmasi. Perbaikan tahap 3: bila penyimpanan kiriman gagal setelah upload baru, berkas baru dicoba dihapus; UI membuang pilihan berkas usang dan meminta pilih ulang. Test unit mencakup cleanup berhasil/gagal serta mempertahankan error DB asli.
+- [ ] Guru: daftar kiriman, buka berkas secara aman, beri nilai/feedback, simpan, dan revisi sesuai aturan. Filter daftar kiriman menurut rombel/status memuat ulang daftar; status dipilah lokal setelah query nested, belum mengurangi transfer data. Uji akses backend per role belum tersedia.
 - [ ] Nilai: validasi rentang/aturan KKM yang telah disahkan; siswa hanya melihat nilainya sendiri dan hanya setelah dipublikasikan jika kebijakan mengharuskan.
 - [ ] Pengumuman/kegiatan: otorisasi penerbit, target audiens, jadwal tayang, edit/hapus, dan visibilitas siswa.
 - [ ] Pastikan loading, empty, offline/error, retry, dan pencegahan submit ganda pada setiap alur. Daftar kiriman sudah punya loading, empty, error + retry; submit ganda / offline persistence belum diverifikasi.
 
 **Kriteria selesai:** alur end-to-end setiap role lulus dengan data staging; perubahan bertahan setelah aplikasi dimulai ulang; kegagalan jaringan tidak menimbulkan kehilangan/duplikasi data.
 
-**Progres:** satu irisan selesai (filter kiriman guru); belum menutup tahap karena alur siswa/guru lain dan uji integrasi masih terbuka.
+**Progres:** dua irisan UI/robustness: refresh filter kiriman guru; cleanup file baru setelah DB save gagal pada kiriman siswa. Tahap belum selesai: alur lain dan integration test masih terbuka.
 
 ## Tahap 4 — Lengkapi admin web
 
@@ -137,7 +137,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 5. Commit lokal hanya setelah pemeriksaan tahap lulus; push hanya setelah diminta/diizinkan.
 6. Jangan menyebut sistem siap produksi sebelum semua kriteria tahap 0–7 dan persetujuan pemilik produk terpenuhi.
 
-| 2026-12-17 | Tahap 3 berjalan | Filter status kiriman guru memicu reload; repository menerapkan filter sebelum daftar dibangun. | `flutter test --dart-define=DEMO_MODE=true`: 3 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug berhasil dibangun. | Build APK tidak dipasang pada HP; filter hanya client-side setelah query nested assignments, jadi belum mengurangi data jaringan. Alur lain tahap 3 masih terbuka. |
+| 2026-12-17 | Tahap 3 berjalan | Refresh filter kiriman guru; cleanup file Storage baru saat simpan kiriman gagal; layar meminta unggah ulang berkas pada kegagalan. | `flutter test --dart-define=DEMO_MODE=true`: 6 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug terbuat dan lolos `unzip -t`; `git diff --check` bersih. | APK belum dipasang di HP. Filter status bekerja setelah nested fetch, jadi tidak mengurangi data jaringan. Belum integration test/akun staging. Alur lain tahap 3 masih terbuka. |
 
 ## Bug dan blocker
 

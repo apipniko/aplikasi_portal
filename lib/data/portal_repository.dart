@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'submission_persistence.dart';
+
 /// Supabase data access for authenticated student and teacher sessions.
 /// Database RLS policies remain the authority for every query and mutation.
 class PortalRepository {
@@ -530,14 +532,20 @@ class PortalRepository {
           : 'draf',
       'submitted_at': submit ? now : null,
     };
-    if (existing == null) {
-      await _client.from('submissions').insert(payload);
-    } else {
-      await _client
-          .from('submissions')
-          .update(payload)
-          .eq('id', existing['id']);
-    }
+    final save = existing == null
+        ? () => _client.from('submissions').insert(payload)
+        : () => _client
+              .from('submissions')
+              .update(payload)
+              .eq('id', existing['id']);
+    await persistSubmission(
+      save: save,
+      rollbackUpload: filePath != null && filePath != oldFilePath
+          ? () async {
+              await _client.storage.from('portal-submissions').remove([filePath]);
+            }
+          : null,
+    );
     if (oldFilePath != null && oldFilePath != filePath) {
       try {
         await _client.storage.from('portal-submissions').remove([oldFilePath]);

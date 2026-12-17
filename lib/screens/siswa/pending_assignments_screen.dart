@@ -149,7 +149,10 @@ class _PendingAssignmentsScreenState extends State<PendingAssignmentsScreen> {
       );
       widget.onSubmitted?.call();
     } catch (error) {
-      if (mounted) _message('Jawaban belum tersimpan: $error');
+      if (mounted) {
+        setState(() => selectedFile = null);
+        _message('Jawaban belum tersimpan. Periksa koneksi lalu pilih ulang berkas.');
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
