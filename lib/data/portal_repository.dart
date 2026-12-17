@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'submission_persistence.dart';
+import 'grade_score.dart';
 
 /// Supabase data access for authenticated student and teacher sessions.
 /// Database RLS policies remain the authority for every query and mutation.
@@ -542,7 +543,9 @@ class PortalRepository {
       save: save,
       rollbackUpload: filePath != null && filePath != oldFilePath
           ? () async {
-              await _client.storage.from('portal-submissions').remove([filePath]);
+              await _client.storage.from('portal-submissions').remove([
+                filePath,
+              ]);
             }
           : null,
     );
@@ -561,6 +564,13 @@ class PortalRepository {
     required String feedback,
     bool requestRevision = false,
   }) async {
+    if (!requestRevision && !isValidGradeScore(score)) {
+      throw ArgumentError.value(
+        score,
+        'score',
+        'Nilai harus antara 0 dan 100.',
+      );
+    }
     final submission = await _client
         .from('submissions')
         .select(
@@ -633,6 +643,13 @@ class PortalRepository {
     required num score,
     bool publish = false,
   }) async {
+    if (!isValidGradeScore(score)) {
+      throw ArgumentError.value(
+        score,
+        'score',
+        'Nilai harus antara 0 dan 100.',
+      );
+    }
     await _client.from('grades').upsert({
       'student_id': studentId,
       'teacher_id': _userId,

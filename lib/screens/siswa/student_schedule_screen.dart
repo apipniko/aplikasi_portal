@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
+import '../../data/schedule_format.dart';
 
 const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
@@ -18,16 +19,13 @@ class StudentScheduleScreen extends StatefulWidget {
 }
 
 class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
-  String selectedDay = _weekdayFor(DateTime.now().weekday);
+  String selectedDay = portalWeekdayName(DateTime.now().weekday);
   List<({String day, _ScheduleSession session})>? _remoteSchedule;
   bool _loadingSchedule = false;
   String? _scheduleError;
   Map<String, dynamic>? _scheduleContext;
 
-  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-
-  static String _weekdayFor(int weekday) =>
-      weekday >= 1 && weekday <= days.length ? days[weekday - 1] : 'Senin';
+  static const days = portalWeekdays;
 
   @override
   void initState() {
@@ -45,7 +43,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
           .whereType<Map>()
           .firstOrNull;
       final sessions = <({String day, _ScheduleSession session})>[];
-      const weekdayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+      const weekdayNames = portalWeekdays;
       for (final row in rows) {
         final weekday = (row['weekday'] as num).toInt();
         if (weekday < 1 || weekday > weekdayNames.length) continue;
@@ -90,9 +88,36 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   List<_ScheduleSession> _demoScheduleFor(String day) {
     if (day != 'Senin') return const [];
     return const [
-      _ScheduleSession(subject: 'Al-Islam', start: '07.30', end: '08.15', title: 'Al-Islam & Kemuhammadiyahan', description: 'Pembelajaran kelas 4A', accent: _primary, tint: Color(0xFFE8F5EE), icon: Icons.menu_book),
-      _ScheduleSession(subject: 'Matematika', start: '08.15', end: '09.00', title: 'Matematika', description: 'Pembelajaran kelas 4A', accent: _blue, tint: Color(0xFFE0F2FE), icon: Icons.calculate),
-      _ScheduleSession(subject: 'IPAS', start: '09.30', end: '10.15', title: 'IPAS', description: 'Pembelajaran kelas 4A', accent: _brown, tint: Color(0xFFFEF3C7), icon: Icons.science),
+      _ScheduleSession(
+        subject: 'Al-Islam',
+        start: '07.30',
+        end: '08.15',
+        title: 'Al-Islam & Kemuhammadiyahan',
+        description: 'Pembelajaran kelas 4A',
+        accent: _primary,
+        tint: Color(0xFFE8F5EE),
+        icon: Icons.menu_book,
+      ),
+      _ScheduleSession(
+        subject: 'Matematika',
+        start: '08.15',
+        end: '09.00',
+        title: 'Matematika',
+        description: 'Pembelajaran kelas 4A',
+        accent: _blue,
+        tint: Color(0xFFE0F2FE),
+        icon: Icons.calculate,
+      ),
+      _ScheduleSession(
+        subject: 'IPAS',
+        start: '09.30',
+        end: '10.15',
+        title: 'IPAS',
+        description: 'Pembelajaran kelas 4A',
+        accent: _brown,
+        tint: Color(0xFFFEF3C7),
+        icon: Icons.science,
+      ),
     ];
   }
 
@@ -104,10 +129,11 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final schedule = PortalRepository.hasActiveSession
-        ? (_remoteSchedule ?? const <({String day, _ScheduleSession session})>[])
-            .where((item) => item.day == selectedDay)
-            .map((item) => item.session)
-            .toList()
+        ? (_remoteSchedule ??
+                  const <({String day, _ScheduleSession session})>[])
+              .where((item) => item.day == selectedDay)
+              .map((item) => item.session)
+              .toList()
         : _demoScheduleFor(selectedDay);
 
     return Scaffold(

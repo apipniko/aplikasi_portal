@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
+import '../../data/schedule_format.dart';
 
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
@@ -13,11 +14,9 @@ class TeacherScheduleScreen extends StatefulWidget {
 }
 
 class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
-  int selectedDay = DateTime.now().weekday <= 5
-      ? DateTime.now().weekday - 1
-      : 4;
+  int selectedDay = (DateTime.now().weekday - 1).clamp(0, 5);
   Future<List<Map<String, dynamic>>>? scheduleFuture;
-  static const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+  static const days = portalWeekdays;
 
   @override
   void initState() {

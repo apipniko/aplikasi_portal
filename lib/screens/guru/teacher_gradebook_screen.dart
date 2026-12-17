@@ -17,7 +17,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
   final _repository = PortalRepository();
   final _searchController = TextEditingController();
   final _subjectController = TextEditingController();
-  late final Future<List<Map<String, dynamic>>> _classroomsFuture;
+  late Future<List<Map<String, dynamic>>> _classroomsFuture;
   String? _classroomId;
   String _query = '';
   Future<_GradeBookData>? _gradeBookFuture;
@@ -26,6 +26,10 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
   void initState() {
     super.initState();
     _classroomsFuture = _repository.teacherClassrooms();
+  }
+
+  void _retryClassrooms() {
+    setState(() => _classroomsFuture = _repository.teacherClassrooms());
   }
 
   @override
@@ -177,7 +181,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
         if (classroomSnapshot.hasError) {
           return _Notice(
             text: 'Rombel gagal dimuat: ${classroomSnapshot.error}',
-            onRetry: () => setState(() {}),
+            onRetry: _retryClassrooms,
           );
         }
         final classrooms = classroomSnapshot.data ?? [];
