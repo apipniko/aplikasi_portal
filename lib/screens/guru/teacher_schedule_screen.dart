@@ -14,7 +14,7 @@ class TeacherScheduleScreen extends StatefulWidget {
 }
 
 class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
-  int selectedDay = (DateTime.now().weekday - 1).clamp(0, 5);
+  int selectedDay = (DateTime.now().weekday - 1).clamp(0, 4);
   Future<List<Map<String, dynamic>>>? scheduleFuture;
   static const days = portalWeekdays;
 

@@ -65,7 +65,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Tujuan:** setiap tindakan penting tersimpan, terbaca kembali, dan aman.
 
-- [ ] Jadwal siswa/guru memakai semester aktif, zona waktu dan keadaan kosong/error yang tepat. Layar siswa dan guru kini menampilkan Sabtu (hari 6) sesuai domain sekolah; uji pemetaan hari lulus. Semester aktif telah difilter di repository; uji endpoint nyata masih perlu staging.
+- [ ] Jadwal siswa/guru memakai semester aktif, zona waktu dan keadaan kosong/error yang tepat. Layar siswa dan guru menampilkan Senin–Jumat; Sabtu/Minggu tidak ditampilkan sebagai hari sekolah. Pemetaan weekend kembali ke Senin; test lulus. Semester aktif telah difilter di repository; uji endpoint nyata masih perlu staging.
 - [ ] Materi guru: buat/edit/publikasi/hapus dan unggah/unduh berkas; materi siswa hanya terlihat untuk kelasnya. Layar materi siswa kini meminta dan menampilkan nama profil guru, dengan fallback aman; uji pure function lulus. Relasi PostgREST belum diverifikasi pada staging.
 - [ ] Tugas: buat/edit/publikasi/tenggat dan validasi kelas/mata pelajaran.
 - [ ] Siswa: kirim jawaban teks/berkas sesuai keputusan produk; cegah submit di luar tenggat atau jelaskan aturan revisi; tampilkan status dan konfirmasi. Perbaikan tahap 3: gagal simpan menghentikan alur (tidak reload/menutup layar); upload baru dihapus best-effort, pilihan usang dibuang, dan pesan kegagalan dibedakan dari gagal upload. Berhasil submit memicu refresh dan kembali ke daftar. Validasi berkas kosong/>20 MiB diuji; cleanup success/failure menjaga error DB asli.
@@ -76,7 +76,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Kriteria selesai:** alur end-to-end setiap role lulus dengan data staging; perubahan bertahan setelah aplikasi dimulai ulang; kegagalan jaringan tidak menimbulkan kehilangan/duplikasi data.
 
-**Progres:** irisan selesai: refresh filter kiriman guru; rollback file baru saat penyimpanan kiriman gagal; status submit/retry akurat dan validasi ukuran; nama guru pada materi; jadwal Sabtu; validasi skor. Tahap belum selesai: verifikasi runtime login/RLS/Storage dan alur end-to-end tiap role butuh staging/akun uji.
+**Progres:** irisan selesai: refresh filter kiriman guru; rollback file baru saat penyimpanan kiriman gagal; status submit/retry akurat dan validasi ukuran; nama guru pada materi; jadwal Senin–Jumat; validasi skor. Tahap belum selesai: verifikasi runtime login/RLS/Storage dan alur end-to-end tiap role butuh staging/akun uji.
 
 ## Tahap 4 — Lengkapi admin web
 
