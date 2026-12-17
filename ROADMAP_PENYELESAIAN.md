@@ -66,7 +66,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 **Tujuan:** setiap tindakan penting tersimpan, terbaca kembali, dan aman.
 
 - [ ] Jadwal siswa/guru memakai semester aktif, zona waktu dan keadaan kosong/error yang tepat.
-- [ ] Materi guru: buat/edit/publikasi/hapus dan unggah/unduh berkas; materi siswa hanya terlihat untuk kelasnya.
+- [ ] Materi guru: buat/edit/publikasi/hapus dan unggah/unduh berkas; materi siswa hanya terlihat untuk kelasnya. Layar materi siswa kini meminta dan menampilkan nama profil guru, dengan fallback aman; uji pure function lulus. Relasi PostgREST belum diverifikasi pada staging.
 - [ ] Tugas: buat/edit/publikasi/tenggat dan validasi kelas/mata pelajaran.
 - [ ] Siswa: kirim jawaban teks/berkas sesuai keputusan produk; cegah submit di luar tenggat atau jelaskan aturan revisi; tampilkan status dan konfirmasi. Perbaikan tahap 3: bila penyimpanan kiriman gagal setelah upload baru, berkas baru dicoba dihapus; UI membuang pilihan berkas usang dan meminta pilih ulang. Test unit mencakup cleanup berhasil/gagal serta mempertahankan error DB asli.
 - [ ] Guru: daftar kiriman, buka berkas secara aman, beri nilai/feedback, simpan, dan revisi sesuai aturan. Filter daftar kiriman menurut rombel/status memuat ulang daftar; status dipilah lokal setelah query nested, belum mengurangi transfer data. Uji akses backend per role belum tersedia.
@@ -76,7 +76,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Kriteria selesai:** alur end-to-end setiap role lulus dengan data staging; perubahan bertahan setelah aplikasi dimulai ulang; kegagalan jaringan tidak menimbulkan kehilangan/duplikasi data.
 
-**Progres:** dua irisan UI/robustness: refresh filter kiriman guru; cleanup file baru setelah DB save gagal pada kiriman siswa. Tahap belum selesai: alur lain dan integration test masih terbuka.
+**Progres:** irisan selesai: refresh filter kiriman guru; rollback file baru ketika penyimpanan kiriman gagal; tampilkan nama guru dari relasi profil di daftar materi siswa. Tahap belum selesai: verifikasi join PostgREST dan alur operasional lain masih terbuka.
 
 ## Tahap 4 — Lengkapi admin web
 
@@ -137,7 +137,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 5. Commit lokal hanya setelah pemeriksaan tahap lulus; push hanya setelah diminta/diizinkan.
 6. Jangan menyebut sistem siap produksi sebelum semua kriteria tahap 0–7 dan persetujuan pemilik produk terpenuhi.
 
-| 2026-12-17 | Tahap 3 berjalan | Refresh filter kiriman guru; cleanup file Storage baru saat simpan kiriman gagal; layar meminta unggah ulang berkas pada kegagalan. | `flutter test --dart-define=DEMO_MODE=true`: 6 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug terbuat dan lolos `unzip -t`; `git diff --check` bersih. | APK belum dipasang di HP. Filter status bekerja setelah nested fetch, jadi tidak mengurangi data jaringan. Belum integration test/akun staging. Alur lain tahap 3 masih terbuka. |
+| 2026-12-17 | Tahap 3 berjalan | Refresh filter kiriman guru; cleanup file Storage baru saat simpan kiriman gagal; layar meminta unggah ulang; daftar materi menampilkan nama guru dari profil. | `flutter test --dart-define=DEMO_MODE=true`: 8 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug terbuat dan lolos `unzip -t`; `git diff --check` bersih. | APK belum dipasang di HP. Filter status bekerja setelah nested fetch, jadi tidak mengurangi data jaringan. Relasi profil PostgREST belum diverifikasi tanpa DB staging. Belum integration test/akun staging. Alur lain tahap 3 masih terbuka. |
 
 ## Bug dan blocker
 

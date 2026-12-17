@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
+import '../../data/material_teacher_name.dart';
 
 import 'material_detail_screen.dart';
 import 'pending_assignments_screen.dart';
@@ -175,7 +176,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                 subject: subject,
                                 format: _formatName(path),
                                 title: title,
-                                teacher: 'Materi dari guru',
+                                teacher: materialTeacherName(row),
                                 status: 'Tersedia',
                                 statusIcon: Icons.check_circle,
                                 action: 'Buka Materi',
