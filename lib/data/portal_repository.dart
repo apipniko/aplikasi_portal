@@ -6,6 +6,7 @@ import 'submission_persistence.dart';
 import 'grade_score.dart';
 import 'assignment_input.dart';
 import 'assignment_payload.dart';
+import 'grade_submission_payload.dart';
 
 /// Supabase data access for authenticated student and teacher sessions.
 /// Database RLS policies remain the authority for every query and mutation.
@@ -627,6 +628,9 @@ class PortalRepository {
         'Nilai harus antara 0 dan 100.',
       );
     }
+    if (requestRevision && feedback.trim().isEmpty) {
+      throw ArgumentError('Berikan catatan yang perlu diperbaiki siswa.');
+    }
     final submission = await _client
         .from('submissions')
         .select(
@@ -635,16 +639,15 @@ class PortalRepository {
         .eq('id', submissionId)
         .single();
     final assignment = submission['assignments'] as Map<String, dynamic>;
-    if (requestRevision && feedback.trim().isEmpty) {
-      throw ArgumentError('Berikan catatan yang perlu diperbaiki siswa.');
-    }
     await _client
         .from('submissions')
-        .update({
-          'score': score,
-          'feedback': feedback.trim(),
-          'status': requestRevision ? 'perlu_revisi' : 'dinilai',
-        })
+        .update(
+          gradeSubmissionPayload(
+            score: score,
+            feedback: feedback,
+            requestRevision: requestRevision,
+          ),
+        )
         .eq('id', submissionId);
     if (!requestRevision) {
       await _client.from('grades').upsert({

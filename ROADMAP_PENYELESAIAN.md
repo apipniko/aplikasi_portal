@@ -137,7 +137,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 5. Commit lokal hanya setelah pemeriksaan tahap lulus; push hanya setelah diminta/diizinkan.
 6. Jangan menyebut sistem siap produksi sebelum semua kriteria tahap 0–7 dan persetujuan pemilik produk terpenuhi.
 
-| 2026-12-17 | Tahap 3 berjalan | Refresh filter kiriman guru; cleanup file Storage baru saat simpan kiriman gagal; layar meminta unggah ulang; daftar materi menampilkan nama guru dari profil. | `flutter test --dart-define=DEMO_MODE=true`: 20 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug terbuat dan lolos `unzip -t`; `git diff --check` bersih. | APK belum dipasang di HP. Filter status bekerja setelah nested fetch, jadi tidak mengurangi data jaringan. Relasi profil PostgREST belum diverifikasi tanpa DB staging. Belum integration test/akun staging. Join profil guru dan query jadwal/nilai belum diuji terhadap PostgREST; alur lain tahap 3 masih terbuka. |
+| 2026-12-17 | Tahap 3 berjalan | Refresh filter kiriman guru; cleanup file Storage baru saat simpan kiriman gagal; layar meminta unggah ulang; daftar materi menampilkan nama guru dari profil. | `flutter test --dart-define=DEMO_MODE=true`: 22 lulus; `flutter analyze --no-fatal-infos`: 22 info deprecation, tanpa warning/error; APK debug terbuat dan lolos `unzip -t`; `git diff --check` bersih. | APK belum dipasang di HP. Filter status bekerja setelah nested fetch, jadi tidak mengurangi data jaringan. Relasi profil PostgREST belum diverifikasi tanpa DB staging. Belum integration test/akun staging. Join profil guru dan query jadwal/nilai belum diuji terhadap PostgREST; alur lain tahap 3 masih terbuka. |
 
 ## Bug dan blocker
 
