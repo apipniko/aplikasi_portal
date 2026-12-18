@@ -32,6 +32,8 @@ if (!config?.url || !config?.publishableKey) {
   document.body.append(gate);
   main.style.visibility = 'hidden';
   document.getElementById('storageLabel').textContent = 'Terhubung ke database';
+  document.getElementById('statusField').hidden = true;
+  document.querySelector('#userForm > p').textContent = 'Status akun diubah melalui tombol Aktifkan/Nonaktifkan pada daftar.';
   document.querySelector('.notice .tag').textContent = 'Database terhubung';
   document.querySelector('.table-foot span:last-child').textContent = 'Aksi akun dicatat di log audit.';
 
@@ -95,19 +97,26 @@ if (!config?.url || !config?.publishableKey) {
 
   async function enterAdmin(session) {
     if (!session) return false;
-    const { data: profile, error } = await supabase.from('profiles')
-      .select('role,status,full_name').eq('id', session.user.id).maybeSingle();
-    if (error || profile?.role !== 'admin' || profile.status !== 'aktif') {
-      await supabase.auth.signOut();
-      document.getElementById('loginError').textContent = 'Akun ini tidak memiliki akses admin.';
+    const errorBox = document.getElementById('loginError');
+    try {
+      const { data: profile, error } = await supabase.from('profiles')
+        .select('role,status,full_name').eq('id', session.user.id).maybeSingle();
+      if (error) throw error;
+      if (profile?.role !== 'admin' || profile.status !== 'aktif') {
+        await supabase.auth.signOut();
+        errorBox.textContent = 'Akun ini tidak memiliki akses admin.';
+        return false;
+      }
+      await fetchProfiles();
+      await renderAcademicTools();
+      document.querySelector('.profile-copy b').textContent = profile.full_name || 'Admin Portal';
+      gate.remove();
+      main.style.visibility = 'visible';
+      return true;
+    } catch (error) {
+      errorBox.textContent = `Data admin gagal dimuat: ${backendError(error)}`;
       return false;
     }
-    await fetchProfiles();
-    await renderAcademicTools();
-    document.querySelector('.profile-copy b').textContent = profile.full_name || 'Admin Portal';
-    gate.remove();
-    main.style.visibility = 'visible';
-    return true;
   }
 
   async function renderAcademicTools() {
@@ -535,7 +544,12 @@ if (!config?.url || !config?.publishableKey) {
     }
   });
 
-  supabase.auth.getSession().then(({ data }) => enterAdmin(data.session));
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (error) throw error;
+    return enterAdmin(data.session);
+  }).catch((error) => {
+    document.getElementById('loginError').textContent = `Sesi admin gagal dipulihkan: ${backendError(error)}`;
+  });
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT' && !gate.isConnected) location.reload();
     if (event === 'TOKEN_REFRESHED' && !session) location.reload();
@@ -599,6 +613,28 @@ if (!config?.url || !config?.publishableKey) {
     } catch (error) {
       window.toast(backendError(error));
     }
+  }, true);
+
+  document.getElementById('exportBtn').addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const rows = window.users.map((user) => [
+      user.name,
+      user.identity,
+      user.role,
+      user.placement,
+      user.status,
+    ]);
+    const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const content = [['nama', 'identitas', 'peran', 'penempatan', 'status'], ...rows]
+      .map((row) => row.map(csvCell).join(','))
+      .join('\r\n');
+    const url = URL.createObjectURL(new Blob(['﻿', content], {type: 'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'pengguna-portal.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }, true);
 
   document.getElementById('importBtn').addEventListener('click', (event) => {

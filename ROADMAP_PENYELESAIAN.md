@@ -82,14 +82,18 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Tujuan:** admin dapat menyiapkan data operasional tanpa akses langsung ke database.
 
-- [ ] Pastikan login admin, sesi, logout, role guard, dan tampilan error aman.
+- [ ] Pastikan login admin, sesi, logout, role guard, dan tampilan error aman. Backend mode kini memperlihatkan kegagalan pemulihan sesi/muat profil, bukan diam-diam macet. Login runtime belum bisa diuji tanpa kredensial admin uji.
 - [ ] Uji CRUD tahun ajaran/semester/rombel/ruang/jadwal dan pemeriksaan bentrok.
 - [ ] Uji CRUD pengguna, impor/ekspor bila memang diperlukan, penempatan siswa/guru, status akun, dan reset sandi.
 - [ ] Hapus/matikan data contoh dari alur produksi; mode pratinjau harus jelas dan tidak tampak sebagai data nyata.
-- [ ] Validasi semua form, konfirmasi aksi destruktif, keyboard, fokus, responsivitas, dan aksesibilitas dasar.
+- [ ] Validasi semua form, konfirmasi aksi destruktif, keyboard, fokus, responsivitas, dan aksesibilitas dasar. Form pengguna mode backend tak lagi menampilkan status yang tidak ikut disimpan; status tetap diubah melalui aksi terpisah. Label mode pratinjau menjelaskan localStorage. Browser lokal memverifikasi tambah demo dan label penyimpanan lokal.
 - [ ] Uji browser sasaran dan jalur deploy `/admin/`; pastikan konfigurasi backend tak dapat tertukar dengan staging/produksi.
 
 **Kriteria selesai:** semua tindakan admin diuji pada staging; tidak ada tombol yang hanya mengubah localStorage ketika aplikasi ditandai terhubung.
+
+**Progres:** guard error login/pemulihan sesi dan tampilan mode/pratinjau diperjelas; status form backend dipisahkan dari mutasi status; ekspor backend menggunakan profil hasil fetch, bukan seed demo. `node --check web/admin/backend.js` lulus; browser lokal memverifikasi mode pratinjau. Tes runtime admin/Edge Function/database tetap perlu akun uji.
+
+| 2026-12-18 | Tahap 4 berjalan | Perbaikan guard sesi admin, field status yang tidak tersimpan, label mode pratinjau, dan ekspor database agar hanya memakai hasil fetch backend. | `node --check web/admin/backend.js` lulus; browser lokal memverifikasi tambah pengguna demo hanya di localStorage; `flutter test --dart-define=DEMO_MODE=true`: 22 lulus. | Tidak menguji login/database admin production. Deno tidak tersedia untuk type-check Edge Function. CRUD akademik dan admin memerlukan akun staging. |
 
 ## Tahap 5 — Poles tampilan dan pengalaman HP
 
