@@ -100,7 +100,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Tujuan:** UI nyaman, terbaca, dan operasional di layar kecil.
 
-**Progres terverifikasi:** layar login lulus widget test pada 320×568 dengan skala teks 1.3; 3 overflow horizontal diperbaiki (`5481d09`). Suite terbaru: 23 test lulus, termasuk input nilai guru pada layar sempit. Analyzer: 22 info deprecation, tanpa warning/error; APK debug berhasil dibangun dan ZIP valid. Belum ada audit menyeluruh layar lain. Tes 320×568/skala teks 1.3 pada input nilai guru menemukan dan memperbaiki overflow kartu skor serta heading rubrik; regresi input nilai lulus. Layar lain masih perlu diaudit.
+**Progres terverifikasi:** layar login lulus widget test pada 320×568 dengan skala teks 1.3; 3 overflow horizontal diperbaiki (`5481d09`). Suite terbaru: 23 test lulus, termasuk input nilai guru pada layar sempit. Analyzer: 22 info deprecation, tanpa warning/error; APK debug berhasil dibangun dan ZIP valid. Tes 320×568/skala teks 1.3 pada input nilai guru menemukan dan memperbaiki overflow kartu skor serta heading rubrik; regresi input nilai lulus. Tes dashboard siswa 320×568 menemukan overflow di header dan kartu statistik; perbaikan belum diterapkan karena ada beberapa pemicu terpisah. Layar lain belum diaudit.
 
 
 - [ ] Uji login, dashboard, navigasi, daftar/detail, form, dialog, dan unggah berkas pada lebar HP kecil hingga tablet.
