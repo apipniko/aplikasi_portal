@@ -94,6 +94,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 **Progres:** guard error login/pemulihan sesi dan tampilan mode/pratinjau diperjelas; status form backend dipisahkan dari mutasi status; ekspor backend menggunakan profil hasil fetch, bukan seed demo. `node --check web/admin/backend.js` lulus; browser lokal memverifikasi mode pratinjau. Tes runtime admin/Edge Function/database tetap perlu akun uji.
 
 | 2026-12-18 | Tahap 4 berjalan | Perbaikan guard sesi admin, field status yang tidak tersimpan, label mode pratinjau, dan ekspor database agar hanya memakai hasil fetch backend. | `node --check web/admin/backend.js` lulus; browser lokal memverifikasi tambah pengguna demo hanya di localStorage; `flutter test --dart-define=DEMO_MODE=true`: 22 lulus. | Tidak menguji login/database admin production. Deno tidak tersedia untuk type-check Edge Function. CRUD akademik dan admin memerlukan akun staging. |
+| 2026-12-18 | Tahap 5 berjalan | Perbaikan overflow halaman login pada lebar 320px dan skala teks 1.3. | `flutter test --dart-define=DEMO_MODE=true`: 23 lulus; analyzer 22 info deprecation tanpa warning/error; APK debug ZIP valid. | Belum ada emulator/HP fisik untuk uji layar lain, keyboard, orientasi. Supabase local tidak dapat start tanpa Docker/Podman; project tertaut CLI adalah remote production, tidak disentuh. |
 
 ## Tahap 5 — Poles tampilan dan pengalaman HP
 

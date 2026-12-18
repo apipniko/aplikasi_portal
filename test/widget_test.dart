@@ -51,6 +51,28 @@ void main() {
     );
   });
 
+  testWidgets('login fits a narrow phone with larger text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(const MadaniApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nomor induk'), findsOneWidget);
+    expect(find.text('Masuk ke Portal'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Butuh Bantuan'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Butuh Bantuan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('teacher materials can show empty state without session', (
     tester,
   ) async {

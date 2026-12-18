@@ -170,13 +170,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            const Expanded(
-              child: _FieldLabel(
-                icon: Icons.password_outlined,
-                label: 'PIN / Kata Sandi Masuk',
-              ),
+            const _FieldLabel(
+              icon: Icons.password_outlined,
+              label: 'PIN / Kata Sandi Masuk',
             ),
             TextButton(
               onPressed: () => _showHelp(context),
@@ -250,11 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (!formKey.currentState!.validate()) return;
                     setState(() => isSubmitting = true);
                     try {
-                      await widget.onLogin(
-                        context,
-                        id.text.trim(),
-                        pin.text,
-                      );
+                      await widget.onLogin(context, id.text.trim(), pin.text);
                     } finally {
                       if (mounted) setState(() => isSubmitting = false);
                     }
@@ -267,29 +264,35 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               elevation: 2,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (isSubmitting) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (isSubmitting) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text('Memeriksa akun...'),
-                ] else ...[
-                  const Text(
-                    'Masuk ke Portal',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward, size: 20),
+                    const SizedBox(width: 8),
+                    const Text('Memeriksa akun...'),
+                  ] else ...[
+                    const Text(
+                      'Masuk ke Portal',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward, size: 20),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -303,9 +306,9 @@ class _LoginScreenState extends State<LoginScreen> {
       color: _surfaceLow,
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Row(
-      children: [
-        ClipRRect(
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final image = ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Image.asset(
             'assets/images/login_classroom.png',
@@ -313,38 +316,48 @@ class _LoginScreenState extends State<LoginScreen> {
             height: 64,
             fit: BoxFit.cover,
           ),
-        ),
-        const SizedBox(width: 12),
-        const Expanded(
-          child: Column(
+        );
+        const copy = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Portal Akademik',
+              style: TextStyle(
+                color: portalGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Akses jadwal, materi, tugas, dan informasi sekolah.',
+              style: TextStyle(
+                color: _surfaceVariant,
+                fontSize: 13,
+                height: 1.35,
+              ),
+            ),
+            SizedBox(height: 3),
+            Text(
+              'SD Muhammadiyah Tamantirto',
+              style: TextStyle(color: _surfaceVariant, fontSize: 11),
+            ),
+          ],
+        );
+        if (constraints.maxWidth < 280) {
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Portal Akademik',
-                style: TextStyle(
-                  color: portalGreen,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Akses jadwal, materi, tugas, dan informasi sekolah.',
-                style: TextStyle(
-                  color: _surfaceVariant,
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-              ),
-              SizedBox(height: 3),
-              Text(
-                'SD Muhammadiyah Tamantirto',
-                style: TextStyle(color: _surfaceVariant, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-      ],
+            children: [image, const SizedBox(height: 12), copy],
+          );
+        }
+        return Row(
+          children: [
+            image,
+            const SizedBox(width: 12),
+            const Expanded(child: copy),
+          ],
+        );
+      },
     ),
   );
 
@@ -440,20 +453,26 @@ class _LoginScreenState extends State<LoginScreen> {
         Icon(icon, color: portalGreen, size: 18),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _onSurface,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: _onSurface,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                detail,
+                style: const TextStyle(color: _surfaceVariant, fontSize: 10),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          detail,
-          style: const TextStyle(color: _surfaceVariant, fontSize: 10),
         ),
       ],
     ),
