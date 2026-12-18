@@ -20,6 +20,8 @@ function showCredentialDialog(identity, password) {
 const config = window.ADMIN_BACKEND_CONFIG;
 if (!config?.url || !config?.publishableKey) {
   document.getElementById('storageLabel').textContent = 'Mode pratinjau browser';
+  document.documentElement.classList.add('admin-ready');
+  document.getElementById('adminStartup')?.remove();
 } else {
   const supabase = createClient(config.url, config.publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true },
@@ -31,7 +33,7 @@ if (!config?.url || !config?.publishableKey) {
   gate.querySelector('img').src = '../../assets/images/school_logo.png';
   document.body.append(gate);
   main.style.visibility = 'hidden';
-  document.getElementById('storageLabel').textContent = 'Terhubung ke database';
+  document.getElementById('storageLabel').textContent = 'Menunggu login admin';
   document.getElementById('statusField').hidden = true;
   document.querySelector('#userForm > p').textContent = 'Status akun diubah melalui tombol Aktifkan/Nonaktifkan pada daftar.';
   document.querySelector('.notice .tag').textContent = 'Database terhubung';
@@ -112,6 +114,8 @@ if (!config?.url || !config?.publishableKey) {
       document.querySelector('.profile-copy b').textContent = profile.full_name || 'Admin Portal';
       gate.remove();
       main.style.visibility = 'visible';
+      document.documentElement.classList.add('admin-ready');
+      document.getElementById('adminStartup')?.remove();
       return true;
     } catch (error) {
       errorBox.textContent = `Data admin gagal dimuat: ${backendError(error)}`;
