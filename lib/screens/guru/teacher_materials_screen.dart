@@ -20,12 +20,16 @@ class TeacherMaterialsScreen extends StatefulWidget {
 
 class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   bool showTasks = false;
+  bool showAssignmentManagement = false;
   String selectedSubject = 'Semua';
   String selectedSubmissionStatus = 'Terkumpul';
   Future<List<Map<String, dynamic>>> materialsFuture = Future.value(const []);
   Future<List<Map<String, dynamic>>> assignmentsFuture = Future.value(const []);
   Future<List<String>> subjectsFuture = Future.value(const []);
   Future<List<Map<String, dynamic>>> classroomsFuture = Future.value(const []);
+  Future<List<Map<String, dynamic>>> managedAssignmentsFuture = Future.value(
+    const [],
+  );
 
   @override
   void initState() {
@@ -40,6 +44,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   void _reload() {
     materialsFuture = PortalRepository().teacherMaterials();
     assignmentsFuture = PortalRepository().teacherSubmissions();
+    managedAssignmentsFuture = PortalRepository().teacherAssignments();
     subjectsFuture = PortalRepository().teacherSubjects();
     classroomsFuture = PortalRepository().teacherClassrooms();
   }
@@ -238,7 +243,10 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 icon: Icons.menu_book,
                 label: 'Materi Ajar',
                 count: PortalRepository.hasActiveSession ? 'DB' : '14',
-                onTap: () => setState(() => showTasks = false),
+                onTap: () => setState(() {
+                  showTasks = false;
+                  showAssignmentManagement = false;
+                }),
               ),
             ),
             Expanded(
@@ -247,7 +255,22 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 icon: Icons.assignment_late,
                 label: 'Tugas Masuk',
                 count: PortalRepository.hasActiveSession ? 'DB' : '3',
-                onTap: () => setState(() => showTasks = true),
+                onTap: () => setState(() {
+                  showTasks = true;
+                  showAssignmentManagement = false;
+                }),
+              ),
+            ),
+            Expanded(
+              child: _TabButton(
+                active: showAssignmentManagement,
+                icon: Icons.edit_note,
+                label: 'Kelola Tugas',
+                count: PortalRepository.hasActiveSession ? 'DB' : '0',
+                onTap: () => setState(() {
+                  showTasks = false;
+                  showAssignmentManagement = true;
+                }),
               ),
             ),
           ],
@@ -277,7 +300,69 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         },
       ),
       const SizedBox(height: 12),
-      if (!showTasks) ...[
+      if (showAssignmentManagement) ...[
+        if (PortalRepository.hasActiveSession)
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: managedAssignmentsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _TeacherEmptyState(
+                  text: 'Tugas gagal dimuat: ${snapshot.error}',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              final rows = (snapshot.data ?? []).where((row) {
+                final subject = row['subject_name'] as String? ?? '';
+                return selectedSubject == 'Semua' ||
+                    subject.toLowerCase().contains(
+                      selectedSubject.toLowerCase(),
+                    );
+              }).toList();
+              if (rows.isEmpty) {
+                return _TeacherEmptyState(
+                  text: 'Belum ada tugas untuk dikelola.',
+                  onRetry: () => setState(_reload),
+                );
+              }
+              return Column(
+                children: [
+                  for (final row in rows)
+                    Card(
+                      child: ListTile(
+                        title: Text(row['title'] as String? ?? 'Tugas'),
+                        subtitle: Text(
+                          '${row['subject_name'] ?? 'Mapel'} · ${switch (row['status']) {
+                            'terbit' => 'Terbit',
+                            'ditutup' => 'Ditutup',
+                            _ => 'Draf',
+                          }} · Bobot ${row['weight'] ?? 20}%',
+                        ),
+                        trailing: IconButton(
+                          tooltip: row['status'] == 'ditutup'
+                              ? 'Tugas ditutup; tidak dapat diedit'
+                              : 'Edit tugas',
+                          onPressed: row['status'] == 'ditutup'
+                              ? null
+                              : () => _openForm(
+                                  CreateAssignmentScreen(assignment: row),
+                                ),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          )
+        else
+          _TeacherEmptyState(
+            text: 'Masuk sebagai guru untuk mengelola tugas.',
+            onRetry: () => setState(_reload),
+          ),
+      ] else if (!showTasks) ...[
         if (PortalRepository.hasActiveSession)
           FutureBuilder<List<Map<String, dynamic>>>(
             future: materialsFuture,

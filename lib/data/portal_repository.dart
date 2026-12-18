@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'submission_persistence.dart';
 import 'grade_score.dart';
 import 'assignment_input.dart';
+import 'assignment_payload.dart';
 
 /// Supabase data access for authenticated student and teacher sessions.
 /// Database RLS policies remain the authority for every query and mutation.
@@ -514,6 +515,50 @@ class PortalRepository {
       'due_at': dueAt?.toUtc().toIso8601String(),
       'status': publish ? 'terbit' : 'draft',
     });
+  }
+
+  Future<void> updateAssignment({
+    required String assignmentId,
+    required String classroomId,
+    required String subject,
+    required String title,
+    required String instructions,
+    required String category,
+    required int weight,
+    required bool allowLate,
+    DateTime? dueAt,
+    required String status,
+  }) async {
+    if (!isValidAssignmentInput(
+      subject: subject,
+      title: title,
+      instructions: instructions,
+      weight: weight,
+    )) {
+      throw ArgumentError(
+        'Mapel, judul, petunjuk, dan bobot 0–100 wajib valid.',
+      );
+    }
+    if (!const {'draft', 'terbit', 'ditutup'}.contains(status)) {
+      throw ArgumentError.value(status, 'status', 'Status tugas tidak valid.');
+    }
+    await _client
+        .from('assignments')
+        .update(
+          assignmentEditPayload(
+            subject: subject,
+            title: title,
+            instructions: instructions,
+            category: category,
+            weight: weight,
+            allowLate: allowLate,
+            dueAt: dueAt,
+            status: status,
+          ),
+        )
+        .eq('id', assignmentId)
+        .eq('classroom_id', classroomId)
+        .eq('teacher_id', _userId);
   }
 
   Future<void> submitAssignment({

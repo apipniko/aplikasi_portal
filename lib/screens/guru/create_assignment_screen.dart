@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
+import '../../data/assignment_edit.dart';
 
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
 const _muted = Color(0xFF64748B);
 
 class CreateAssignmentScreen extends StatefulWidget {
-  const CreateAssignmentScreen({super.key});
+  const CreateAssignmentScreen({super.key, this.assignment});
+
+  final Map<String, dynamic>? assignment;
+
   @override
   State<CreateAssignmentScreen> createState() => _CreateAssignmentScreenState();
 }
@@ -38,6 +42,21 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   @override
   void initState() {
     super.initState();
+    final assignment = widget.assignment;
+    if (assignment != null) {
+      final values = assignmentEditValues(assignment);
+      titleController.text = values['title'] as String;
+      instructionsController.text = values['instructions'] as String;
+      selectedClassroomId = values['classroom_id'] as String?;
+      subject = values['subject_name'] as String;
+      weight = values['weight'] as int;
+      allowLate = values['allow_late'] as bool;
+      publishAssignment = values['status'] == 'terbit';
+      final dueAt = values['due_at'] as DateTime?;
+      if (dueAt != null) dueDate = dueAt.toLocal();
+      final categoryIndex = categories.indexOf(values['category'] as String);
+      if (categoryIndex >= 0) category = categoryIndex;
+    }
     classroomsFuture = PortalRepository().teacherClassrooms();
     subjectsFuture = PortalRepository().teacherSubjects();
   }
@@ -72,26 +91,53 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
       _message('Petunjuk penugasan wajib diisi.');
       return;
     }
+    if (widget.assignment != null &&
+        widget.assignment!['status'] == 'ditutup') {
+      _message('Tugas yang ditutup tidak dapat diedit.');
+      return;
+    }
     setState(() => saving = true);
     try {
-      await PortalRepository().createAssignment(
-        classroomId: selectedClassroomId!,
-        subject: subject,
-        title: titleController.text,
-        instructions: instructionsController.text,
-        category: categories[category],
-        weight: weight,
-        allowLate: allowLate,
-        dueAt: DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59),
-        publish: publishAssignment,
-      );
+      final repository = PortalRepository();
+      final assignmentId = widget.assignment?['id'] as String?;
+      if (widget.assignment != null && assignmentId == null) {
+        throw ArgumentError('ID tugas tidak tersedia untuk edit.');
+      }
+      if (assignmentId == null) {
+        await repository.createAssignment(
+          classroomId: selectedClassroomId!,
+          subject: subject,
+          title: titleController.text,
+          instructions: instructionsController.text,
+          category: categories[category],
+          weight: weight,
+          allowLate: allowLate,
+          dueAt: DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59),
+          publish: publishAssignment,
+        );
+      } else {
+        await repository.updateAssignment(
+          assignmentId: assignmentId,
+          classroomId: selectedClassroomId!,
+          subject: subject,
+          title: titleController.text,
+          instructions: instructionsController.text,
+          category: categories[category],
+          weight: weight,
+          allowLate: allowLate,
+          dueAt: DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59),
+          status: publishAssignment ? 'terbit' : 'draft',
+        );
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            publishAssignment
-                ? 'Penugasan berhasil diterbitkan.'
-                : 'Draf penugasan berhasil disimpan.',
+            widget.assignment == null
+                ? (publishAssignment
+                      ? 'Penugasan berhasil diterbitkan.'
+                      : 'Draf penugasan berhasil disimpan.')
+                : 'Perubahan tugas berhasil disimpan.',
           ),
         ),
       );
@@ -120,11 +166,13 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
         tooltip: 'Kembali',
         icon: const Icon(Icons.arrow_back),
       ),
-      title: const Column(
+      title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Buat Penugasan Baru',
+            widget.assignment == null
+                ? 'Buat Penugasan Baru'
+                : 'Edit Penugasan',
             style: TextStyle(
               color: _ink,
               fontSize: 18,
@@ -132,7 +180,9 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             ),
           ),
           Text(
-            'Pilih rombel dan lengkapi detail penugasan',
+            widget.assignment == null
+                ? 'Pilih rombel dan lengkapi detail penugasan'
+                : 'Perbarui detail penugasan',
             style: TextStyle(color: _muted, fontSize: 11),
           ),
         ],
