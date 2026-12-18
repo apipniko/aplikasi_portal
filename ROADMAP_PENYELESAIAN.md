@@ -76,7 +76,7 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Kriteria selesai:** alur end-to-end setiap role lulus dengan data staging; perubahan bertahan setelah aplikasi dimulai ulang; kegagalan jaringan tidak menimbulkan kehilangan/duplikasi data.
 
-**Progres:** irisan selesai: refresh filter kiriman guru; rollback file baru saat penyimpanan kiriman gagal; status submit/retry akurat, validasi ukuran, retensi lampiran, dan validasi input tugas; nama guru pada materi; jadwal Senin–Jumat; validasi skor. Tahap belum selesai: verifikasi runtime login/RLS/Storage dan alur end-to-end tiap role butuh staging/akun uji.
+**Progres:** irisan selesai: refresh filter kiriman guru; rollback file baru saat penyimpanan kiriman gagal; status submit/retry akurat, validasi ukuran, retensi lampiran, dan validasi input tugas; nama guru pada materi; jadwal Senin–Jumat; validasi skor. Tahap belum selesai: verifikasi runtime login/RLS/Storage, CRUD edit tugas pada backend, dan alur end-to-end tiap role butuh staging/akun uji. Risiko grading atomik tetap terbuka.
 
 ## Tahap 4 — Lengkapi admin web
 
