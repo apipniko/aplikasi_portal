@@ -87,6 +87,12 @@ void main() {
   testWidgets('grading predicate updates when teacher changes score', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(const MaterialApp(home: GradeSubmissionScreen()));
 
     await tester.scrollUntilVisible(
@@ -100,6 +106,7 @@ void main() {
 
     expect(find.text('Mumtaz (A)'), findsOneWidget);
     expect(find.text('Di atas KKM'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
