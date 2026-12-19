@@ -115,6 +115,12 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Tujuan:** pastikan paket bekerja di HP nyata dan sesuai kebutuhan sekolah.
 
+**Progres terverifikasi:** lisensi SDK diterima dengan `sdkmanager --sdk_root=... --licenses` (Flutter doctor belum menemukan sdkmanager karena tata letak cmdline-tools nonstandar). AVD `Medium_Phone` boot; APK debug demo terbaru berhasil dipasang dan `MainActivity` bertahan. Setelah startup lambat, screenshot menunjukkan layar login normal; tidak ada exception AndroidRuntime/Flutter di logcat. Smoke test berhenti di login, tidak memakai akun/data sekolah. Rotasi/jaringan/berkas belum teruji. APK memakai `applicationId com.example.apk_sd_muh_tamantirto` dan debug signing; bukan kandidat distribusi. Tidak ada HP fisik terhubung.
+
+
+**Progres terverifikasi tanpa backend:** lisensi Android diterima melalui `sdkmanager --sdk_root=... --licenses`; AVD `Medium_Phone` boot ke `emulator-5554`; APK demo/debug dipasang berhasil dan `MainActivity` berjalan. Screenshot menunjukkan layar login; emulator sempat menampilkan dialog System UI tidak merespons, pulih setelah memilih Wait, layar login kembali terlihat. Belum login karena APK demo tidak memakai akun/backend staging. APK saat diuji masih memakai applicationId `com.example.apk_sd_muh_tamantirto` dan debug signing.
+
+
 - [ ] Lengkapi lisensi/toolchain Android; buat APK debug/staging dengan konfigurasi backend yang benar.
 - [ ] Instal di minimal satu HP Android fisik; uji Wi-Fi/data seluler, jaringan putus/sambung, rotasi/orientasi, dan penyimpanan berkas.
 - [ ] Uji siswa dan guru menggunakan akun uji; jangan memasukkan data anak nyata sebelum persetujuan dan kontrol akses disetujui.
