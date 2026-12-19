@@ -464,9 +464,13 @@ class _StudentHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final headerHeight = MediaQuery.textScalerOf(context).scale(14) > 16
+        ? 80.0
+        : 64.0;
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      height: headerHeight,
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 16),
       decoration: const BoxDecoration(
         color: Color(0xF2F7F8F5),
         boxShadow: [
@@ -491,12 +495,12 @@ class _StudentHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Beranda Siswa',
                   style: TextStyle(
                     color: _ink,
@@ -504,30 +508,32 @@ class _StudentHeader extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(height: 2),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 6,
-                      height: 6,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: _green,
-                          shape: BoxShape.circle,
+                if (!narrow) ...[
+                  SizedBox(height: 2),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 6,
+                        height: 6,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: _green,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(width: 5),
-                    Text(
-                      'SD Muh Tamantirto',
-                      style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                      SizedBox(width: 5),
+                      Text(
+                        'SD Muh Tamantirto',
+                        style: TextStyle(
+                          color: Colors.black54,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -632,93 +638,116 @@ class _StatsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _StatCard(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cards = [
+              _StatCard(
                 icon: Icons.calendar_today,
-                iconBackground: Color(0xFFE0F2FE),
+                iconBackground: const Color(0xFFE0F2FE),
                 iconColor: _blue,
                 badge: 'Hari ini',
-                badgeBackground: Color(0xFFE7EEFF),
+                badgeBackground: const Color(0xFFE7EEFF),
                 badgeColor: _ink,
                 value: '$scheduleCount Mapel',
                 detail: 'Jadwal terdaftar hari ini',
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatCard(
+              _StatCard(
                 icon: Icons.assignment,
-                iconBackground: Color(0xFFFEF3C7),
-                iconColor: Color(0xFF855300),
+                iconBackground: const Color(0xFFFEF3C7),
+                iconColor: const Color(0xFF855300),
                 badge: 'Aktif',
-                badgeBackground: Color(0xFFFEF3C7),
-                badgeColor: Color(0xFF855300),
+                badgeBackground: const Color(0xFFFEF3C7),
+                badgeColor: const Color(0xFF855300),
                 value: '$taskCount Tugas',
                 detail: 'Perlu diselesaikan',
-                detailColor: Color(0xFF855300),
+                detailColor: const Color(0xFF855300),
               ),
-            ),
-          ],
+            ];
+            if (constraints.maxWidth < 360) {
+              return Column(
+                children: [cards[0], const SizedBox(height: 8), cards[1]],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: cards[0]),
+                const SizedBox(width: 8),
+                Expanded(child: cards[1]),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration,
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5EE),
-                  borderRadius: BorderRadius.circular(12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 360;
+            final detail = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Capaian Belajar Rata-Rata',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                child: const Icon(Icons.workspace_premium, color: _primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 5,
                   children: [
                     Text(
-                      'Capaian Belajar Rata-Rata',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.black54,
-                        fontWeight: FontWeight.w600,
+                      average?.toStringAsFixed(1) ?? 'Belum ada nilai',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: _ink,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          average?.toStringAsFixed(1) ?? 'Belum ada nilai',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: _ink,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        SizedBox(width: 5),
-                        Text(
-                          '/ 100',
-                          style: TextStyle(fontSize: 11, color: Colors.black45),
-                        ),
-                      ],
+                    const Text(
+                      '/ 100',
+                      style: TextStyle(fontSize: 11, color: Colors.black45),
                     ),
                   ],
                 ),
+              ],
+            );
+            final badge = _Pill(
+              text: 'Sangat Baik',
+              background: const Color(0xFFE8F5EE),
+              foreground: _primary,
+            );
+            if (compact) {
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: _cardDecoration,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.workspace_premium, color: _primary),
+                    const SizedBox(height: 8),
+                    detail,
+                    const SizedBox(height: 8),
+                    badge,
+                  ],
+                ),
+              );
+            }
+            return Container(
+              padding: const EdgeInsets.all(16),
+              decoration: _cardDecoration,
+              child: Row(
+                children: [
+                  const Icon(Icons.workspace_premium, color: _primary),
+                  const SizedBox(width: 12),
+                  Expanded(child: detail),
+                  const SizedBox(width: 8),
+                  badge,
+                ],
               ),
-              _Pill(
-                text: 'Sangat Baik',
-                background: Color(0xFFE8F5EE),
-                foreground: _primary,
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ],
     );

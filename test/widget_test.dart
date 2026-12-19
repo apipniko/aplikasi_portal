@@ -5,6 +5,7 @@ import 'package:apk_sd_muh_tamantirto/main.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/grade_submission_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_materials_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/siswa/pending_assignments_screen.dart';
+import 'package:apk_sd_muh_tamantirto/screens/siswa/student_dashboard_screen.dart';
 
 class _EmptyAsyncStorage extends GotrueAsyncStorage {
   const _EmptyAsyncStorage();
@@ -82,6 +83,23 @@ void main() {
     await tester.tap(find.text('Tugas Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada kiriman pada status ini.'), findsOneWidget);
+  });
+
+  testWidgets('student dashboard fits a narrow phone with larger text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: StudentDashboardScreen())),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('grading predicate updates when teacher changes score', (
