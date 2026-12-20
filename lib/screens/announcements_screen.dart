@@ -20,7 +20,9 @@ class AnnouncementsScreen extends StatefulWidget {
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   bool ptsExpanded = false;
   String selectedCategory = 'all';
-  late Future<List<Map<String, dynamic>>> announcementsFuture;
+  Future<List<Map<String, dynamic>>> announcementsFuture = Future.value(
+    const [],
+  );
   final bool demoMode = const bool.fromEnvironment(
     'DEMO_MODE',
     defaultValue: false,
@@ -29,7 +31,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   @override
   void initState() {
     super.initState();
-    announcementsFuture = PortalRepository().announcements();
+    if (PortalRepository.hasActiveSession) {
+      announcementsFuture = PortalRepository().announcements();
+    }
   }
 
   static const categories = [
@@ -234,9 +238,13 @@ class _InfoHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final headerHeight = MediaQuery.textScalerOf(context).scale(14) > 16
+        ? 80.0
+        : 64.0;
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      height: headerHeight,
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 16),
       decoration: const BoxDecoration(
         color: Color(0xF2F7F8F5),
         boxShadow: [
@@ -261,12 +269,12 @@ class _InfoHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Info Pengumuman',
                   style: TextStyle(
                     color: _ink,
@@ -274,30 +282,32 @@ class _InfoHeader extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(height: 2),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 6,
-                      height: 6,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: _green,
-                          shape: BoxShape.circle,
+                if (!narrow) ...[
+                  SizedBox(height: 2),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 6,
+                        height: 6,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: _green,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(width: 5),
-                    Text(
-                      'SD Muh Tamantirto',
-                      style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                      SizedBox(width: 5),
+                      Text(
+                        'SD Muh Tamantirto',
+                        style: TextStyle(
+                          color: Colors.black54,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -460,17 +470,17 @@ class _PtsHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              const Expanded(
-                child: _SmallPill(
-                  text: 'PENGUMUMAN PENTING',
-                  background: _gold,
-                  foreground: _ink,
-                  icon: Icons.priority_high,
-                ),
+              const _SmallPill(
+                text: 'PENGUMUMAN PENTING',
+                background: _gold,
+                foreground: _ink,
+                icon: Icons.priority_high,
               ),
-              const SizedBox(width: 8),
               const Text(
                 'No: 114/SDM-TMT/II/2025',
                 style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 9),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:apk_sd_muh_tamantirto/main.dart';
+import 'package:apk_sd_muh_tamantirto/screens/announcements_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/grade_submission_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_materials_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/siswa/pending_assignments_screen.dart';
@@ -71,6 +72,38 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('Butuh Bantuan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('announcements fit a narrow phone with larger text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(const MaterialApp(home: AnnouncementsScreen()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('login landscape keeps the submit action reachable', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(const MadaniApp());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Masuk ke Portal'));
+    expect(find.text('Masuk ke Portal'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
