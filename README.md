@@ -29,6 +29,10 @@ Salin `web/admin/backend-config.example.js` menjadi `web/admin/backend-config.js
 
 Publishable key boleh berada di klien karena akses dibatasi melalui RLS. Jangan pernah menaruh service-role key atau secret key di Flutter, browser, atau repositori.
 
+## Persiapan rilis dan operasi
+
+Gate Android signing, deploy, backup/restore, dan rollback ada di [docs/RELEASE_OPERATIONS.md](docs/RELEASE_OPERATIONS.md). APK release yang memakai debug signing bukan artefak distribusi.
+
 ## Status kesiapan
 
 Backend Supabase dan alur inti sudah tersedia, tetapi proyek masih memerlukan validasi data sekolah, uji integrasi dan akses berbasis peran, serta konfigurasi signing Android sebelum distribusi produksi. Data pada mode demo adalah contoh dan bukan data resmi.

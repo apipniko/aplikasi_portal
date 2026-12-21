@@ -129,11 +129,16 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 
 **Tujuan:** rilis dapat dibangun, dipasang, dipulihkan, dan dipantau dengan aman.
 
-- [ ] Konfigurasi signing Android dan penyimpanan kunci di luar repo; atur versi/build number.
+**Progres lokal:** release APK demo berhasil dibangun (53.8 MB), ZIP valid, `aapt` membaca `applicationId com.example.apk_sd_muh_tamantirto`, version `1.0.0+1`, minSdk 24, targetSdk 36; `apksigner` berhasil memverifikasi APK tetapi signer masih debug. Panduan gate rilis/operasi ada di `docs/RELEASE_OPERATIONS.md` dan ditautkan dari README. Analyzer sebelumnya tanpa warning/error (22 info deprecation), 26 test lulus. Ini bukan persetujuan rilis; Tahap 6 masih terbuka untuk staging, uji acceptance non-fisik, kebijakan privasi/backup, dan persetujuan sekolah.
+
+
+- [ ] Ganti applicationId contoh dengan ID yang disetujui; siapkan release signing keystore/secret CI di luar repo dan atur versi/build number.
 - [ ] Siapkan environment production terpisah; tinjau migrasi dan jalankan dengan backup/rollback plan.
 - [ ] Verifikasi domain/HTTPS, redirect Auth, CORS, konfigurasi Edge Functions, storage limits, dan kebijakan backup.
-- [ ] Jalankan analyzer, test, build release, pemeriksaan dependency/secrets, dan smoke test rilis.
-- [ ] Tulis panduan deploy, bootstrap admin, reset akses, backup/restore, penanganan insiden, dan dukungan pengguna.
+- [x] Jalankan analyzer, test, build APK release demo, pemeriksaan dependency/secrets. APK verified tetapi memakai debug signer; dependency audit menemukan `cupertino_icons` dibatasi pubspec dan satu locked transitive dependency yang dapat di-upgrade.
+- [ ] Smoke-test APK release dengan konfigurasi staging yang benar; build demo tanpa backend bukan verifikasi rilis.
+- [x] Tulis panduan gate deploy, bootstrap/admin access, signing, backup/restore, penanganan insiden, dan rollback di `docs/RELEASE_OPERATIONS.md`.
+- [ ] Isi SOP operasional dengan owner sekolah, jadwal/retensi backup, RPO/RTO, dan jalur dukungan yang telah disetujui.
 - [ ] Rilis terbatas; pantau error dan siapkan prosedur rollback.
 
 **Kriteria selesai:** build release terverifikasi; kredensial/signing aman; owner menyetujui rilis dan prosedur operasi tersedia.
