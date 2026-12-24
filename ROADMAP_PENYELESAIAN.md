@@ -132,11 +132,11 @@ Dokumen kerja bertahap untuk menyelesaikan aplikasi Flutter, admin web, dan back
 **Progres lokal:** release APK demo berhasil dibangun (53.8 MB), ZIP valid, `aapt` membaca `applicationId com.example.apk_sd_muh_tamantirto`, version `1.0.0+1`, minSdk 24, targetSdk 36; `apksigner` berhasil memverifikasi APK tetapi signer masih debug. Panduan gate rilis/operasi ada di `docs/RELEASE_OPERATIONS.md` dan ditautkan dari README. Analyzer sebelumnya tanpa warning/error (22 info deprecation), 26 test lulus. Ini bukan persetujuan rilis; Tahap 6 masih terbuka untuk staging, uji acceptance non-fisik, kebijakan privasi/backup, dan persetujuan sekolah.
 
 
-- [ ] Ganti applicationId contoh dengan ID yang disetujui; siapkan release signing keystore/secret CI di luar repo dan atur versi/build number.
+- [ ] Ganti applicationId contoh dengan ID yang disetujui; pemilik rilis siapkan release keystore/secret CI di luar repo dan atur versi/build number. Gradle sekarang menolak release build bila signing tidak tersedia.
 - [ ] Siapkan environment production terpisah; tinjau migrasi dan jalankan dengan backup/rollback plan.
 - [ ] Verifikasi domain/HTTPS, redirect Auth, CORS, konfigurasi Edge Functions, storage limits, dan kebijakan backup.
-- [x] Jalankan analyzer, test, build APK release demo, pemeriksaan dependency/secrets. APK verified tetapi memakai debug signer; dependency audit menemukan `cupertino_icons` dibatasi pubspec dan satu locked transitive dependency yang dapat di-upgrade.
-- [ ] Smoke-test APK release dengan konfigurasi staging yang benar; build demo tanpa backend bukan verifikasi rilis.
+- [x] Jalankan analyzer, test, build APK release demo lama, pemeriksaan dependency/secrets. APK lama verified tetapi memakai debug signer. Dependency audit menemukan `cupertino_icons` dibatasi pubspec dan satu locked transitive dependency yang dapat di-upgrade. Setelah fail-closed signing diterapkan, build release tanpa secrets gagal sebagaimana dirancang.
+- [ ] Build dan smoke-test APK release dengan signing yang disetujui serta konfigurasi staging; build demo tanpa backend bukan verifikasi rilis.
 - [x] Tulis panduan gate deploy, bootstrap/admin access, signing, backup/restore, penanganan insiden, dan rollback di `docs/RELEASE_OPERATIONS.md`.
 - [ ] Isi SOP operasional dengan owner sekolah, jadwal/retensi backup, RPO/RTO, dan jalur dukungan yang telah disetujui.
 - [ ] Rilis terbatas; pantau error dan siapkan prosedur rollback.

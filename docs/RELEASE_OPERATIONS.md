@@ -13,7 +13,7 @@ Dokumen ini bukan persetujuan rilis. Jangan distribusikan APK hasil `--release` 
 
 1. Pemilik rilis memilih `applicationId` permanen dan membuat upload/release keystore secara lokal dengan Android Studio/`keytool`.
 2. Simpan keystore dan password di password manager/secret manager atau lokasi terenkripsi di luar repo. Jangan kirim rahasia melalui chat, jangan commit keystore atau `key.properties`.
-3. Konfigurasikan Gradle signing dari secret environment CI atau file lokal yang di-ignore Git; hentikan build rilis bila secret tidak tersedia. Debug signing hanya untuk pengembangan.
+3. Konfigurasikan Gradle signing melalui environment CI `ANDROID_KEYSTORE_FILE`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`; build release sengaja gagal bila ada nilai kosong atau file keystore tidak ditemukan, sementara build debug tetap memakai debug signing.
 4. Atur `version`/build number unik di `pubspec.yaml`; catat hash artifact, versi, signer, dan pemilik akses kunci.
 5. Verifikasi hasil dengan `apksigner verify --verbose <apk>` dan `aapt dump badging <apk>`; pastikan package ID, min/target SDK, versi, dan signer sesuai persetujuan.
 6. Uji restore akses signing dari secret manager sebelum rilis pertama. Batasi akses; dokumentasikan rotasi/recovery sesuai kebijakan distribusi yang dipilih.
@@ -42,5 +42,5 @@ Dokumen ini bukan persetujuan rilis. Jangan distribusikan APK hasil `--release` 
 ## Status repo (belum siap rilis)
 
 - Belum ada package ID final maupun release keystore/secret CI.
-- Release APK yang terakhir dibangun berhasil secara teknis, tetapi `apksigner` mengonfirmasi debug signing; jangan distribusikan.
+- APK demo lama pernah dibangun dengan debug signing; jangan distribusikan. Build baru sekarang fail-closed sampai signing environment dikonfigurasi.
 - Proyek staging, akun uji, persetujuan privasi/retensi, dan backup/restore belum diverifikasi.
