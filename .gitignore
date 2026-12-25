@@ -57,6 +57,9 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Android/Gradle build artifacts
+/android/build/
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
