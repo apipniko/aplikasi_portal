@@ -44,3 +44,8 @@ Dokumen ini bukan persetujuan rilis. Jangan distribusikan APK hasil `--release` 
 - Belum ada package ID final maupun release keystore/secret CI.
 - APK demo lama pernah dibangun dengan debug signing; jangan distribusikan. Build baru sekarang fail-closed sampai signing environment dikonfigurasi.
 - Proyek staging, akun uji, persetujuan privasi/retensi, dan backup/restore belum diverifikasi.
+
+
+## Pembaruan APK sideload
+
+Gunakan `supabase/update-manifest.example.json` sebagai contoh manifest dan sajikan sebagai `update.json` melalui hosting HTTPS. Build klien dengan `--dart-define=APK_UPDATE_MANIFEST_URL=https://<host>/update.json`. Manifest memuat `versionCode`, `versionName`, `apkUrl` HTTPS, `sha256` 64 karakter hex, dan `notes`. APK harus mempertahankan `applicationId` serta release keystore yang sama dan menaikkan `versionCode` setiap rilis. Klien memverifikasi SHA-256 sebelum meminta Android membuka installer; pengguna menyetujui pemasangan. Pengguna juga perlu mengizinkan pemasangan dari aplikasi sumber tersebut. Jangan distribusikan APK debug sebagai rilis produksi: debug signing tidak cocok untuk kanal update yang tahan lama. Release signing tetap fail-closed sampai pemilik menyediakan keystore persisten melalui secret eksternal.
