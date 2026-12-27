@@ -67,6 +67,11 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
           ),
         ));
       }
+      sessions.sort((a, b) {
+        final dayOrder = days.indexOf(a.day).compareTo(days.indexOf(b.day));
+        if (dayOrder != 0) return dayOrder;
+        return a.session.start.compareTo(b.session.start);
+      });
       final visibleDays = sessions.map((item) => item.day).toSet();
       final preferredDay = visibleDays.contains(selectedDay)
           ? selectedDay
@@ -651,131 +656,78 @@ class _LearningSession extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isBreak = session.subject == 'Istirahat';
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3E8E3)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0B000000),
-            blurRadius: 9,
-            offset: Offset(0, 3),
-          ),
-        ],
+        color: isBreak ? const Color(0xFFFFF8E7) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isBreak ? const Color(0xFFF0D99B) : const Color(0xFFE3E8E3),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: session.tint,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'MATA PELAJARAN',
-              style: TextStyle(
-                color: session.accent,
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: .5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            session.title,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 20,
-              height: 1.25,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.meeting_room_outlined, size: 15, color: _blue),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  session.location,
-                  style: const TextStyle(color: Colors.black54, fontSize: 11),
-                ),
-              ),
-              if (session.teacher != null) ...[
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 7),
-                  child: Icon(Icons.circle, size: 4, color: Colors.black26),
-                ),
-                Flexible(
-                  child: Text(
-                    session.teacher!,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(color: Colors.black54, fontSize: 10),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F6F5),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE7E9E7)),
-            ),
-            child: Row(
+          SizedBox(
+            width: 76,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   session.start,
                   style: const TextStyle(
                     color: _ink,
-                    fontSize: 22,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
-                  ),
-                ),
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFE0E4E0)),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_forward,
-                    size: 18,
-                    color: _primary,
-                  ),
-                ),
-                const Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
-                  ),
-                ),
+                const SizedBox(height: 2),
                 Text(
                   session.end,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
                 ),
               ],
             ),
           ),
+          Container(
+            width: 3,
+            height: 42,
+            decoration: BoxDecoration(
+              color: isBreak ? _gold : session.accent,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  session.title,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isBreak
+                      ? 'Waktu istirahat'
+                      : [
+                          session.location,
+                          if (session.teacher != null) session.teacher!,
+                        ].join(' · '),
+                  style: const TextStyle(color: Colors.black54, fontSize: 11),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          if (isBreak)
+            const Icon(Icons.free_breakfast_outlined, color: _brown, size: 19),
         ],
       ),
     );
