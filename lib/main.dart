@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'screens/login_screen.dart';
 import 'screens/portal_routes.dart';
@@ -13,6 +14,7 @@ import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/teacher_gradebook_screen.dart';
 import 'data/portal_repository.dart';
+import 'data/apk_update_service.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabasePublishableKey = String.fromEnvironment(
@@ -83,77 +85,165 @@ class MadaniApp extends StatelessWidget {
         ),
       ),
     ),
-    home: LoginScreen(
-      onLogin: (context, identity, password) async {
-        if (!backendConfigured) {
-          if (demoMode) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                builder: (_) => const PortalHome(role: 'Siswa'),
-              ),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Backend belum dikonfigurasi untuk aplikasi ini.',
-                ),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-          return;
-        }
-
-        try {
-          final client = Supabase.instance.client;
-          final response = await client.functions.invoke(
-            'identity-sign-in',
-            body: {'identity_number': identity, 'password': password},
-          );
-          if (response.status != 200 || response.data is! Map) {
-            final message = response.data is Map
-                ? response.data['error']?.toString()
-                : null;
-            throw Exception(
-              message ?? 'Nomor identitas atau sandi tidak valid.',
-            );
-          }
-
-          final payload = Map<String, dynamic>.from(response.data as Map);
-          final profile = Map<String, dynamic>.from(payload['profile'] as Map);
-          final role = profile['role'] as String?;
-          if (role == 'admin') {
-            throw Exception('Admin masuk melalui halaman web /admin/.');
-          }
-          final resolvedRole = role == 'guru'
-              ? 'Guru'
-              : role == 'siswa'
-              ? 'Siswa'
-              : null;
-          if (resolvedRole == null) {
-            throw Exception('Peran akun tidak dikenali. Hubungi administrator.');
-          }
-
-          await client.auth.setSession(payload['refresh_token'] as String);
-          if (!context.mounted) return;
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) => PortalHome(role: resolvedRole),
-            ),
-          );
-        } catch (error) {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(error.toString().replaceFirst('Exception: ', '')),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      },
-    ),
+    home: _UpdateShell(child: LoginScreen(onLogin: loginToPortal)),
   );
+}
+
+Future<void> loginToPortal(
+  BuildContext context,
+  String identity,
+  String password,
+) async {
+  if (!backendConfigured) {
+    if (demoMode) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => const PortalHome(role: 'Siswa'),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Backend belum dikonfigurasi untuk aplikasi ini.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+    return;
+  }
+
+  try {
+    final client = Supabase.instance.client;
+    final response = await client.functions.invoke(
+      'identity-sign-in',
+      body: {'identity_number': identity, 'password': password},
+    );
+    if (response.status != 200 || response.data is! Map) {
+      final message = response.data is Map
+          ? response.data['error']?.toString()
+          : null;
+      throw Exception(
+        response.status == 401
+            ? 'NISN/NIP/NBM atau sandi salah'
+            : message ?? 'Login belum dapat diproses. Coba lagi.',
+      );
+    }
+
+    final payload = Map<String, dynamic>.from(response.data as Map);
+    final profile = Map<String, dynamic>.from(payload['profile'] as Map);
+    final role = profile['role'] as String?;
+    if (role == 'admin') {
+      throw Exception('Admin masuk melalui halaman web /admin/.');
+    }
+    final resolvedRole = role == 'guru'
+        ? 'Guru'
+        : role == 'siswa'
+        ? 'Siswa'
+        : null;
+    if (resolvedRole == null) {
+      throw Exception('Peran akun tidak dikenali. Hubungi administrator.');
+    }
+
+    await client.auth.setSession(payload['refresh_token'] as String);
+    if (!context.mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => PortalHome(role: resolvedRole)),
+    );
+  } catch (error) {
+    if (!context.mounted) return;
+    final message = error.toString().replaceFirst('Exception: ', '');
+    if (message == 'NISN/NIP/NBM atau sandi salah') {
+      await showLoginCredentialError(context);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+  }
+}
+
+Future<void> showLoginCredentialError(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (dialogContext) => AlertDialog(
+    title: const Text('Login gagal'),
+    content: const Text('NISN/NIP/NBM atau sandi salah'),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.pop(dialogContext),
+        child: const Text('Coba lagi'),
+      ),
+    ],
+  ),
+);
+
+class _UpdateShell extends StatefulWidget {
+  const _UpdateShell({required this.child});
+  final Widget child;
+  @override
+  State<_UpdateShell> createState() => _UpdateShellState();
+}
+
+class _UpdateShellState extends State<_UpdateShell> {
+  bool checking = false;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: widget.child,
+    floatingActionButton: apkUpdateManifestUrl.isEmpty
+        ? null
+        : FloatingActionButton.small(
+            tooltip: 'Periksa pembaruan',
+            onPressed: checking ? null : _check,
+            child: checking
+                ? const CircularProgressIndicator()
+                : const Icon(Icons.system_update_alt),
+          ),
+  );
+  Future<void> _check() async {
+    setState(() => checking = true);
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final current = int.tryParse(info.buildNumber) ?? 1;
+      final update = await const ApkUpdateService().checkForUpdate(current);
+      if (!mounted) return;
+      if (update == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Aplikasi sudah versi terbaru.')),
+        );
+        return;
+      }
+      final install = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Pembaruan ${update.versionName} tersedia'),
+          content: Text(update.notes),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Nanti'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Unduh & pasang'),
+            ),
+          ],
+        ),
+      );
+      if (install == true) {
+        await const ApkUpdateService().downloadAndInstall(
+          update,
+          currentVersionCode: current,
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Update gagal. Silakan coba lagi.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
+  }
 }
 
 class PortalHome extends StatefulWidget {
@@ -167,6 +257,35 @@ class _PortalHomeState extends State<PortalHome> {
   int selected = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool get isTeacher => widget.role == 'Guru';
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Keluar akun?'),
+        content: const Text('Anda akan kembali ke halaman masuk.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (backendConfigured) await Supabase.instance.client.auth.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => LoginScreen(onLogin: loginToPortal),
+      ),
+      (_) => false,
+    );
+  }
 
   List<Widget> get pages => isTeacher
       ? const [
@@ -187,8 +306,20 @@ class _PortalHomeState extends State<PortalHome> {
     key: _scaffoldKey,
     backgroundColor: const Color(0xFFF7F8F5),
     appBar: isTeacher
-        ? _TeacherHeader(onMenu: () => _scaffoldKey.currentState?.openDrawer())
-        : null,
+        ? _TeacherHeader(
+            onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+            onLogout: () => _confirmLogout(context),
+          )
+        : AppBar(
+            title: const Text('Madani Belajar'),
+            actions: [
+              IconButton(
+                tooltip: 'Keluar akun',
+                onPressed: () => _confirmLogout(context),
+                icon: const Icon(Icons.logout),
+              ),
+            ],
+          ),
     body: SafeArea(top: false, child: pages[selected]),
     drawer: Drawer(
       child: SafeArea(
@@ -291,8 +422,9 @@ class _PortalHomeState extends State<PortalHome> {
 }
 
 class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
-  const _TeacherHeader({required this.onMenu});
+  const _TeacherHeader({required this.onMenu, required this.onLogout});
   final VoidCallback onMenu;
+  final VoidCallback onLogout;
 
   @override
   Size get preferredSize => const Size.fromHeight(76);
@@ -363,6 +495,11 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
               const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Keluar akun',
+                onPressed: onLogout,
+                icon: const Icon(Icons.logout, color: Color(0xFF0D6E3F)),
+              ),
               const CircleAvatar(
                 radius: 16,
                 backgroundColor: Color(0xFF0D6E3F),
