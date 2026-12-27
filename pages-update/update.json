@@ -1,0 +1,7 @@
+{
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://github.com/apipniko/aplikasi_portal/releases/download/v1.0.5-sideload-8/app-debug.apk",
+  "sha256": "935f026a1dd914ef128b19df371dd26e08975e7b46783c76abcc90aeb05903c1",
+  "notes": "Penyegaran tampilan nilai siswa dan perbaikan portal."
+}
