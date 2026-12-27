@@ -56,9 +56,17 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
             ),
           );
         }
-        final rows = (snapshot.data ?? [])
-            .where((row) => (row['weekday'] as num).toInt() == selectedDay + 1)
-            .toList();
+        final rows =
+            (snapshot.data ?? [])
+                .where(
+                  (row) => (row['weekday'] as num).toInt() == selectedDay + 1,
+                )
+                .toList()
+              ..sort(
+                (a, b) => (a['starts_at'] as String).compareTo(
+                  b['starts_at'] as String,
+                ),
+              );
         if (rows.isEmpty) {
           return const _ScheduleNotice(
             message: 'Belum ada jadwal mengajar pada hari ini.',
@@ -70,11 +78,15 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
               _SessionCard(
                 time:
                     '${_time(row['starts_at'])} - ${_time(row['ends_at'])} WIB',
-                session: 'Sesi',
+                session: row['subject_name'] == 'Istirahat'
+                    ? 'Istirahat'
+                    : 'Sesi',
                 title: row['subject_name'] as String,
                 detail:
                     '${_className(row['classrooms'])} · ${_roomName(row['rooms'])}',
-                status: 'Terjadwal',
+                status: row['subject_name'] == 'Istirahat'
+                    ? 'Waktu istirahat'
+                    : 'Terjadwal',
                 color: _green,
               ),
               const SizedBox(height: 8),
@@ -303,121 +315,85 @@ class _SessionCard extends StatelessWidget {
     required this.status,
     required this.color,
   });
+
   final String time, session, title, detail, status;
   final Color color;
+
   @override
   Widget build(BuildContext context) {
-    final timeParts = time.replaceFirst(' WIB', '').split(' - ');
-    final start = timeParts.isNotEmpty ? timeParts.first : time;
-    final end = timeParts.length > 1 ? timeParts.last : '';
+    final parts = time.replaceFirst(' WIB', '').split(' - ');
+    final start = parts.isNotEmpty ? parts.first : time;
+    final end = parts.length > 1 ? parts.last : '';
+    final isBreak = session == 'Istirahat';
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3E8E3)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0B000000),
-            blurRadius: 9,
-            offset: Offset(0, 3),
-          ),
-        ],
+        color: isBreak ? const Color(0xFFFFF8E7) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isBreak ? const Color(0xFFF0D99B) : const Color(0xFFE3E8E3),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5EE),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              session.toUpperCase(),
-              style: const TextStyle(
-                color: _green,
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: .5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 20,
-              height: 1.25,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.meeting_room_outlined, size: 15, color: _green),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  detail,
-                  style: const TextStyle(color: _muted, fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F6F5),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE7E9E7)),
-            ),
-            child: Row(
+          SizedBox(
+            width: 76,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   start,
                   style: const TextStyle(
                     color: _ink,
-                    fontSize: 22,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
-                  ),
-                ),
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFE0E4E0)),
-                  ),
-                  child: Icon(Icons.arrow_forward, size: 18, color: color),
-                ),
-                const Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
-                    child: Divider(height: 1, color: Color(0xFFD5D9D5)),
-                  ),
-                ),
+                const SizedBox(height: 2),
                 Text(
                   end,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
                 ),
               ],
             ),
           ),
+          Container(
+            width: 3,
+            height: 42,
+            decoration: BoxDecoration(
+              color: isBreak ? const Color(0xFFFBBF24) : color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isBreak ? 'Waktu istirahat' : detail,
+                  style: const TextStyle(color: Colors.black54, fontSize: 11),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          if (isBreak)
+            const Icon(
+              Icons.free_breakfast_outlined,
+              color: Color(0xFF855300),
+              size: 19,
+            ),
         ],
       ),
     );
