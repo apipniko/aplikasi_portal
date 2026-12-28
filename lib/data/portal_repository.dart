@@ -181,10 +181,19 @@ class PortalRepository {
     return row?['classroom_id'] as String?;
   }
 
+  Future<Map<String, dynamic>> teacherProfile() async {
+    final (profile, classrooms, term) = await (
+      currentProfile(),
+      teacherClassrooms(),
+      _currentTerm(),
+    ).wait;
+    return {'profile': profile, 'classrooms': classrooms, 'term': term};
+  }
+
   Future<List<Map<String, dynamic>>> teacherClassrooms() async {
     final rows = await _client
         .from('classrooms')
-        .select('id,name,grade,section,school_year_id')
+        .select('id,name,grade,section,school_year_id,homeroom_teacher_id')
         .eq('homeroom_teacher_id', _userId);
     final classes = <String, Map<String, dynamic>>{
       for (final row in rows)
@@ -192,7 +201,9 @@ class PortalRepository {
     };
     final assignments = await _client
         .from('teacher_assignments')
-        .select('classrooms(id,name,grade,section,school_year_id)')
+        .select(
+          'classrooms(id,name,grade,section,school_year_id,homeroom_teacher_id)',
+        )
         .eq('teacher_id', _userId);
     for (final row in assignments) {
       final classroom = row['classrooms'];

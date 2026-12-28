@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../data/portal_repository.dart';
-import '../change_password_screen.dart';
+import '../data/portal_repository.dart';
+import 'change_password_screen.dart';
 
 const _green = Color(0xFF0B6B3A);
 const _ink = Color(0xFF17264A);
@@ -9,23 +9,25 @@ const _muted = Color(0xFF56627A);
 const _line = Color(0xFFC9D8E5);
 const _red = Color(0xFFB3261E);
 
-class StudentProfileScreen extends StatefulWidget {
-  const StudentProfileScreen({
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({
     super.key,
+    required this.isTeacher,
     required this.onLogout,
     this.onCheckUpdate,
   });
 
+  final bool isTeacher;
   final VoidCallback onLogout;
 
   /// Null bila aplikasi dibuat tanpa alamat pembaruan.
   final VoidCallback? onCheckUpdate;
 
   @override
-  State<StudentProfileScreen> createState() => _StudentProfileScreenState();
+  State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _StudentProfileScreenState extends State<StudentProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> {
   Future<Map<String, dynamic>>? _future;
 
   @override
@@ -34,13 +36,38 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     if (PortalRepository.hasActiveSession) _load();
   }
 
-  void _load() => _future = PortalRepository().studentScheduleContext();
+  void _load() => _future = widget.isTeacher
+      ? PortalRepository().teacherProfile()
+      : PortalRepository().studentScheduleContext();
+
+  static String _className(Map<dynamic, dynamic> classroom) =>
+      'Kelas ${classroom['grade']}${classroom['section'] ?? ''}';
+
+  List<(String, String?)> _studentRows(Map<String, dynamic> data) {
+    final classroom = data['classroom'], homeroom = data['homeroom_teacher'];
+    return [
+      ('Kelas', classroom is Map ? _className(classroom) : 'Belum ditetapkan'),
+      ('Wali kelas', homeroom is Map ? homeroom['full_name'] as String? : null),
+    ];
+  }
+
+  List<(String, String?)> _teacherRows(Map<String, dynamic> data) {
+    final classrooms = data['classrooms'] as List<Map<String, dynamic>>;
+    final id = (data['profile'] as Map)['id'];
+    String join(Iterable<Map<String, dynamic>> items) =>
+        (items.map(_className).toList()..sort()).join(', ');
+    return [
+      ('Mengajar', join(classrooms)),
+      (
+        'Wali kelas',
+        join(classrooms.where((row) => row['homeroom_teacher_id'] == id)),
+      ),
+    ];
+  }
 
   Widget _details(BuildContext context, AsyncSnapshot<dynamic> snapshot) {
     if (_future == null) {
-      return const _Panel(
-        child: Text('Masuk sebagai siswa untuk melihat profil.'),
-      );
+      return const _Panel(child: Text('Masuk untuk melihat profil.'));
     }
     if (snapshot.connectionState == ConnectionState.waiting) {
       return const _Panel(child: Center(child: CircularProgressIndicator()));
@@ -63,14 +90,11 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     }
     final data = snapshot.data as Map<String, dynamic>;
     final profile = data['profile'] as Map<String, dynamic>;
-    final classroom = data['classroom'];
     final term = data['term'];
     final year = term is Map ? term['academic_years'] : null;
-    final homeroom = data['homeroom_teacher'];
     final name = (profile['full_name'] as String? ?? '').trim();
-    final className = classroom is Map
-        ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
-        : 'Belum ditetapkan';
+    final role = widget.isTeacher ? 'Guru' : 'Siswa';
+    final rows = widget.isTeacher ? _teacherRows(data) : _studentRows(data);
     return Column(
       children: [
         _Panel(
@@ -94,7 +118,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name.isEmpty ? 'Siswa' : name,
+                      name.isEmpty ? role : name,
                       style: const TextStyle(
                         color: _ink,
                         fontSize: 18,
@@ -103,7 +127,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Siswa · $className',
+                      role,
                       style: const TextStyle(color: _muted, fontSize: 13),
                     ),
                   ],
@@ -116,12 +140,11 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
         _Panel(
           child: Column(
             children: [
-              _InfoRow('NISN', profile['identity_number'] as String?),
-              _InfoRow('Kelas', className),
               _InfoRow(
-                'Wali kelas',
-                homeroom is Map ? homeroom['full_name'] as String? : null,
+                widget.isTeacher ? 'NIP / NBM' : 'NISN',
+                profile['identity_number'] as String?,
               ),
+              for (final (label, value) in rows) _InfoRow(label, value),
               _InfoRow(
                 'Tahun ajaran',
                 year is Map ? year['name'] as String? : null,
@@ -142,9 +165,9 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
     children: [
-      const Text(
-        'Profil Siswa',
-        style: TextStyle(
+      Text(
+        widget.isTeacher ? 'Profil Guru' : 'Profil Siswa',
+        style: const TextStyle(
           color: _ink,
           fontSize: 22,
           fontWeight: FontWeight.w700,
@@ -158,7 +181,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) => const ChangePasswordScreen(isTeacher: false),
+              builder: (_) => ChangePasswordScreen(isTeacher: widget.isTeacher),
             ),
           ),
           style: OutlinedButton.styleFrom(

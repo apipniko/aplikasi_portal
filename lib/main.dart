@@ -7,10 +7,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'screens/change_password_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/portal_routes.dart';
+import 'screens/profile_screen.dart';
 import 'screens/siswa/student_dashboard_screen.dart';
 import 'screens/siswa/student_schedule_screen.dart';
 import 'screens/siswa/student_materials_screen.dart';
-import 'screens/siswa/student_profile_screen.dart';
 import 'screens/siswa/student_grades_screen.dart';
 import 'screens/announcements_screen.dart';
 import 'screens/guru/teacher_dashboard_screen.dart';
@@ -452,12 +452,21 @@ class _PortalHomeState extends State<PortalHome> {
     super.dispose();
   }
 
+  Widget get _profilePage => ProfileScreen(
+    isTeacher: isTeacher,
+    onLogout: _confirmLogout,
+    onCheckUpdate: apkUpdateManifestUrl.isEmpty
+        ? null
+        : () => checkForAppUpdate(context),
+  );
+
   List<Widget> get pages => isTeacher
-      ? const [
-          TeacherDashboardScreen(),
-          TeacherMaterialsScreen(),
-          TeacherGradebookScreen(),
-          TeacherScheduleScreen(),
+      ? [
+          const TeacherDashboardScreen(),
+          const TeacherMaterialsScreen(),
+          const TeacherGradebookScreen(),
+          const TeacherScheduleScreen(),
+          _profilePage,
         ]
       : [
           const StudentDashboardScreen(),
@@ -465,12 +474,7 @@ class _PortalHomeState extends State<PortalHome> {
           const StudentMaterialsScreen(),
           const StudentGradesScreen(),
           const AnnouncementsScreen(),
-          StudentProfileScreen(
-            onLogout: _confirmLogout,
-            onCheckUpdate: apkUpdateManifestUrl.isEmpty
-                ? null
-                : () => checkForAppUpdate(context),
-          ),
+          _profilePage,
         ];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -480,7 +484,6 @@ class _PortalHomeState extends State<PortalHome> {
         ? _TeacherHeader(
             profile: _profile,
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-            onLogout: () => _confirmLogout(),
           )
         : null,
     // Halaman siswa tidak memakai AppBar, jadi bilah status perlu dihindari.
@@ -576,15 +579,19 @@ class _PortalHomeState extends State<PortalHome> {
               ),
               NavigationDestination(
                 icon: Icon(Icons.menu_book_outlined),
-                label: 'Materi & Tugas',
+                label: 'Materi',
               ),
               NavigationDestination(
                 icon: Icon(Icons.assignment_turned_in_outlined),
-                label: 'Input Nilai',
+                label: 'Nilai',
               ),
               NavigationDestination(
                 icon: Icon(Icons.calendar_today_outlined),
                 label: 'Jadwal',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                label: 'Profil',
               ),
             ]
           : const [
@@ -618,14 +625,9 @@ class _PortalHomeState extends State<PortalHome> {
 }
 
 class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
-  const _TeacherHeader({
-    required this.profile,
-    required this.onMenu,
-    required this.onLogout,
-  });
+  const _TeacherHeader({required this.profile, required this.onMenu});
   final Future<Map<String, dynamic>>? profile;
   final VoidCallback onMenu;
-  final VoidCallback onLogout;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -679,11 +681,6 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'Keluar akun',
-                onPressed: onLogout,
-                icon: const Icon(Icons.logout, color: Color(0xFF0B6B3A)),
-              ),
             ],
           ),
         );
