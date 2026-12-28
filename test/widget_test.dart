@@ -5,6 +5,7 @@ import 'package:apk_sd_muh_tamantirto/main.dart';
 import 'package:apk_sd_muh_tamantirto/screens/announcements_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/grade_submission_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_materials_screen.dart';
+import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_dashboard_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/siswa/pending_assignments_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/siswa/student_dashboard_screen.dart';
 
@@ -41,16 +42,11 @@ void main() {
     await tester.ensureVisible(find.text('Masuk ke Portal'));
     await tester.tap(find.text('Masuk ke Portal'));
     await tester.pumpAndSettle();
-    expect(find.text('Hari ini'), findsOneWidget);
-    await tester.tap(find.text('Jadwal'));
-    await tester.pumpAndSettle();
-    expect(find.text('Jadwal Pelajaran'), findsOneWidget);
-    await tester.tap(find.text('Materi'));
-    await tester.pumpAndSettle();
     expect(
-      find.text('Masuk sebagai siswa untuk melihat materi dan tugas.'),
+      find.text('Backend belum dikonfigurasi untuk aplikasi ini.'),
       findsOneWidget,
     );
+    expect(find.text('Kisah Keteladanan KH. Ahmad Dahlan'), findsNothing);
   });
 
   testWidgets('login fits a narrow phone with larger text', (tester) async {
@@ -72,6 +68,33 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.textContaining('Butuh Bantuan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signed-out student dashboard hides sample school records', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: StudentDashboardScreen())),
+    );
+    expect(find.text('Kisah Keteladanan KH. Ahmad Dahlan'), findsNothing);
+    expect(find.text('Latihan Mandiri: Pecahan Campuran'), findsNothing);
+    expect(
+      find.text('Baitul Arqam Cilik & Pesantren Kilat 1446 H'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signed-out teacher dashboard shows no sample school data', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: TeacherDashboardScreen())),
+    );
+    expect(find.text('Masuk untuk melihat dashboard guru'), findsOneWidget);
+    expect(find.text('Ustadzah Rahma, S.Pd.'), findsNothing);
+    expect(find.text('Rerata Nilai 4A'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
