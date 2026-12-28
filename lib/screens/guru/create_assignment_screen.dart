@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../data/date_label.dart';
+import '../../data/error_text.dart';
+import '../../data/submission_format.dart';
+import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
 import '../../data/assignment_edit.dart';
 
@@ -17,20 +21,19 @@ class CreateAssignmentScreen extends StatefulWidget {
 }
 
 class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
-  String subject = 'Kemuhammadiyahan';
+  String subject = '';
   int category = 0;
-  bool targetAll = true;
   bool allowLate = true;
   int weight = 20;
   bool saving = false;
   bool publishAssignment = true;
   String? selectedClassroomId;
-  DateTime dueDate = DateTime.now().add(const Duration(days: 7));
+  DateTime? dueDate = DateTime.now().add(const Duration(days: 7));
   late final Future<List<Map<String, dynamic>>> classroomsFuture;
-  late final Future<List<String>> subjectsFuture;
+  Map<String, List<String>> subjectsByClass = const {};
   final titleController = TextEditingController();
   final instructionsController = TextEditingController();
-  final selectedFormats = {0, 1};
+  Set<String> selectedFormats = submissionFormats.keys.toSet();
 
   final categories = const [
     'Tugas Formatif',
@@ -53,13 +56,34 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
       allowLate = values['allow_late'] as bool;
       publishAssignment = values['status'] == 'terbit';
       final dueAt = values['due_at'] as DateTime?;
-      if (dueAt != null) dueDate = dueAt.toLocal();
+      dueDate = dueAt?.toLocal();
+      selectedFormats = submissionFormatsOf(assignment);
       final categoryIndex = categories.indexOf(values['category'] as String);
       if (categoryIndex >= 0) category = categoryIndex;
     }
-    classroomsFuture = PortalRepository().teacherClassrooms();
-    subjectsFuture = PortalRepository().teacherSubjects();
+    classroomsFuture = _loadClassrooms();
   }
+
+  Future<List<Map<String, dynamic>>> _loadClassrooms() async {
+    final repository = PortalRepository();
+    final (classrooms, subjects) = await (
+      repository.teacherClassrooms(),
+      repository.teachingSubjects(),
+    ).wait;
+    subjectsByClass = subjects;
+    return classrooms;
+  }
+
+  List<String> get _subjectOptions =>
+      subjectsByClass[selectedClassroomId] ?? const [];
+
+  void _selectClassroom(String? value) => setState(() {
+    selectedClassroomId = value;
+    final options = _subjectOptions;
+    if (!options.contains(subject)) {
+      subject = options.length == 1 ? options.single : '';
+    }
+  });
 
   @override
   void dispose() {
@@ -69,11 +93,12 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   }
 
   Future<void> _chooseDueDate() async {
+    final today = DateUtils.dateOnly(DateTime.now());
     final value = await showDatePicker(
       context: context,
-      initialDate: dueDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: datePickerInitial(dueDate ?? today, today),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
     );
     if (value != null) setState(() => dueDate = value);
   }
@@ -81,6 +106,14 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   Future<void> _publishAssignment() async {
     if (selectedClassroomId == null) {
       _message('Pilih rombel terlebih dahulu.');
+      return;
+    }
+    if (subject.trim().isEmpty) {
+      _message('Pilih mata pelajaran terlebih dahulu.');
+      return;
+    }
+    if (selectedFormats.isEmpty) {
+      _message('Pilih minimal satu format kiriman siswa.');
       return;
     }
     if (titleController.text.trim().isEmpty) {
@@ -112,7 +145,8 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           category: categories[category],
           weight: weight,
           allowLate: allowLate,
-          dueAt: DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59),
+          formats: selectedFormats,
+          dueAt: _dueAt,
           publish: publishAssignment,
         );
       } else {
@@ -125,7 +159,8 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           category: categories[category],
           weight: weight,
           allowLate: allowLate,
-          dueAt: DateTime(dueDate.year, dueDate.month, dueDate.day, 23, 59),
+          formats: selectedFormats,
+          dueAt: _dueAt,
           status: publishAssignment ? 'terbit' : 'draft',
         );
       }
@@ -143,10 +178,17 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
       );
       Navigator.pop(context, true);
     } catch (error) {
-      _message('Penugasan belum tersimpan: $error');
+      _message('Penugasan belum tersimpan: ${errorText(error)}');
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  DateTime? get _dueAt {
+    final date = dueDate;
+    return date == null
+        ? null
+        : DateTime(date.year, date.month, date.day, 23, 59);
   }
 
   void _message(String message) {
@@ -249,40 +291,6 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           number: '1',
           title: 'Target Pembelajaran',
           children: [
-            const Text(
-              'Mata Pelajaran',
-              style: TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 6),
-            FutureBuilder<List<String>>(
-              future: subjectsFuture,
-              builder: (context, snapshot) {
-                final subjects = (snapshot.data ?? [subject])
-                    .where((value) => value != 'Semua')
-                    .toList();
-                if (!subjects.contains(subject) && subjects.isNotEmpty) {
-                  subject = subjects.first;
-                }
-                return DropdownButtonFormField<String>(
-                  initialValue: subject,
-                  decoration: _fieldDecoration(Icons.menu_book),
-                  items: subjects
-                      .map(
-                        (value) =>
-                            DropdownMenuItem(value: value, child: Text(value)),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => subject = value);
-                  },
-                );
-              },
-            ),
-            const SizedBox(height: 12),
             FutureBuilder<List<Map<String, dynamic>>>(
               future: classroomsFuture,
               builder: (context, snapshot) {
@@ -296,8 +304,11 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                 if (classrooms.isEmpty) {
                   return const Text('Akun ini belum ditugaskan ke rombel.');
                 }
-                return DropdownButtonFormField<String>(
-                  initialValue: selectedClassroomId,
+                final picker = DropdownButtonFormField<String>(
+                  initialValue:
+                      classrooms.any((row) => row['id'] == selectedClassroomId)
+                      ? selectedClassroomId
+                      : null,
                   decoration: _fieldDecoration(Icons.groups),
                   hint: const Text('Pilih rombel'),
                   items: classrooms
@@ -310,43 +321,46 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                         ),
                       )
                       .toList(),
-                  onChanged: (value) =>
-                      setState(() => selectedClassroomId = value),
+                  // RLS mengunci tugas pada rombel asalnya.
+                  onChanged: widget.assignment == null
+                      ? _selectClassroom
+                      : null,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    picker,
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Mata Pelajaran',
+                      style: TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (selectedClassroomId == null)
+                      const Text(
+                        'Pilih rombel untuk melihat mata pelajaran Anda.',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      )
+                    else
+                      SubjectField(
+                        key: ValueKey(selectedClassroomId),
+                        options: _subjectOptions,
+                        value: subject,
+                        decoration: _fieldDecoration(Icons.menu_book),
+                        onChanged: (value) => setState(() => subject = value),
+                      ),
+                  ],
                 );
               },
             ),
             const SizedBox(height: 12),
             const Text(
-              'Sasaran Murid',
-              style: TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: _SegmentButton(
-                    active: targetAll,
-                    icon: Icons.done_all,
-                    label: 'Semua (21 Siswa)',
-                    onTap: () => setState(() => targetAll = true),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _SegmentButton(
-                    active: !targetAll,
-                    icon: Icons.tune,
-                    label: 'Remedial / Khusus',
-                    onTap: () => _message(
-                      'Penugasan khusus per siswa belum tersedia; saat ini berlaku untuk seluruh rombel.',
-                    ),
-                  ),
-                ),
-              ],
+              'Tugas berlaku untuk seluruh siswa di rombel ini.',
+              style: TextStyle(color: _muted, fontSize: 12),
             ),
           ],
         ),
@@ -439,37 +453,6 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           title: 'Jadwal & Tenggat Waktu',
           children: [
             const Text(
-              'Mulai Tayang',
-              style: TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F3FF),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.play_circle, color: _green, size: 20),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Hari Ini, Langsung Tayang',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  Text('08:00 WIB', style: TextStyle(fontSize: 11)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
               'Batas Akhir Pengumpulan',
               style: TextStyle(
                 color: _ink,
@@ -502,7 +485,9 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${dueDate.day}/${dueDate.month}/${dueDate.year}',
+                              dueDate == null
+                                  ? 'Tanpa tenggat'
+                                  : '${dueDate!.day}/${dueDate!.month}/${dueDate!.year}',
                               style: const TextStyle(fontSize: 11),
                             ),
                           ),
@@ -521,10 +506,15 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                       color: const Color(0xFFF0F3FF),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text(
-                      '23:59 WIB',
-                      style: TextStyle(fontSize: 11),
-                    ),
+                    child: dueDate == null
+                        ? const Text('—', style: TextStyle(fontSize: 11))
+                        : TextButton(
+                            onPressed: () => setState(() => dueDate = null),
+                            child: const Text(
+                              '23.59 · Hapus',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -564,61 +554,19 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
               children: [
-                for (final item in [
-                  (0, Icons.photo_camera, 'Foto Catatan'),
-                  (1, Icons.picture_as_pdf, 'Dokumen PDF'),
-                  (2, Icons.edit_note, 'Teks Jawaban'),
-                ]) ...[
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => setState(() {
-                        if (selectedFormats.contains(item.$1)) {
-                          selectedFormats.remove(item.$1);
-                        } else {
-                          selectedFormats.add(item.$1);
-                        }
-                      }),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        height: 74,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: selectedFormats.contains(item.$1)
-                              ? const Color(0xFFE8F5EE)
-                              : const Color(0xFFF0F3FF),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              item.$2,
-                              size: 21,
-                              color: selectedFormats.contains(item.$1)
-                                  ? _green
-                                  : _muted,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              item.$3,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: selectedFormats.contains(item.$1)
-                                    ? _green
-                                    : _muted,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                for (final format in submissionFormats.entries)
+                  FilterChip(
+                    label: Text(format.value),
+                    selected: selectedFormats.contains(format.key),
+                    onSelected: (selected) => setState(
+                      () => selected
+                          ? selectedFormats.add(format.key)
+                          : selectedFormats.remove(format.key),
                     ),
                   ),
-                  if (item.$1 != 2) const SizedBox(width: 6),
-                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -760,49 +708,6 @@ class _AssignmentSection extends StatelessWidget {
         const SizedBox(height: 14),
         ...children,
       ],
-    ),
-  );
-}
-
-class _SegmentButton extends StatelessWidget {
-  const _SegmentButton({
-    required this.active,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final bool active;
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(10),
-    child: Container(
-      height: 44,
-      decoration: BoxDecoration(
-        color: active ? _green : const Color(0xFFF0F3FF),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 16, color: active ? Colors.white : _muted),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: active ? Colors.white : _muted,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
     ),
   );
 }

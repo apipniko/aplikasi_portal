@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
 import '../../data/schedule_format.dart';
 
@@ -34,7 +35,10 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   }
 
   Future<void> _loadSchedule() async {
-    setState(() => _loadingSchedule = true);
+    setState(() {
+      _loadingSchedule = true;
+      _scheduleError = null;
+    });
     try {
       final rows = await PortalRepository().studentSchedule();
       final scheduleContext = await PortalRepository().studentScheduleContext();
@@ -84,7 +88,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
         });
       }
     } catch (error) {
-      if (mounted) setState(() => _scheduleError = error.toString());
+      if (mounted) setState(() => _scheduleError = errorText(error));
     } finally {
       if (mounted) setState(() => _loadingSchedule = false);
     }

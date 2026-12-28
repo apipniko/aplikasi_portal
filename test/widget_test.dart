@@ -6,6 +6,7 @@ import 'package:apk_sd_muh_tamantirto/screens/announcements_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/grade_submission_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_materials_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/guru/teacher_dashboard_screen.dart';
+import 'package:apk_sd_muh_tamantirto/screens/portal_routes.dart';
 import 'package:apk_sd_muh_tamantirto/screens/siswa/pending_assignments_screen.dart';
 import 'package:apk_sd_muh_tamantirto/screens/siswa/student_dashboard_screen.dart';
 
@@ -84,6 +85,22 @@ void main() {
       find.text('Baitul Arqam Cilik & Pesantren Kilat 1446 H'),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tab pages opened as routes have their own Scaffold', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PortalPage(
+          title: 'Kelola Materi dan Tugas',
+          child: TeacherMaterialsScreen(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Tugas Masuk'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 

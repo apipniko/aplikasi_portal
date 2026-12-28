@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../data/error_text.dart';
+import '../../data/score_summary.dart';
+import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
 
 const _green = Color(0xFF0D6E3F);
@@ -14,10 +17,11 @@ class TeacherGradebookScreen extends StatefulWidget {
 }
 
 class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
-  final _repository = PortalRepository();
+  late final _repository = PortalRepository();
   final _searchController = TextEditingController();
-  final _subjectController = TextEditingController();
   late Future<List<Map<String, dynamic>>> _classroomsFuture;
+  Map<String, List<String>> _subjectsByClass = const {};
+  String _subject = '';
   String? _classroomId;
   String _query = '';
   Future<_GradeBookData>? _gradeBookFuture;
@@ -25,23 +29,45 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
   @override
   void initState() {
     super.initState();
-    _classroomsFuture = _repository.teacherClassrooms();
+    _classroomsFuture = PortalRepository.hasActiveSession
+        ? _loadClassrooms()
+        : Future.value(const []);
+  }
+
+  Future<List<Map<String, dynamic>>> _loadClassrooms() async {
+    final (classrooms, subjects) = await (
+      _repository.teacherClassrooms(),
+      _repository.teachingSubjects(),
+    ).wait;
+    _subjectsByClass = subjects;
+    if (classrooms.isNotEmpty) {
+      _selectClassroom(classrooms.first['id'] as String);
+    }
+    return classrooms;
+  }
+
+  void _selectClassroom(String classroomId) {
+    _classroomId = classroomId;
+    final options = _subjectsByClass[classroomId] ?? const [];
+    if (!options.contains(_subject)) {
+      _subject = options.isEmpty ? '' : options.first;
+    }
+    _gradeBookFuture = _loadGradeBook(classroomId);
   }
 
   void _retryClassrooms() {
-    setState(() => _classroomsFuture = _repository.teacherClassrooms());
+    setState(() => _classroomsFuture = _loadClassrooms());
   }
 
   @override
   void dispose() {
     _searchController.dispose();
-    _subjectController.dispose();
     super.dispose();
   }
 
   Future<_GradeBookData> _loadGradeBook(String classroomId) async {
     final termId = await _repository.currentTermId();
-    final subject = _subjectController.text.trim();
+    final subject = _subject.trim();
     final students = await _repository.classRoster(classroomId);
     final grades = await _repository.teacherGrades(
       classroomId: classroomId,
@@ -57,6 +83,70 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
     setState(() => _gradeBookFuture = _loadGradeBook(id));
   }
 
+  Future<void> _openStudentGrades({
+    required String studentId,
+    required String studentName,
+    required String classroomId,
+    required String termId,
+    required List<Map<String, dynamic>> grades,
+  }) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          studentName,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        const Text(
+          'Ketuk nilai untuk mengoreksinya.',
+          style: TextStyle(color: _muted, fontSize: 12),
+        ),
+        for (final grade in grades)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(grade['assessment_name'] as String),
+            subtitle: Text(grade['subject_name'] as String),
+            trailing: Text(
+              formatScore(grade['score'] as num),
+              style: const TextStyle(
+                color: _green,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _editGrade(
+                studentId: studentId,
+                studentName: studentName,
+                classroomId: classroomId,
+                termId: termId,
+                existing: grade,
+              );
+            },
+          ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: () {
+            Navigator.pop(sheetContext);
+            _editGrade(
+              studentId: studentId,
+              studentName: studentName,
+              classroomId: classroomId,
+              termId: termId,
+            );
+          },
+          icon: const Icon(Icons.add),
+          label: const Text('Tambah nilai'),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _editGrade({
     required String studentId,
     required String studentName,
@@ -64,7 +154,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
     required String termId,
     Map<String, dynamic>? existing,
   }) async {
-    if (_subjectController.text.trim().isEmpty) {
+    if (existing == null && _subject.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Isi mata pelajaran terlebih dahulu.')),
       );
@@ -74,7 +164,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
       text: existing?['assessment_name'] as String? ?? '',
     );
     final scoreController = TextEditingController(
-      text: existing?['score']?.toString() ?? '',
+      text: existing == null ? '' : formatScore(existing['score'] as num),
     );
     final formKey = GlobalKey<FormState>();
     final submitted = await showDialog<bool>(
@@ -93,7 +183,8 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: assessmentController,
-                autofocus: true,
+                enabled: existing == null,
+                autofocus: existing == null,
                 decoration: const InputDecoration(
                   labelText: 'Nama penilaian',
                   hintText: 'Contoh: Kuis Bab 1',
@@ -109,7 +200,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                 ),
                 decoration: const InputDecoration(labelText: 'Nilai (0–100)'),
                 validator: (value) {
-                  final score = num.tryParse(value ?? '');
+                  final score = _parseScore(value ?? '');
                   return score == null || score < 0 || score > 100
                       ? 'Masukkan nilai antara 0 dan 100.'
                       : null;
@@ -137,15 +228,23 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
 
     if (submitted == true) {
       try {
-        await _repository.saveGrade(
-          studentId: studentId,
-          classroomId: classroomId,
-          termId: termId,
-          subject: _subjectController.text.trim(),
-          assessment: assessmentController.text.trim(),
-          score: num.parse(scoreController.text.trim()),
-          publish: true,
-        );
+        final score = _parseScore(scoreController.text)!;
+        if (existing != null) {
+          await _repository.updateGradeScore(
+            gradeId: existing['id'] as String,
+            score: score,
+          );
+        } else {
+          await _repository.saveGrade(
+            studentId: studentId,
+            classroomId: classroomId,
+            termId: termId,
+            subject: _subject.trim(),
+            assessment: assessmentController.text.trim(),
+            score: score,
+            publish: true,
+          );
+        }
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Nilai berhasil disimpan.')),
@@ -155,13 +254,18 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Nilai belum tersimpan: $error')),
+            SnackBar(
+              content: Text('Nilai belum tersimpan: ${errorText(error)}'),
+            ),
           );
         }
       }
     }
-    assessmentController.dispose();
-    scoreController.dispose();
+    // Dialog masih memakai controller selama animasi penutupnya.
+    Future.delayed(const Duration(seconds: 1), () {
+      assessmentController.dispose();
+      scoreController.dispose();
+    });
   }
 
   @override
@@ -180,7 +284,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
         }
         if (classroomSnapshot.hasError) {
           return _Notice(
-            text: 'Rombel gagal dimuat: ${classroomSnapshot.error}',
+            text: 'Rombel gagal dimuat: ${errorText(classroomSnapshot.error)}',
             onRetry: _retryClassrooms,
           );
         }
@@ -190,14 +294,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
             text: 'Akun guru belum ditugaskan ke rombel. Minta admin mengatur penugasan.',
           );
         }
-        final selectedId = classrooms.any((row) => row['id'] == _classroomId)
-            ? _classroomId!
-            : classrooms.first['id'] as String;
-        if (_classroomId != selectedId) {
-          _classroomId = selectedId;
-          _gradeBookFuture ??= _loadGradeBook(selectedId);
-        }
-
+        final selectedId = _classroomId!;
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
@@ -241,28 +338,35 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                         .toList(),
                     onChanged: (value) {
                       if (value == null) return;
-                      _classroomId = value;
-                      _refreshGradeBook();
+                      setState(() => _selectClassroom(value));
                     },
                   ),
                   const SizedBox(height: 8),
-                  TextField(
-                    controller: _subjectController,
+                  SubjectField(
+                    key: ValueKey(selectedId),
+                    options: _subjectsByClass[selectedId] ?? const [],
+                    value: _subject,
                     decoration: const InputDecoration(
                       labelText: 'Mata pelajaran',
-                      hintText: 'Contoh: Matematika',
                       border: OutlineInputBorder(),
                     ),
-                    onSubmitted: (_) => _refreshGradeBook(),
+                    onChanged: (value) {
+                      _subject = value;
+                      if ((_subjectsByClass[selectedId] ?? const [])
+                          .isNotEmpty) {
+                        _refreshGradeBook();
+                      }
+                    },
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _refreshGradeBook,
-                      icon: const Icon(Icons.search),
-                      label: const Text('Tampilkan nilai'),
+                  if ((_subjectsByClass[selectedId] ?? const []).isEmpty)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: _refreshGradeBook,
+                        icon: const Icon(Icons.search),
+                        label: const Text('Tampilkan nilai'),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -291,7 +395,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                   }
                   if (snapshot.hasError) {
                     return _Notice(
-                      text: 'Nilai gagal dimuat: ${snapshot.error}',
+                      text: 'Nilai gagal dimuat: ${errorText(snapshot.error)}',
                       onRetry: _refreshGradeBook,
                     );
                   }
@@ -312,21 +416,27 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                   return Column(
                     children: [
                       for (final row in filteredStudents) ...[
-                        _StudentCard(
-                          row: row,
-                          grades: data.grades
-                              .where(
-                                (grade) =>
-                                    grade['student_id'] == row['student_id'],
-                              )
-                              .toList(),
-                          onInput: (profile) => _editGrade(
-                            studentId: row['student_id'] as String,
-                            studentName:
-                                profile?['full_name'] as String? ?? 'Siswa',
-                            classroomId: selectedId,
-                            termId: data.termId,
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final grades = data.grades
+                                .where(
+                                  (grade) =>
+                                      grade['student_id'] == row['student_id'],
+                                )
+                                .toList();
+                            return _StudentCard(
+                              row: row,
+                              grades: grades,
+                              onOpen: (profile) => _openStudentGrades(
+                                studentId: row['student_id'] as String,
+                                studentName:
+                                    profile?['full_name'] as String? ?? 'Siswa',
+                                classroomId: selectedId,
+                                termId: data.termId,
+                                grades: grades,
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 8),
                       ],
@@ -340,6 +450,9 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
     );
   }
 }
+
+num? _parseScore(String value) =>
+    num.tryParse(value.trim().replaceAll(',', '.'));
 
 class _GradeBookData {
   const _GradeBookData({
@@ -357,23 +470,18 @@ class _StudentCard extends StatelessWidget {
   const _StudentCard({
     required this.row,
     required this.grades,
-    required this.onInput,
+    required this.onOpen,
   });
   final Map<String, dynamic> row;
   final List<Map<String, dynamic>> grades;
-  final ValueChanged<Map?> onInput;
+  final ValueChanged<Map?> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final profile = row['profiles'] as Map?;
     final name = profile?['full_name'] as String? ?? 'Siswa';
     final identity = profile?['identity_number'] as String? ?? '—';
-    final average = grades.isEmpty
-        ? null
-        : grades
-                  .map((row) => (row['score'] as num).toDouble())
-                  .reduce((a, b) => a + b) /
-              grades.length;
+    final average = weightedAverage(grades);
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -384,11 +492,8 @@ class _StudentCard extends StatelessWidget {
         subtitle: Text(
           '$identity · ${grades.length} nilai${average == null ? '' : ' · Rata-rata ${average.toStringAsFixed(1)}'}',
         ),
-        trailing: IconButton(
-          tooltip: 'Input nilai',
-          onPressed: () => onInput(profile),
-          icon: const Icon(Icons.add_circle_outline, color: _green),
-        ),
+        trailing: const Icon(Icons.chevron_right, color: _green),
+        onTap: () => onOpen(profile),
       ),
     );
   }

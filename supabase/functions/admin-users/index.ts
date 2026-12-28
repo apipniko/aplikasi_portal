@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 type Role = 'siswa' | 'guru';
-type Operation = 'create' | 'update' | 'status' | 'reset_password' | 'deactivate';
+type Operation = 'create' | 'update' | 'status' | 'reset_password' | 'deactivate' | 'secure_logins';
 type AdminClient = SupabaseClient;
 
 function defaultApiKey(environmentValue: string | undefined) {
@@ -36,7 +36,12 @@ function passwordFor(role: Role) {
   return Array.from(bytes, (value) => (value % 36).toString(36)).join('') + 'A!';
 }
 
-async function loginAlias(identityNumber: string) {
+// Email internal acak: tidak boleh dapat dihitung dari nomor identitas.
+function privateLoginEmail() {
+  return `u${crypto.randomUUID()}@akun.madani.invalid`;
+}
+
+async function legacyLoginEmail(identityNumber: string) {
   const bytes = new TextEncoder().encode(identityNumber.trim().toLowerCase());
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   const token = Array.from(new Uint8Array(hash), (value) => value.toString(16).padStart(2, '0')).join('');
@@ -44,7 +49,7 @@ async function loginAlias(identityNumber: string) {
 }
 
 async function resolveClassroom(admin: AdminClient, label: string) {
-  const match = label.match(/(?:kelas\s*)?([1-6])\s*([a-z])\b/i);
+  const match = label.trim().match(/^(?:wali\s+)?(?:kelas\s*)?([1-6])\s*([a-z0-9]{1,8})$/i);
   if (!match) return null;
   const { data: year, error: yearError } = await admin.from('academic_years')
     .select('id').eq('is_current', true).maybeSingle();
@@ -68,11 +73,7 @@ async function attachPlacement(
   const classroom = await resolveClassroom(admin, label);
   if (role === 'siswa') {
     if (!classroom) throw new Error('Akun siswa harus ditempatkan pada rombel, misalnya Kelas 4A.');
-    const { error } = await admin.from('student_enrollments').insert({
-      student_id: profileId,
-      classroom_id: classroom.id,
-    });
-    if (error) throw new Error(error.message);
+    await moveStudent(admin, profileId, classroom.id);
   } else if (role === 'guru' && classroom) {
     if (/wali kelas/i.test(label)) {
       const { error } = await admin.rpc('admin_set_homeroom_teacher', {
@@ -84,35 +85,42 @@ async function attachPlacement(
   }
 }
 
-async function syncStudentEnrollment(
-  admin: AdminClient,
-  studentId: string,
-  classroomId: string,
-) {
-  const { data: current, error: lookupError } = await admin.from('student_enrollments')
-    .select('id,classroom_id').eq('student_id', studentId).is('ended_at', null).maybeSingle();
-  if (lookupError) throw new Error(lookupError.message);
-  if (current?.classroom_id === classroomId) return;
-
-  if (current) {
-    const { error } = await admin.from('student_enrollments')
-      .update({ ended_at: new Date().toISOString().slice(0, 10) })
-      .eq('id', current.id).is('ended_at', null);
-    if (error) throw new Error(error.message);
-  }
-
-  const { error: insertError } = await admin.from('student_enrollments').insert({
-    student_id: studentId,
-    classroom_id: classroomId,
+async function moveStudent(admin: AdminClient, studentId: string, classroomId: string) {
+  const { error } = await admin.rpc('admin_move_student_enrollment', {
+    p_student_id: studentId,
+    p_classroom_id: classroomId,
   });
-  if (insertError) throw new Error(insertError.message);
+  if (error) throw new Error(error.message);
+}
 
-  const { data: verified, error: verifyError } = await admin.from('student_enrollments')
-    .select('classroom_id').eq('student_id', studentId).is('ended_at', null).maybeSingle();
-  if (verifyError) throw new Error(verifyError.message);
-  if (verified?.classroom_id !== classroomId) {
-    throw new Error('Penempatan siswa belum tersimpan pada rombel yang dipilih.');
+async function secureLogins(admin: AdminClient) {
+  const { data: profiles, error } = await admin.from('profiles')
+    .select('id,identity_number').in('role', ['siswa', 'guru']);
+  if (error) throw new Error(error.message);
+  const identities = new Map(profiles.map((item) => [item.id as string, item.identity_number as string]));
+  let secured = 0;
+  let remaining = 0;
+  for (let page = 1; ; page++) {
+    const { data, error: listError } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (listError) throw new Error(listError.message);
+    for (const user of data.users) {
+      const identity = identities.get(user.id);
+      if (!identity || user.email !== await legacyLoginEmail(identity)) continue;
+      // Batasi per panggilan agar tidak melewati batas waktu Edge Function.
+      if (secured >= 50) {
+        remaining++;
+        continue;
+      }
+      const { error: updateError } = await admin.auth.admin.updateUserById(user.id, {
+        email: privateLoginEmail(),
+        email_confirm: true,
+      });
+      if (updateError) throw new Error(updateError.message);
+      secured++;
+    }
+    if (data.users.length < 200) break;
   }
+  return { secured, remaining };
 }
 
 Deno.serve(async (request) => {
@@ -154,7 +162,11 @@ Deno.serve(async (request) => {
     let auditDetails: Record<string, unknown> = {};
     let result: Record<string, unknown> = {};
 
-    if (operation === 'create') {
+    if (operation === 'secure_logins') {
+      result = await secureLogins(admin);
+      auditDetails = result;
+      affectedId = authData.user.id;
+    } else if (operation === 'create') {
       const fullName = String(body.full_name ?? '').trim();
       const identityNumber = String(body.identity_number ?? '').trim();
       const role = String(body.role ?? '') as Role;
@@ -163,8 +175,12 @@ Deno.serve(async (request) => {
         assignmentLabel.length > 100 || !['siswa', 'guru'].includes(role)) {
         return response({ error: 'Periksa nama, nomor identitas, penempatan, dan peran. Batas nama 120 karakter, identitas 40, dan penempatan 100.' }, 400);
       }
+      const { data: duplicate, error: duplicateError } = await admin.from('profiles')
+        .select('id').eq('identity_number', identityNumber).maybeSingle();
+      if (duplicateError) return response({ error: duplicateError.message }, 400);
+      if (duplicate) return response({ error: 'Nomor identitas sudah digunakan akun lain.' }, 400);
       const password = passwordFor(role);
-      const email = await loginAlias(identityNumber);
+      const email = privateLoginEmail();
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email,
         password,
@@ -218,7 +234,7 @@ Deno.serve(async (request) => {
           return response({ error: 'Peran akun tidak dapat diubah setelah dibuat. Buat akun baru agar penempatan kelas tetap konsisten.' }, 400);
         }
         const nextLabel = requestedLabel;
-        if (oldProfile.assignment_label !== nextLabel) {
+        if ((oldProfile.assignment_label ?? '') !== nextLabel) {
           if (role === 'guru' && nextLabel) {
             const classroom = await resolveClassroom(admin, nextLabel);
             if (classroom && /wali kelas/i.test(nextLabel) &&
@@ -227,29 +243,27 @@ Deno.serve(async (request) => {
             }
           }
         }
+        if (oldProfile.identity_number !== identityNumber) {
+          const { data: duplicate, error: duplicateError } = await admin.from('profiles')
+            .select('id').eq('identity_number', identityNumber).neq('id', id).maybeSingle();
+          if (duplicateError) return response({ error: duplicateError.message }, 400);
+          if (duplicate) return response({ error: 'Nomor identitas sudah digunakan akun lain.' }, 400);
+        }
+        let studentClassroomId: string | null = null;
         if (role === 'siswa') {
           try {
             const classroom = await resolveClassroom(admin, nextLabel);
             if (!classroom) {
               return response({ error: 'Akun siswa harus ditempatkan pada rombel, misalnya Kelas 4A.' }, 400);
             }
-            await syncStudentEnrollment(admin, id, classroom.id);
+            studentClassroomId = classroom.id;
           } catch (error) {
             return response({ error: error instanceof Error ? error.message : 'Pemindahan rombel tidak berhasil.' }, 400);
           }
         }
-        const authChanges: {
-          email?: string;
-          email_confirm?: boolean;
-          user_metadata: { full_name: string };
-        } = {
+        const { error: authUpdateError } = await admin.auth.admin.updateUserById(id, {
           user_metadata: { full_name: fullName },
-        };
-        if (oldProfile.identity_number !== identityNumber) {
-          authChanges.email = await loginAlias(identityNumber);
-          authChanges.email_confirm = true;
-        }
-        const { error: authUpdateError } = await admin.auth.admin.updateUserById(id, authChanges);
+        });
         if (authUpdateError) return response({ error: authUpdateError.message }, 400);
         const { data: profile, error } = await admin.from('profiles').update({
           full_name: fullName,
@@ -263,13 +277,18 @@ Deno.serve(async (request) => {
         }).eq('id', id).select('id,full_name,identity_number,role,status,assignment_label,email').single();
         if (error || !profile) {
           await admin.auth.admin.updateUserById(id, {
-            email: await loginAlias(oldProfile.identity_number),
-            email_confirm: true,
             user_metadata: { full_name: oldProfile.full_name },
           });
           return response({ error: error?.message ?? 'Perubahan profil tidak tersimpan.' }, 400);
         }
-        if (oldProfile.assignment_label !== nextLabel) {
+        if (studentClassroomId) {
+          try {
+            await moveStudent(admin, id, studentClassroomId);
+          } catch (error) {
+            return response({ error: error instanceof Error ? error.message : 'Pemindahan rombel tidak berhasil.' }, 400);
+          }
+        }
+        if ((oldProfile.assignment_label ?? '') !== nextLabel) {
           try {
             if (role === 'guru') {
               const classroom = /wali kelas/i.test(nextLabel)

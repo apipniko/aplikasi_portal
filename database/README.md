@@ -12,7 +12,15 @@
 
 Skema tidak membuat akun admin awal dan tidak mengimpor angka atau identitas dari prototipe. Buat akun admin awal lewat Supabase Auth, masukkan profilnya dengan SQL yang dijalankan pengelola proyek, lalu verifikasi hak `admin` sebelum akun dapat mengelola data. Admin selanjutnya dapat membuat akun dari halaman web melalui fungsi server.
 
-Untuk proyek yang sudah memakai skema sebelumnya, jalankan migrasi dari SQL Editor secara berurutan: `migrations/20261130_allow_enrollment_history.sql`, `migrations/20261130_atomic_student_enrollment_move.sql`, `migrations/20261130_atomic_homeroom_assignment.sql`, `migrations/20261130_sync_student_placement_label.sql`, `migrations/20261130_enforce_assignment_deadline.sql`, `migrations/20261130_remove_staff_role.sql`, lalu `migrations/20261202_allow_scheduled_teacher_assignment_insert.sql`. Jika migrasi riwayat sudah pernah dijalankan, jalankan migrasi yang belum diterapkan. Migrasi ini mengizinkan guru yang tercatat pada jadwal kelas untuk menerbitkan tugas ke kelas tersebut.
+Untuk proyek yang sudah memakai skema sebelumnya, jalankan migrasi dari SQL Editor secara berurutan: `migrations/20261130_allow_enrollment_history.sql`, `migrations/20261130_atomic_student_enrollment_move.sql`, `migrations/20261130_atomic_homeroom_assignment.sql`, `migrations/20261130_sync_student_placement_label.sql`, `migrations/20261130_enforce_assignment_deadline.sql`, `migrations/20261130_remove_staff_role.sql`, lalu `migrations/20261202_allow_scheduled_teacher_assignment_insert.sql`. Jika migrasi riwayat sudah pernah dijalankan, jalankan migrasi yang belum diterapkan. Migrasi ini mengizinkan guru yang tercatat pada jadwal kelas untuk menerbitkan tugas ke kelas tersebut. Setelah itu jalankan `supabase/migrations/20261216000100_restrict_anonymous_function_execution.sql` dan `migrations/20261228_harden_access_and_integrity.sql` (isinya sama dengan berkas `20261228000000` di `supabase/migrations`).
+
+### Urutan pembaruan 2026-12-28
+
+1. Cadangkan database, lalu terapkan migrasi `20261228` di staging sebelum production.
+2. Deploy `identity-sign-in` dan `admin-users` bersamaan. Jangan kembalikan `identity-sign-in` ke versi lama setelah langkah 4, karena versi lama tidak mengenali email internal acak.
+3. Unggah ulang folder `web/admin/`, termasuk berkas baru `user-import.js`.
+4. Di halaman admin, tekan **Amankan akun lama** satu kali.
+5. Bangun dan bagikan aplikasi baru. Aplikasi lama tetap dapat dipakai siswa dan guru, tetapi nama guru tampil sebagai "Guru pengampu" sampai diperbarui.
 
 ## Halaman admin
 
@@ -30,6 +38,6 @@ Baris awal di halaman hanya data contoh untuk menampilkan desain. Hapus data con
 
 Untuk pengembangan lokal, salin `supabase/functions/.env.example` menjadi `supabase/functions/.env`, isi URL dan key proyek lokal, lalu jalankan `supabase functions serve admin-users --env-file supabase/functions/.env` atau `supabase functions serve identity-sign-in --env-file supabase/functions/.env`. File `.env` diabaikan Git; jangan pernah menaruh secret/service-role key di file Flutter atau web admin.
 
-Fungsi `identity-sign-in` menerima NISN/NIP/NBM dan PIN/kata sandi, lalu mengembalikan sesi Auth Supabase. Email internal Auth dibentuk dari hash nomor identitas. Fungsi ini membatasi percobaan gagal menjadi delapan kali per 15 menit per identitas. Akun admin awal harus memiliki email sekolah karena admin web masuk memakai email dan kata sandi. Saat admin membuat akun siswa, isi rombel aktif pada kolom penempatan (misalnya `Kelas 4A`) agar enrollment kelas dibuat. Penempatan guru seperti `Wali Kelas 4A` mengaitkan guru sebagai wali kelas.
+Fungsi `identity-sign-in` menerima NISN/NIP/NBM dan PIN/kata sandi, lalu mengembalikan sesi Auth Supabase. Email internal Auth berupa nilai acak yang hanya diketahui server, sehingga login langsung ke endpoint Auth tidak dapat melewati batas percobaan. Fungsi ini membatasi percobaan gagal menjadi delapan kali per 15 menit per identitas. Akun admin awal harus memiliki email sekolah karena admin web masuk memakai email dan kata sandi. Saat admin membuat akun siswa, isi rombel aktif pada kolom penempatan (misalnya `Kelas 4A`) agar enrollment kelas dibuat. Penempatan guru seperti `Wali Kelas 4A` mengaitkan guru sebagai wali kelas.
 
 Aturan RLS pada skema membatasi jadwal, materi, tugas, pengumpulan, nilai, dan pengumuman menurut rombel serta peran. Akses data siswa dan guru dari Flutter tersedia lewat `lib/data/portal_repository.dart`; dashboard dan layar data utama memakai Supabase saat sesi backend aktif. Setelah konfigurasi web admin tersedia, bagian **Data Akademik** dapat dipakai admin untuk menambah dan mengelola tahun ajaran, semester, rombel, ruang, dan entri jadwal. Penghapusan yang masih terhubung ke data lain ditolak oleh kendala database. Siapkan tahun ajaran dan semester terlebih dahulu sebelum membuat akun guru pengampu atau menerbitkan tugas. Terapkan `schema.sql` terbaru pada proyek baru sebelum deploy fungsi admin.

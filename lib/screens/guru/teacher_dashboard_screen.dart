@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
+import '../portal_routes.dart';
 import 'teacher_schedule_screen.dart';
 import 'teacher_materials_screen.dart';
 import 'teacher_announcement_screen.dart';
@@ -78,7 +80,9 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
           if (snapshot.hasError) {
             return Card(
               child: ListTile(
-                title: Text('Ringkasan belum dapat dimuat: ${snapshot.error}'),
+                title: Text(
+                  'Ringkasan belum dapat dimuat: ${errorText(snapshot.error)}',
+                ),
                 trailing: IconButton(
                   onPressed: () => setState(_load),
                   icon: const Icon(Icons.refresh),
@@ -92,13 +96,19 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
             onOpenSchedule: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
-                builder: (_) => const TeacherScheduleScreen(),
+                builder: (_) => const PortalPage(
+                  title: 'Jadwal Mengajar',
+                  child: TeacherScheduleScreen(),
+                ),
               ),
             ),
             onOpenMaterials: () => Navigator.push(
               context,
               MaterialPageRoute<void>(
-                builder: (_) => const TeacherMaterialsScreen(),
+                builder: (_) => const PortalPage(
+                  title: 'Kelola Materi dan Tugas',
+                  child: TeacherMaterialsScreen(),
+                ),
               ),
             ),
             onOpenAnnouncements: () => Navigator.push(

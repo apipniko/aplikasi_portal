@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/date_label.dart';
+import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
 import '../../data/submission_status.dart';
 import '../../data/material_teacher_name.dart';
@@ -23,30 +25,15 @@ class StudentMaterialsScreen extends StatefulWidget {
 
 class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   bool showMaterials = true;
-  String selectedCategory = 'all';
   String search = '';
   final searchController = TextEditingController();
   late Future<List<Map<String, dynamic>>> materialsFuture;
   late Future<List<Map<String, dynamic>>> assignmentsFuture;
   late Future<Map<String, dynamic>> contextFuture;
 
-  final categories = const [
-    ('all', 'Semua Mapel'),
-    ('islam', 'Al-Islam/KMD'),
-    ('ipas', 'IPAS'),
-    ('matematika', 'Matematika'),
-    ('indonesia', 'Bhs Indonesia'),
-  ];
-
-  List<_MaterialItem> get filteredMaterials {
-    final query = search.toLowerCase();
-    return _materials.where((item) {
-      final matchesCategory =
-          selectedCategory == 'all' || item.category == selectedCategory;
-      final matchesSearch =
-          query.isEmpty || item.searchText.toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
-    }).toList();
+  bool _matches(String subject, String text) {
+    final query = search.trim().toLowerCase();
+    return query.isEmpty || '$subject $text'.toLowerCase().contains(query);
   }
 
   @override
@@ -161,7 +148,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                         if (snapshot.hasError) {
                           return _BackendNotice(
                             text:
-                                'Materi belum dapat dimuat: ${snapshot.error}',
+                                'Materi belum dapat dimuat: ${errorText(snapshot.error)}',
                             onRetry: () => setState(_reload),
                           );
                         }
@@ -188,25 +175,26 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                 searchText:
                                     '$title $subject ${row['description'] ?? ''}',
                                 filePath: path,
+                                publishedLabel: dateTimeLabelOf(
+                                  row['published_at'],
+                                ),
                                 description:
                                     row['description'] as String? ?? '',
                               );
                             })
                             .where((item) {
-                              final query = search.toLowerCase();
-                              return (selectedCategory == 'all' ||
-                                      item.category == selectedCategory) &&
-                                  (query.isEmpty ||
-                                      item.searchText.toLowerCase().contains(
-                                        query,
-                                      ));
+                              return _matches(item.subject, item.searchText);
                             })
                             .toList();
                         if (items.isEmpty) {
-                          return const Padding(
-                            padding: EdgeInsets.all(18),
+                          return Padding(
+                            padding: const EdgeInsets.all(18),
                             child: Center(
-                              child: Text('Belum ada materi untuk rombel ini.'),
+                              child: Text(
+                                search.isEmpty
+                                    ? 'Belum ada materi untuk rombel ini.'
+                                    : 'Tidak ada materi yang cocok.',
+                              ),
                             ),
                           );
                         }
@@ -223,14 +211,13 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                                       subject: items[i].subject,
                                       teacher: items[i].teacher,
                                       format: items[i].format,
-                                      size: 'Ukuran tidak tersedia',
-                                      pageCount: 1,
+                                      publishedLabel: items[i].publishedLabel,
                                       description: items[i].description,
-                                      fileUrlFuture:
+                                      fileUrl:
                                           items[i].filePath == null ||
                                               items[i].filePath!.isEmpty
                                           ? null
-                                          : PortalRepository()
+                                          : () => PortalRepository()
                                                 .signedMaterialUrl(
                                                   items[i].filePath!,
                                                 ),
@@ -245,90 +232,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                           ],
                         );
                       },
-                    )
-                  else ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 38,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: categories.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (_, index) {
-                          final category = categories[index];
-                          final active = selectedCategory == category.$1;
-                          return InkWell(
-                            onTap: () =>
-                                setState(() => selectedCategory = category.$1),
-                            borderRadius: BorderRadius.circular(999),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? _primary
-                                    : const Color(0xFFDEE8FF),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                category.$2,
-                                style: TextStyle(
-                                  color: active
-                                      ? Colors.white
-                                      : const Color(0xFF3F4941),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                     ),
-                    const SizedBox(height: 12),
-                    if (filteredMaterials.isEmpty)
-                      _EmptyState(
-                        onReset: () {
-                          searchController.clear();
-                          setState(() {
-                            search = '';
-                            selectedCategory = 'all';
-                          });
-                        },
-                      )
-                    else
-                      for (var i = 0; i < filteredMaterials.length; i++) ...[
-                        _MaterialCard(
-                          item: filteredMaterials[i],
-                          onPressed: () {
-                            final material = filteredMaterials[i];
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => MaterialDetailScreen(
-                                  title: material.title,
-                                  subject: material.subject,
-                                  teacher: material.teacher,
-                                  format: material.format,
-                                  size: material.category == 'islam'
-                                      ? '4.2 MB'
-                                      : 'Online',
-                                  pageCount: material.category == 'islam'
-                                      ? 12
-                                      : 1,
-                                  subjectIcon: material.icon,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        if (i != filteredMaterials.length - 1)
-                          const SizedBox(height: 10),
-                      ],
-                  ],
                 ] else ...[
                   if (PortalRepository.hasActiveSession)
                     FutureBuilder<List<Map<String, dynamic>>>(
@@ -343,16 +247,28 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                         }
                         if (snapshot.hasError) {
                           return _BackendNotice(
-                            text: 'Tugas belum dapat dimuat: ${snapshot.error}',
+                            text:
+                                'Tugas belum dapat dimuat: ${errorText(snapshot.error)}',
                             onRetry: () => setState(_reload),
                           );
                         }
-                        final rows = snapshot.data ?? [];
+                        final rows = (snapshot.data ?? [])
+                            .where(
+                              (row) => _matches(
+                                row['subject_name'] as String? ?? '',
+                                '${row['title']} ${row['instructions']}',
+                              ),
+                            )
+                            .toList();
                         if (rows.isEmpty) {
-                          return const Padding(
-                            padding: EdgeInsets.all(18),
+                          return Padding(
+                            padding: const EdgeInsets.all(18),
                             child: Center(
-                              child: Text('Belum ada tugas aktif.'),
+                              child: Text(
+                                search.isEmpty
+                                    ? 'Belum ada tugas aktif.'
+                                    : 'Tidak ada tugas yang cocok.',
+                              ),
                             ),
                           );
                         }
@@ -361,38 +277,17 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                             for (final row in rows) ...[
                               _BackendAssignmentCard(
                                 row: row,
-                                onPressed: () => _openAssignment(
+                                onPressed: () => Navigator.push(
                                   context,
-                                  title: row['title'] as String? ?? 'Penugasan',
-                                  subject:
-                                      row['subject_name'] as String? ??
-                                      'Mata Pelajaran',
-                                  teacher: 'Guru pengampu',
-                                  deadline: _deadline(row['due_at'] as String?),
-                                  dueAt: DateTime.tryParse(
-                                    row['due_at'] as String? ?? '',
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        PendingAssignmentsScreen.fromRow(
+                                          row,
+                                          onSubmitted: () async {
+                                            if (mounted) setState(_reload);
+                                          },
+                                        ),
                                   ),
-                                  allowLate: row['allow_late'] == true,
-                                  instructions:
-                                      row['instructions'] as String? ?? '',
-                                  assignmentId: row['id'] as String,
-                                  submission:
-                                      row['submissions'] is List &&
-                                          (row['submissions'] as List)
-                                              .isNotEmpty
-                                      ? Map<String, dynamic>.from(
-                                          (row['submissions'] as List).first
-                                              as Map,
-                                        )
-                                      : null,
-                                  readOnly:
-                                      _submissionStatus(row['submissions']) ==
-                                          'terkirim' ||
-                                      _submissionStatus(row['submissions']) ==
-                                          'dinilai',
-                                  onSubmitted: () async {
-                                    setState(_reload);
-                                  },
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -400,86 +295,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                           ],
                         );
                       },
-                    )
-                  else ...[
-                    const SizedBox(height: 12),
-                    _TaskCard(
-                      deadline: 'Besok, 17:00 WIB',
-                      deadlineColor: Color(0xFF855300),
-                      deadlineBackground: Color(0xFFFEF3C7),
-                      subject: 'Matematika',
-                      subjectColor: _brown,
-                      subjectBackground: Color(0xFFE8F5EE),
-                      title: 'Latihan Menghitung Pecahan Sederhana Halaman 42',
-                      description: 'Kerjakan soal latihan 1 sampai 10 di buku tulis halus, lalu unggah foto jawaban.',
-                      format: 'Format: Foto / PDF',
-                      action: 'Kirim Jawaban',
-                      actionIcon: Icons.cloud_upload,
-                      urgent: true,
-                      onPressed: () => _openAssignment(
-                        context,
-                        title:
-                            'Latihan Menghitung Pecahan Sederhana Halaman 42',
-                        subject: 'Matematika',
-                        teacher: 'Bpk. Hendra Saputra',
-                        deadline: 'Besok, 17.00 WIB',
-                        instructions: 'Kerjakan soal latihan 1 sampai 10 di buku tulis halus, lalu unggah foto jawaban dengan jelas.',
-                      ),
                     ),
-                    const SizedBox(height: 10),
-                    _TaskCard(
-                      deadline: 'Sabtu, 12:00 WIB',
-                      deadlineColor: Color(0xFF93000A),
-                      deadlineBackground: Color(0xFFFFDAD6),
-                      subject: 'IPAS',
-                      subjectColor: _blue,
-                      subjectBackground: Color(0xFFE0F2FE),
-                      title: 'Pengamatan Sumber Air Bersih di Lingkungan Rumah',
-                      description: 'Catat sumber air di rumahmu, amati kejernihan, dan tulis 3 cara menghemat air.',
-                      format: 'Formulir Singkat',
-                      action: 'Isi Lembar Kerja',
-                      actionIcon: Icons.edit_note,
-                      onPressed: () => _openAssignment(
-                        context,
-                        title:
-                            'Pengamatan Sumber Air Bersih di Lingkungan Rumah',
-                        subject: 'IPAS',
-                        teacher: 'Ibu Rina Wulandari',
-                        deadline: 'Sabtu, 12.00 WIB',
-                        instructions: 'Catat sumber air di rumahmu, amati kejernihannya, dan tulis tiga cara menghemat air.',
-                        isAudio: false,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const _CompletedTaskCard(),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) => const PendingAssignmentsScreen(),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.assignment_outlined),
-                        label: const Text(
-                          'Lihat Semua Tugas Perlu Dikirim',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _primary,
-                          side: const BorderSide(color: Color(0xFFBFCED0)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ],
             ),
@@ -490,53 +306,10 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   }
 }
 
-void _openAssignment(
-  BuildContext context, {
-  required String title,
-  required String subject,
-  required String teacher,
-  required String deadline,
-  required String instructions,
-  DateTime? dueAt,
-  bool allowLate = false,
-  String? assignmentId,
-  Map<String, dynamic>? submission,
-  Future<void> Function()? onSubmitted,
-  bool readOnly = false,
-  bool isAudio = true,
-}) {
-  Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => PendingAssignmentsScreen(
-        title: title,
-        subject: subject,
-        teacher: teacher,
-        deadline: deadline,
-        dueAt: dueAt,
-        allowLate: allowLate,
-        instructions: instructions,
-        isAudio: isAudio,
-        assignmentId: assignmentId,
-        submission: submission,
-        onSubmitted: onSubmitted,
-        readOnly: readOnly,
-      ),
-    ),
-  );
-}
-
 String? _submissionStatus(dynamic submissions) {
   if (submissions is! List || submissions.isEmpty) return null;
   final first = submissions.first;
   return first is Map ? first['status'] as String? : null;
-}
-
-String _deadline(String? value) {
-  if (value == null) return 'Tanpa tenggat';
-  final date = DateTime.tryParse(value)?.toLocal();
-  if (date == null) return 'Tanpa tenggat';
-  return '${date.day}/${date.month}/${date.year}, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 }
 
 class _BackendNotice extends StatelessWidget {
@@ -567,6 +340,7 @@ class _BackendAssignmentCard extends StatelessWidget {
     final status = _submissionStatus(submissions);
     final statusLabel = submissionStatusLabel(status);
     final buttonLabel = switch (status) {
+      _ when row['status'] == 'ditutup' => 'Lihat tugas (ditutup)',
       'perlu_revisi' => 'Perbaiki jawaban',
       'terkirim' || 'dinilai' => 'Lihat jawaban dan umpan balik',
       'draf' => 'Lanjutkan draf',
@@ -599,7 +373,7 @@ class _BackendAssignmentCard extends StatelessWidget {
             Text(instructions, maxLines: 3, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             Text(
-              'Tenggat: ${_deadline(row['due_at'] as String?)} · $statusLabel',
+              'Tenggat: ${dateTimeLabelOf(row['due_at']) ?? 'Tanpa tenggat'} · $statusLabel',
               style: const TextStyle(fontSize: 11),
             ),
             const SizedBox(height: 8),
@@ -948,80 +722,17 @@ class _MaterialItem {
     required this.iconBackground,
     required this.searchText,
     this.filePath,
+    this.publishedLabel,
     this.description = '',
   });
 
   final String category, subject, format, title, teacher, status, action;
   final String searchText;
-  final String? filePath;
+  final String? filePath, publishedLabel;
   final String description;
   final IconData statusIcon, actionIcon, icon;
   final Color iconColor, iconBackground;
 }
-
-const _materials = [
-  _MaterialItem(
-    category: 'islam',
-    subject: 'Al-Islam & KMD',
-    format: 'PDF • 4.2 MB',
-    title: 'Mengenal Tokoh Teladan K.H. Ahmad Dahlan',
-    teacher: 'Ust. Fajar Anshori, S.Pd.I',
-    status: 'Tersedia Offline',
-    statusIcon: Icons.check_circle,
-    action: 'Buka Materi',
-    actionIcon: Icons.arrow_forward,
-    icon: Icons.mosque,
-    iconColor: _primary,
-    iconBackground: Color(0xFFE8F5EE),
-    searchText:
-        'Mengenal Tokoh Teladan K.H. Ahmad Dahlan Al-Islam Kemuhammadiyahan',
-  ),
-  _MaterialItem(
-    category: 'ipas',
-    subject: 'IPAS (Sains & Sosial)',
-    format: '18 Slide Interaktif',
-    title: 'Siklus Air & Kelestarian Lingkungan Tamantirto',
-    teacher: 'Ibu Rina Wulandari, S.Pd.',
-    status: 'Presentasi Web',
-    statusIcon: Icons.slideshow,
-    action: 'Buka Materi',
-    actionIcon: Icons.play_circle,
-    icon: Icons.water_drop,
-    iconColor: _blue,
-    iconBackground: Color(0xFFE0F2FE),
-    searchText: 'Siklus Air Kelestarian Lingkungan Tamantirto IPAS',
-  ),
-  _MaterialItem(
-    category: 'matematika',
-    subject: 'Matematika',
-    format: 'Video • 12 Menit',
-    title: 'Petualangan Pecahan Senilai & Sederhana',
-    teacher: 'Bpk. Hendra Saputra, M.Pd.',
-    status: 'Kuis Terintegrasi',
-    statusIcon: Icons.smart_display,
-    action: 'Buka Materi',
-    actionIcon: Icons.play_arrow,
-    icon: Icons.calculate,
-    iconColor: _brown,
-    iconBackground: Color(0xFFFEF3C7),
-    searchText: 'Petualangan Pecahan Senilai Sederhana Matematika',
-  ),
-  _MaterialItem(
-    category: 'indonesia',
-    subject: 'Bhs Indonesia',
-    format: 'Cerita & Kuis',
-    title: 'Menemukan Gagasan Pokok Cerita Rakyat Bantul',
-    teacher: 'Ibu Siti Nurjanah, S.Pd.',
-    status: 'Membaca Cepat',
-    statusIcon: Icons.menu_book,
-    action: 'Buka Materi',
-    actionIcon: Icons.menu_book,
-    icon: Icons.history_edu,
-    iconColor: Color(0xFFE11D48),
-    iconBackground: Color(0xFFFFDAD6),
-    searchText: 'Menemukan Gagasan Pokok Cerita Rakyat Bantul Bahasa Indonesia',
-  ),
-];
 
 BoxDecoration get _cardDecoration => BoxDecoration(
   color: Colors.white,
@@ -1179,308 +890,6 @@ class _MaterialCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onReset});
-
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-      decoration: _cardDecoration,
-      child: Column(
-        children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: const BoxDecoration(
-              color: Color(0xFFDEE8FF),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.search_off,
-              size: 30,
-              color: Colors.black45,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Belum Ada Materi Ditemukan',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Coba gunakan kata kunci lain atau pilih Semua Mapel.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54, fontSize: 11),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: onReset,
-            style: FilledButton.styleFrom(
-              backgroundColor: _primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(9),
-              ),
-            ),
-            child: const Text(
-              'Tampilkan Semua Materi',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TaskCard extends StatelessWidget {
-  const _TaskCard({
-    required this.deadline,
-    required this.deadlineColor,
-    required this.deadlineBackground,
-    required this.subject,
-    required this.subjectColor,
-    required this.subjectBackground,
-    required this.title,
-    required this.description,
-    required this.format,
-    required this.action,
-    required this.actionIcon,
-    required this.onPressed,
-    this.urgent = false,
-  });
-
-  final String deadline, subject, title, description, format, action;
-  final Color deadlineColor, deadlineBackground, subjectColor;
-  final Color subjectBackground;
-  final IconData actionIcon;
-  final VoidCallback onPressed;
-  final bool urgent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _TaskPill(
-                  text: 'Batas: $deadline',
-                  color: deadlineColor,
-                  background: deadlineBackground,
-                  icon: urgent ? Icons.schedule : Icons.event,
-                ),
-              ),
-              const SizedBox(width: 6),
-              _TaskPill(
-                text: subject,
-                color: subjectColor,
-                background: subjectBackground,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 15,
-              height: 1.25,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            description,
-            style: const TextStyle(
-              color: Colors.black54,
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.only(top: 10),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Color(0xFFE7EEFF))),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  format.contains('Foto')
-                      ? Icons.upload_file
-                      : Icons.description,
-                  size: 16,
-                  color: Colors.black45,
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    format,
-                    style: const TextStyle(color: Colors.black54, fontSize: 10),
-                  ),
-                ),
-                SizedBox(
-                  height: 44,
-                  child: FilledButton.icon(
-                    onPressed: onPressed,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEA619),
-                      foregroundColor: _ink,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                    ),
-                    icon: Icon(actionIcon, size: 18),
-                    label: Text(
-                      action,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TaskPill extends StatelessWidget {
-  const _TaskPill({
-    required this.text,
-    required this.color,
-    required this.background,
-    this.icon,
-  });
-
-  final String text;
-  final Color color, background;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(
-              text,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: color,
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CompletedTaskCard extends StatelessWidget {
-  const _CompletedTaskCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F3FF),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5EE),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.check_circle, size: 14, color: _primary),
-                    SizedBox(width: 4),
-                    Text(
-                      'Sudah Dinilai: 95/100',
-                      style: TextStyle(
-                        color: _primary,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE7EEFF),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'Al-Islam',
-                  style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 9),
-          const Text(
-            'Hafalan Surat At-Tin & Terjemahan Singkat',
-            style: TextStyle(
-              color: Colors.black54,
-              fontSize: 14,
-              decoration: TextDecoration.lineThrough,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'Catatan Ustadz: "Alhamdulillah makhraj huruf sangat baik dan lancar, pertahankan ya nak!"',
-            style: TextStyle(color: Colors.black54, fontSize: 11, height: 1.35),
           ),
         ],
       ),

@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +27,26 @@ function defaultApiKey(environmentValue: string | undefined) {
   } catch {
     return undefined;
   }
+}
+
+async function currentLoginEmail(admin: SupabaseClient, userId: string) {
+  const { data, error } = await admin.auth.admin.getUserById(userId);
+  if (error || !data.user?.email) throw error ?? new Error('Email internal akun tidak ditemukan.');
+  return data.user.email;
+}
+
+// Email lama dapat dihitung dari nomor identitas, sehingga batas percobaan bisa
+// dilewati lewat endpoint Auth. Ganti dengan nilai acak saat akun pertama dipakai.
+async function privateLoginEmail(admin: SupabaseClient, userId: string, hashedIdentity: string) {
+  const email = await currentLoginEmail(admin, userId);
+  if (email !== `u${hashedIdentity}@akun.madani.invalid`) return email;
+  const privateEmail = `u${crypto.randomUUID()}@akun.madani.invalid`;
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+    email: privateEmail,
+    email_confirm: true,
+  });
+  if (error) throw error;
+  return privateEmail;
 }
 
 Deno.serve(async (request) => {
@@ -61,21 +81,28 @@ Deno.serve(async (request) => {
     }
 
     const { data: profile } = await admin.from('profiles')
-      .select('id,full_name,identity_number,role,status,assignment_label,email')
+      .select('id,full_name,identity_number,role,status,assignment_label')
       .eq('identity_number', identityNumber).maybeSingle();
-    if (!profile || profile.status !== 'aktif') {
+    if (!profile || profile.status !== 'aktif' || profile.role === 'admin') {
       await admin.rpc('register_login_failure', { p_identity_hash: hashedIdentity });
       return response({ error: 'Nomor identitas atau PIN/kata sandi tidak valid.' }, 401);
     }
 
-    const alias = `u${hashedIdentity}@akun.madani.invalid`;
     const publicClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: signedIn, error } = await publicClient.auth.signInWithPassword({
-      email: alias,
-      password,
-    });
+    const email = await privateLoginEmail(admin, profile.id, hashedIdentity);
+    let { data: signedIn, error } = await publicClient.auth.signInWithPassword({ email, password });
+    if (error) {
+      // Login bersamaan dapat mengganti email internal di antara dua langkah di atas.
+      const latest = await currentLoginEmail(admin, profile.id);
+      if (latest !== email) {
+        ({ data: signedIn, error } = await publicClient.auth.signInWithPassword({
+          email: latest,
+          password,
+        }));
+      }
+    }
     if (error || !signedIn.session) {
       await admin.rpc('register_login_failure', { p_identity_hash: hashedIdentity });
       return response({ error: 'Nomor identitas atau PIN/kata sandi tidak valid.' }, 401);

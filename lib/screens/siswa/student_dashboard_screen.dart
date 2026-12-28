@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/error_text.dart';
+import '../../data/score_summary.dart';
 import '../../data/portal_repository.dart';
 import 'pending_assignments_screen.dart';
 
@@ -86,7 +88,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                 if (snapshot.hasError) {
                   return Center(
                     child: ListTile(
-                      title: Text('Data siswa gagal dimuat: ${snapshot.error}'),
+                      title: Text(
+                        'Data siswa gagal dimuat: ${errorText(snapshot.error)}',
+                      ),
                       trailing: IconButton(
                         onPressed: () => setState(_load),
                         icon: const Icon(Icons.refresh),
@@ -109,12 +113,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                     .toList();
                 final pending =
                     data['pending_assignments'] as List<Map<String, dynamic>>;
-                final scores = grades
-                    .map((row) => (row['score'] as num).toDouble())
-                    .toList();
-                final average = scores.isEmpty
-                    ? null
-                    : scores.reduce((a, b) => a + b) / scores.length;
+                final average = weightedAverage(grades);
 
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -185,30 +184,16 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                             ),
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () {
-                              final submissions = row['submissions'];
-                              final submission =
-                                  submissions is List && submissions.isNotEmpty
-                                  ? Map<String, dynamic>.from(
-                                      submissions.first as Map,
-                                    )
-                                  : null;
                               Navigator.push(
                                 context,
                                 MaterialPageRoute<void>(
-                                  builder: (_) => PendingAssignmentsScreen(
-                                    assignmentId: row['id'] as String?,
-                                    title: row['title'] as String? ?? 'Tugas',
-                                    subject:
-                                        row['subject_name'] as String? ??
-                                        'Mata Pelajaran',
-                                    deadline: _dashboardDate(row['due_at']),
-                                    instructions:
-                                        row['instructions'] as String? ?? '',
-                                    submission: submission,
-                                    onSubmitted: () async {
-                                      setState(_load);
-                                    },
-                                  ),
+                                  builder: (_) =>
+                                      PendingAssignmentsScreen.fromRow(
+                                        row,
+                                        onSubmitted: () async {
+                                          if (mounted) setState(_load);
+                                        },
+                                      ),
                                 ),
                               );
                             },
@@ -530,7 +515,7 @@ class _StatsGrid extends StatelessWidget {
                   spacing: 5,
                   children: [
                     Text(
-                      average?.toStringAsFixed(1) ?? 'Belum ada nilai',
+                      average?.toStringAsFixed(1) ?? '—',
                       style: const TextStyle(
                         fontSize: 18,
                         color: _ink,
@@ -546,7 +531,7 @@ class _StatsGrid extends StatelessWidget {
               ],
             );
             final badge = _Pill(
-              text: 'Sangat Baik',
+              text: achievementLabel(average),
               background: const Color(0xFFE8F5EE),
               foreground: _primary,
             );

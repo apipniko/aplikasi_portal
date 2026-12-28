@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../../data/error_text.dart';
+import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
 
 const _green = Color(0xFF0D6E3F);
@@ -14,7 +16,7 @@ class UploadMaterialScreen extends StatefulWidget {
 }
 
 class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
-  String subject = 'Kemuhammadiyahan';
+  String subject = '';
   PlatformFile? selectedFile;
   bool pickingFile = false;
   bool saving = false;
@@ -24,19 +26,26 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
   final titleController = TextEditingController();
   final chapterController = TextEditingController();
   final instructionsController = TextEditingController();
-  final subjectOptions = const [
-    'Kemuhammadiyahan',
-    'Pendidikan Agama Islam',
-    'Matematika',
-    'Bahasa Indonesia',
-    'IPAS',
-  ];
+  Map<String, List<String>> subjectsByClass = const {};
 
   @override
   void initState() {
     super.initState();
-    classroomsFuture = PortalRepository().teacherClassrooms();
+    classroomsFuture = _loadClassrooms();
   }
+
+  Future<List<Map<String, dynamic>>> _loadClassrooms() async {
+    final repository = PortalRepository();
+    final (classrooms, subjects) = await (
+      repository.teacherClassrooms(),
+      repository.teachingSubjects(),
+    ).wait;
+    subjectsByClass = subjects;
+    return classrooms;
+  }
+
+  List<String> get _subjectOptions =>
+      subjectsByClass[selectedClassroomId] ?? const [];
 
   @override
   void dispose() {
@@ -79,8 +88,9 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
       setState(() => selectedFile = file);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Berkas gagal dibuka: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Berkas gagal dibuka: ${errorText(error)}')),
+      );
     } finally {
       if (mounted) setState(() => pickingFile = false);
     }
@@ -90,6 +100,10 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
     final file = selectedFile;
     if (selectedClassroomId == null) {
       _message('Pilih rombel yang akan menerima materi.');
+      return;
+    }
+    if (subject.trim().isEmpty) {
+      _message('Pilih mata pelajaran terlebih dahulu.');
       return;
     }
     if (titleController.text.trim().isEmpty) {
@@ -108,7 +122,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
       }
       await PortalRepository().createMaterial(
         classroomId: selectedClassroomId!,
-        subject: subject,
+        subject: subject.trim(),
         title: titleController.text,
         description: [
           chapterController.text,
@@ -131,7 +145,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
       );
       Navigator.pop(context, true);
     } catch (error) {
-      _message('Materi belum tersimpan: $error');
+      _message('Materi belum tersimpan: ${errorText(error)}');
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -248,25 +262,60 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
           number: '1',
           title: 'Informasi Mata Pelajaran',
           children: [
-            const Text(
-              'Mata Pelajaran',
-              style: TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 6),
-            DropdownButtonFormField<String>(
-              initialValue: subject,
-              decoration: _fieldDecoration(Icons.mosque),
-              items: subjectOptions
-                  .map(
-                    (value) =>
-                        DropdownMenuItem(value: value, child: Text(value)),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => subject = value!),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: classroomsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LinearProgressIndicator();
+                }
+                if (snapshot.hasError) {
+                  return const Text('Daftar rombel belum dapat dimuat.');
+                }
+                final classrooms = snapshot.data ?? [];
+                if (classrooms.isEmpty) {
+                  return const Text('Akun ini belum ditugaskan ke rombel.');
+                }
+                final picker = DropdownButtonFormField<String>(
+                  initialValue: selectedClassroomId,
+                  decoration: _fieldDecoration(Icons.groups),
+                  hint: const Text('Pilih rombel'),
+                  items: classrooms.map((classroom) {
+                    final grade = classroom['grade'];
+                    final section = classroom['section'] ?? '';
+                    return DropdownMenuItem<String>(
+                      value: classroom['id'] as String,
+                      child: Text('Kelas $grade$section'),
+                    );
+                  }).toList(),
+                  onChanged: (value) => setState(() {
+                    selectedClassroomId = value;
+                    final options = _subjectOptions;
+                    if (!options.contains(subject)) {
+                      subject = options.length == 1 ? options.single : '';
+                    }
+                  }),
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    picker,
+                    const SizedBox(height: 12),
+                    if (selectedClassroomId == null)
+                      const Text(
+                        'Pilih rombel untuk melihat mata pelajaran Anda.',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      )
+                    else
+                      SubjectField(
+                        key: ValueKey(selectedClassroomId),
+                        options: _subjectOptions,
+                        value: subject,
+                        decoration: _fieldDecoration(Icons.menu_book),
+                        onChanged: (value) => setState(() => subject = value),
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 12),
             const Text(
@@ -281,37 +330,6 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             TextFormField(
               controller: chapterController,
               decoration: _fieldDecoration(Icons.topic),
-            ),
-            const SizedBox(height: 12),
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: classroomsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LinearProgressIndicator();
-                }
-                if (snapshot.hasError) {
-                  return const Text('Daftar rombel belum dapat dimuat.');
-                }
-                final classrooms = snapshot.data ?? [];
-                if (classrooms.isEmpty) {
-                  return const Text('Akun ini belum ditugaskan ke rombel.');
-                }
-                return DropdownButtonFormField<String>(
-                  initialValue: selectedClassroomId,
-                  decoration: _fieldDecoration(Icons.groups),
-                  hint: const Text('Pilih rombel'),
-                  items: classrooms.map((classroom) {
-                    final grade = classroom['grade'];
-                    final section = classroom['section'] ?? '';
-                    return DropdownMenuItem<String>(
-                      value: classroom['id'] as String,
-                      child: Text('Kelas $grade$section'),
-                    );
-                  }).toList(),
-                  onChanged: (value) =>
-                      setState(() => selectedClassroomId = value),
-                );
-              },
             ),
           ],
         ),

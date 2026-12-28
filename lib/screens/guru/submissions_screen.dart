@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
 import 'grade_submission_screen.dart';
 
@@ -54,7 +55,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
               return const LinearProgressIndicator();
             }
             if (snapshot.hasError) {
-              return Text('Rombel gagal dimuat: ${snapshot.error}');
+              return Text('Rombel gagal dimuat: ${errorText(snapshot.error)}');
             }
             final rows = snapshot.data ?? [];
             if (rows.isEmpty) {
@@ -118,7 +119,9 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
             }
             if (snapshot.hasError) {
               return ListTile(
-                title: Text('Kiriman gagal dimuat: ${snapshot.error}'),
+                title: Text(
+                  'Kiriman gagal dimuat: ${errorText(snapshot.error)}',
+                ),
                 trailing: IconButton(
                   onPressed: () => setState(_reload),
                   icon: const Icon(Icons.refresh),
@@ -155,23 +158,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                         await Navigator.push<bool>(
                           context,
                           MaterialPageRoute<bool>(
-                            builder: (_) => GradeSubmissionScreen(
-                              submissionId: row['id'] as String,
-                              studentName:
-                                  ((row['profiles'] as Map?)?['full_name']
-                                      as String?) ??
-                                  'Siswa',
-                              fileName:
-                                  (row['file_path'] as String?)
-                                      ?.split('/')
-                                      .last ??
-                                  'Jawaban teks',
-                              answerText: row['answer_text'] as String? ?? '',
-                              submissionFilePath: row['file_path'] as String?,
-                              initialScore: row['score'] as num?,
-                              initialFeedback: row['feedback'] as String? ?? '',
-                              isLate: row['is_late'] as bool? ?? false,
-                            ),
+                            builder: (_) => GradeSubmissionScreen.fromRow(row),
                           ),
                         );
                         if (mounted) setState(_reload);

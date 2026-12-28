@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/score_summary.dart';
 import '../../data/portal_repository.dart';
 
 const _green = Color(0xFF0D6E3F);
@@ -83,7 +84,7 @@ class StudentGradesContent extends StatelessWidget {
       subjects.putIfAbsent(subject, () => []).add(row);
     }
     final scores = rows.map((row) => (row['score'] as num).toDouble()).toList();
-    final average = scores.reduce((a, b) => a + b) / scores.length;
+    final average = weightedAverage(rows)!;
     final highest = scores.reduce((a, b) => a > b ? a : b);
 
     return ListView(
@@ -204,11 +205,7 @@ class _SubjectSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mean =
-        rows
-            .map((row) => (row['score'] as num).toDouble())
-            .reduce((a, b) => a + b) /
-        rows.length;
+    final mean = weightedAverage(rows)!;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 4),
       decoration: BoxDecoration(
@@ -288,7 +285,7 @@ class _AssessmentRow extends StatelessWidget {
       ),
       const SizedBox(width: 12),
       Text(
-        (row['score'] as num).toStringAsFixed(0),
+        formatScore(row['score'] as num),
         style: const TextStyle(
           color: _green,
           fontSize: 18,

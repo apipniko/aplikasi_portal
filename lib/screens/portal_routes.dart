@@ -20,18 +20,69 @@ class PortalRoute {
   final Widget page;
 }
 
+/// Memberi Scaffold pada halaman tab yang dibuka sebagai rute tersendiri.
+class PortalPage extends StatelessWidget {
+  const PortalPage({super.key, required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF7F8F5),
+    appBar: AppBar(title: Text(title)),
+    body: SafeArea(top: false, child: child),
+  );
+}
+
 final portalRoutes = <PortalRoute>[
-  PortalRoute('Siswa', 'Beranda Siswa', const StudentDashboardScreen()),
-  PortalRoute('Siswa', 'Jadwal Pelajaran', const StudentScheduleScreen()),
-  PortalRoute('Siswa', 'Materi dan Tugas', const StudentMaterialsScreen()),
-  PortalRoute('Siswa', 'Nilai Siswa', const StudentGradesScreen()),
-  PortalRoute('Siswa', 'Pengumuman dan Kegiatan', const AnnouncementsScreen()),
-  PortalRoute('Guru', 'Beranda Guru', const TeacherDashboardScreen()),
-  PortalRoute('Guru', 'Jadwal Mengajar', const TeacherScheduleScreen()),
+  PortalRoute(
+    'Siswa',
+    'Beranda Siswa',
+    const PortalPage(title: 'Beranda Siswa', child: StudentDashboardScreen()),
+  ),
+  PortalRoute(
+    'Siswa',
+    'Jadwal Pelajaran',
+    const PortalPage(title: 'Jadwal Pelajaran', child: StudentScheduleScreen()),
+  ),
+  PortalRoute(
+    'Siswa',
+    'Materi dan Tugas',
+    const PortalPage(
+      title: 'Materi dan Tugas',
+      child: StudentMaterialsScreen(),
+    ),
+  ),
+  PortalRoute(
+    'Siswa',
+    'Nilai Siswa',
+    const PortalPage(title: 'Nilai Siswa', child: StudentGradesScreen()),
+  ),
+  PortalRoute(
+    'Siswa',
+    'Pengumuman dan Kegiatan',
+    const PortalPage(
+      title: 'Pengumuman dan Kegiatan',
+      child: AnnouncementsScreen(),
+    ),
+  ),
+  PortalRoute(
+    'Guru',
+    'Beranda Guru',
+    const PortalPage(title: 'Beranda Guru', child: TeacherDashboardScreen()),
+  ),
+  PortalRoute(
+    'Guru',
+    'Jadwal Mengajar',
+    const PortalPage(title: 'Jadwal Mengajar', child: TeacherScheduleScreen()),
+  ),
   PortalRoute(
     'Guru',
     'Kelola Materi dan Tugas',
-    const TeacherMaterialsScreen(),
+    const PortalPage(
+      title: 'Kelola Materi dan Tugas',
+      child: TeacherMaterialsScreen(),
+    ),
   ),
   PortalRoute(
     'Guru',
@@ -40,6 +91,22 @@ final portalRoutes = <PortalRoute>[
   ),
   PortalRoute('Guru', 'Buat Penugasan Baru', const CreateAssignmentScreen()),
   PortalRoute('Guru', 'Tugas Masuk untuk Dikoreksi', const SubmissionsScreen()),
-  PortalRoute('Guru', 'Kelola Input Nilai', const TeacherGradebookScreen()),
-  PortalRoute('Guru', 'Buat Pengumuman', const TeacherAnnouncementScreen()),
+  PortalRoute(
+    'Guru',
+    'Kelola Input Nilai',
+    const PortalPage(
+      title: 'Kelola Input Nilai',
+      child: TeacherGradebookScreen(),
+    ),
+  ),
+  PortalRoute(
+    'Guru',
+    'Kelola Pengumuman Kelas',
+    const TeacherAnnouncementScreen(),
+  ),
+  PortalRoute(
+    'Guru',
+    'Pengumuman Sekolah',
+    const PortalPage(title: 'Pengumuman', child: AnnouncementsScreen()),
+  ),
 ];

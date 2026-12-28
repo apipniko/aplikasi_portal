@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { readUserImport, toCsv } from './user-import.js';
 
 function showCredentialDialog(identity, password) {
   const dialog = document.createElement('dialog');
@@ -44,9 +45,23 @@ if (!config?.url || !config?.publishableKey) {
   const prettyStatus = (status) => ({ aktif: 'Aktif', nonaktif: 'Nonaktif', terkunci: 'Nonaktif' })[status] ?? 'Nonaktif';
   const backendError = (error) => error?.message || 'Permintaan ke server gagal.';
 
+  const activeYearClasses = () => {
+    const { years = [], classes = [] } = window.academicData ?? {};
+    const activeId = years.find((year) => year.is_current)?.id;
+    return classes.filter((item) => item.school_year_id === activeId);
+  };
+  const downloadCsv = (name, rows) => {
+    const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const placementSelect = document.getElementById('placement');
   function populatePlacementOptions(role, selected = '') {
-    const classes = window.academicData?.classes ?? [];
+    const classes = activeYearClasses();
     const choices = role === 'Siswa'
       ? classes.map((item) => ({ value: `Kelas ${item.grade}${item.section}`, label: `Kelas ${item.grade}${item.section}` }))
       : role === 'Guru'
@@ -92,7 +107,11 @@ if (!config?.url || !config?.publishableKey) {
     const { data, error } = await supabase.functions.invoke('admin-users', {
       body: { operation, ...fields },
     });
-    if (error) throw error;
+    if (error) {
+      // Pesan asli server ada di badan respons, bukan di error.message.
+      const body = await error.context?.json?.().catch(() => null);
+      throw new Error(body?.error || backendError(error));
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }
@@ -126,7 +145,10 @@ if (!config?.url || !config?.publishableKey) {
   async function renderAcademicTools() {
     const host = document.getElementById('academicAdmin');
     if (!host) return;
-    host.innerHTML = `<div class="panel" style="padding:18px"><div class="eyebrow">Pengaturan sekolah</div><h2 style="margin:6px 0">Data Akademik</h2><p style="font-size:11px;color:#526052">Siapkan tahun ajaran, semester, rombel, ruang, dan jadwal untuk portal guru dan siswa.</p><div class="actions"><button class="btn" id="yearAdd">Tambah tahun ajaran</button><button class="btn" id="yearActivate">Aktifkan tahun</button><button class="btn" id="termAdd">Tambah semester</button><button class="btn" id="classAdd">Tambah rombel</button><button class="btn" id="roomAdd">Tambah ruang</button><button class="btn primary" id="scheduleAdd">Tambah jadwal</button></div><div id="academicSummary" style="margin-top:14px;font-size:11px;color:#526052">Memuat data akademik...</div><div id="academicError" role="status" style="margin-top:8px;color:#b42318;font-size:11px"></div></div>`;
+    host.innerHTML = `<div class="panel" style="padding:18px"><div class="eyebrow">Pengaturan sekolah</div><h2 style="margin:6px 0">Data Akademik</h2><p style="font-size:11px;color:#526052">Siapkan tahun ajaran, semester, rombel, ruang, dan jadwal untuk portal guru dan siswa.</p><div class="actions"><button class="btn" id="yearAdd">Tambah tahun ajaran</button><button class="btn" id="yearActivate">Aktifkan tahun</button><button class="btn" id="termAdd">Tambah semester</button><button class="btn" id="classAdd">Tambah rombel</button><button class="btn" id="roomAdd">Tambah ruang</button><button class="btn primary" id="scheduleAdd">Tambah jadwal</button></div><div id="academicSummary" style="margin-top:14px;font-size:11px;color:#526052">Memuat data akademik...</div><div id="academicError" role="status" style="margin-top:8px;color:#b42318;font-size:11px"></div></div>
+      <div class="panel" style="padding:18px;margin-top:16px"><div class="eyebrow">Akses guru</div><h2 style="margin:6px 0">Penugasan Guru</h2><p style="font-size:11px;color:#526052">Penugasan memberi guru akses ke materi, kiriman, dan nilai mapel di rombel. Cabut penugasan yang sudah tidak berlaku.</p><div id="teacherAssignmentList" style="font-size:11px"></div></div>
+      <div class="panel" style="padding:18px;margin-top:16px"><div class="eyebrow">Informasi sekolah</div><h2 style="margin:6px 0">Pengumuman</h2><p style="font-size:11px;color:#526052">Terbitkan pengumuman untuk seluruh sekolah atau satu rombel.</p><div class="actions"><button class="btn primary" id="announcementAdd"><span class="icon">campaign</span>Buat pengumuman</button></div><div id="announcementList" style="margin-top:14px;font-size:11px"></div></div>
+      <div class="panel" style="padding:18px;margin-top:16px"><div class="eyebrow">Keamanan</div><h2 style="margin:6px 0">Akun login lama</h2><p style="font-size:11px;color:#526052">Jalankan sekali setelah pembaruan server agar batas percobaan login berlaku untuk semua akun. PIN dan kata sandi tidak berubah.</p><div class="actions"><button class="btn" id="secureLogins"><span class="icon">lock</span>Amankan akun lama</button></div></div>`;
     const errorBox = () => document.getElementById('academicError');
     const fail = (error) => { errorBox().textContent = backendError(error); };
     const dayNames = ['','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -143,7 +165,11 @@ if (!config?.url || !config?.publishableKey) {
         label.textContent = field.label;
         wrap.append(label);
         let control;
-        if (field.type === 'select') {
+        if (field.type === 'textarea') {
+          control = document.createElement('textarea');
+          control.rows = 5;
+          control.style.cssText = 'width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:8px;font:inherit;resize:vertical';
+        } else if (field.type === 'select') {
           control = document.createElement('select');
           for (const option of field.options) {
             const item = document.createElement('option');
@@ -199,18 +225,22 @@ if (!config?.url || !config?.publishableKey) {
     });
     window.openAdminConfirm = openConfirm;
     async function refresh() {
-      const [years, terms, classes, rooms, schedules, teachers] = await Promise.all([
+      const [years, terms, classes, rooms, schedules, teachers, assignments, announcements] = await Promise.all([
         supabase.from('academic_years').select('id,name,is_current').order('name'),
         supabase.from('terms').select('id,period,academic_year_id,starts_on,ends_on,academic_years(name)').order('period'),
         supabase.from('classrooms').select('id,name,grade,section,school_year_id').order('grade'),
         supabase.from('rooms').select('id,name').order('name'),
         supabase.from('schedule_entries').select('id,weekday,subject_name,starts_at,ends_at,term_id,classroom_id,teacher_id,room_id,classrooms(grade,section),rooms(name),profiles!schedule_entries_teacher_id_fkey(full_name)').order('weekday').order('starts_at'),
         supabase.from('profiles').select('id,full_name').eq('role','guru').eq('status','aktif').order('full_name'),
+        supabase.from('teacher_assignments').select('id,teacher_id,classroom_id,subject_name,classrooms(grade,section,school_year_id),profiles(full_name)').order('subject_name'),
+        supabase.from('announcements').select('id,title,body,audience_classroom_id,published_at,expires_at,classrooms(grade,section),profiles(full_name)').order('created_at',{ascending:false}).limit(50),
       ]);
-      for (const result of [years, terms, classes, rooms, schedules, teachers]) if (result.error) throw result.error;
+      for (const result of [years, terms, classes, rooms, schedules, teachers, assignments, announcements]) if (result.error) throw result.error;
       window.academicData = { years: years.data, terms: terms.data, classes: classes.data, rooms: rooms.data, schedules: schedules.data, teachers: teachers.data };
       populatePlacementOptions(document.getElementById('role').value, placementSelect.value);
       const yearsById = new Map(years.data.map(year=>[year.id,year.name]));
+      renderTeacherAssignments(assignments.data, schedules.data, yearsById);
+      renderAnnouncements(announcements.data);
       const itemRow = (type,id,label,detail='') => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e2e8f0"><span><b>${esc(label)}</b>${detail?`<small style="display:block;color:#526052;margin-top:2px">${esc(detail)}</small>`:''}</span><span><button class="mini" data-edit-academic="${type}:${esc(id)}" title="Edit">Edit</button><button class="mini danger" data-delete-academic="${type}:${esc(id)}" title="Hapus">Hapus</button></span></div>`;
       document.getElementById('academicSummary').innerHTML = `<b>${years.data.length}</b> tahun ajaran · <b>${terms.data.length}</b> semester · <b>${classes.data.length}</b> rombel · <b>${rooms.data.length}</b> ruang · <b>${schedules.data.length}</b> jadwal<br><span style="display:block;margin-top:6px">Tahun aktif: ${esc(years.data.find(x=>x.is_current)?.name||'belum ditentukan')}</span><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px"><div><b>Tahun ajaran</b>${years.data.map(x=>itemRow('year',x.id,x.name,x.is_current?'Aktif':'')).join('')||'—'}</div><div><b>Semester</b>${terms.data.map(x=>itemRow('term',x.id,`${x.academic_years?.name||yearsById.get(x.academic_year_id)||''} · ${x.period}`,`${x.starts_on||'tanggal belum diatur'} – ${x.ends_on||'tanggal belum diatur'}`)).join('')||'—'}</div><div><b>Rombel</b>${classes.data.map(x=>itemRow('class',x.id,`Kelas ${x.grade}${x.section}`,yearsById.get(x.school_year_id)||'')).join('')||'—'}</div><div><b>Ruang</b>${rooms.data.map(x=>itemRow('room',x.id,x.name)).join('')||'—'}</div></div><div style="margin-top:16px;font-weight:800;color:#111c2d">Jadwal terdaftar</div>${schedules.data.length ? schedules.data.map(row=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e2e8f0"><span>${dayNames[row.weekday]||'Hari'} · Kelas ${row.classrooms?.grade||''}${esc(row.classrooms?.section||'')} · ${esc(row.subject_name)} · ${esc(row.starts_at)}–${esc(row.ends_at)} · ${esc(row.profiles?.full_name||'Guru belum dipilih')} · ${esc(row.rooms?.name||'Tanpa ruang')} · ${esc(terms.data.find(t=>t.id===row.term_id)?.academic_years?.name||'')} ${esc(terms.data.find(t=>t.id===row.term_id)?.period||'')}</span><span><button class="mini" data-edit-schedule="${esc(row.id)}" title="Edit jadwal">Edit</button><button class="mini danger" data-delete-schedule="${esc(row.id)}" title="Hapus jadwal">Hapus</button></span></div>`).join('') : '<div style="margin-top:6px">Belum ada jadwal.</div>'}`;
       const summaryBox = document.getElementById('academicSummary');
@@ -243,7 +273,7 @@ if (!config?.url || !config?.publishableKey) {
         if(!term||!classroom||!teacher)throw new Error('Pilih semester, rombel, dan guru yang tersedia.');
         const weekday=Number(fields.weekday),subject_name=fields.subject_name.trim(),starts_at=fields.starts_at,ends_at=fields.ends_at;
         validTimeRange(starts_at,ends_at);
-        await ensureNoScheduleOverlap({term_id:term.id,classroom_id:classroom.id,room_id:room?.id,weekday,starts_at,ends_at,excludeId:row.id});
+        await ensureNoScheduleOverlap({term_id:term.id,classroom_id:classroom.id,room_id:room?.id,teacher_id:teacher.id,subject_name,weekday,starts_at,ends_at,excludeId:row.id});
         const {error:assignmentError}=await supabase.from('teacher_assignments').upsert({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name},{onConflict:'teacher_id,classroom_id,subject_name'});if(assignmentError)throw assignmentError;
         const {error}=await supabase.from('schedule_entries').update({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name,weekday,starts_at,ends_at,room_id:room?.id||null}).eq('id',row.id);if(error)throw error;
       }));
@@ -260,6 +290,100 @@ if (!config?.url || !config?.publishableKey) {
         const {error}=await supabase.from(table).delete().eq('id',id);if(error)throw new Error(`Data tidak dapat dihapus karena masih digunakan atau ada kendala database: ${backendError(error)}`);
       }));
     }
+    const listRow = (title, detail, buttons) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e2e8f0';
+      const text = document.createElement('span');
+      const heading = document.createElement('b');
+      heading.textContent = title;
+      const small = document.createElement('small');
+      small.style.cssText = 'display:block;color:#526052;margin-top:2px';
+      small.textContent = detail;
+      text.append(heading, small);
+      const actions = document.createElement('span');
+      for (const item of buttons) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = item.danger ? 'mini danger' : 'mini';
+        button.textContent = item.label;
+        button.onclick = () => run(item.action);
+        actions.append(button);
+      }
+      row.append(text, actions);
+      return row;
+    };
+    function renderTeacherAssignments(rows, schedules, yearsById) {
+      const host = document.getElementById('teacherAssignmentList');
+      const key = (row) => `${row.teacher_id}:${row.classroom_id}:${row.subject_name.trim().toLowerCase()}`;
+      const scheduled = new Set(schedules.filter((row) => row.teacher_id).map(key));
+      host.replaceChildren(...rows.map((row) => listRow(
+        `${row.profiles?.full_name || 'Guru'} · ${row.subject_name}`,
+        `Kelas ${row.classrooms?.grade ?? ''}${row.classrooms?.section ?? ''} · ${yearsById.get(row.classrooms?.school_year_id) || ''}${scheduled.has(key(row)) ? '' : ' · tidak ada di jadwal'}`,
+        [{ label: 'Cabut', danger: true, action: async () => {
+          if (scheduled.has(key(row))) throw new Error('Guru ini masih ada di jadwal mapel tersebut. Ubah jadwalnya terlebih dahulu.');
+          if (!await openConfirm('Cabut penugasan guru?', `${row.profiles?.full_name || 'Guru'} tidak dapat lagi mengakses ${row.subject_name} di rombel ini. Data yang sudah ada tetap tersimpan.`, 'Cabut akses')) return;
+          const { error } = await supabase.from('teacher_assignments').delete().eq('id', row.id);
+          if (error) throw error;
+        } }],
+      )));
+      if (!rows.length) host.textContent = 'Belum ada penugasan guru.';
+    }
+    async function editAnnouncement(row) {
+      const classes = activeYearClasses();
+      const options = [{ value: '', label: 'Seluruh warga sekolah' }, ...classes.map((item) => ({ value: item.id, label: `Kelas ${item.grade}${item.section}` }))];
+      if (row?.audience_classroom_id && !options.some((item) => item.value === row.audience_classroom_id)) {
+        options.push({ value: row.audience_classroom_id, label: `Kelas ${row.classrooms?.grade ?? ''}${row.classrooms?.section ?? ''}` });
+      }
+      const expires = row?.expires_at ? new Date(row.expires_at) : null;
+      const localDate = expires ? `${expires.getFullYear()}-${String(expires.getMonth() + 1).padStart(2, '0')}-${String(expires.getDate()).padStart(2, '0')}` : '';
+      const fields = await openForm({ title: row ? 'Ubah pengumuman' : 'Buat pengumuman', description: 'Pengumuman langsung tampil setelah disimpan.', fields: [
+        { name: 'title', label: 'Judul', value: row?.title, required: true, full: true },
+        { name: 'body', label: 'Isi pengumuman', type: 'textarea', value: row?.body, required: true, full: true },
+        { name: 'audience', label: 'Penerima', type: 'select', value: row?.audience_classroom_id ?? '', options },
+        { name: 'expires_on', label: 'Berakhir pada', type: 'date', value: localDate, hint: 'Opsional.' },
+      ], submitText: row ? 'Simpan perubahan' : 'Terbitkan' });
+      if (!fields) return;
+      const title = fields.title.trim(), body = fields.body.trim();
+      if (!title || !body) throw new Error('Judul dan isi pengumuman wajib diisi.');
+      const published_at = row?.published_at ?? new Date().toISOString();
+      const expires_at = fields.expires_on ? new Date(`${fields.expires_on}T23:59:00`).toISOString() : null;
+      if (expires_at && expires_at < published_at) throw new Error('Tanggal berakhir harus setelah pengumuman terbit.');
+      const payload = { title, body, audience_classroom_id: fields.audience || null, published_at, expires_at };
+      if (row) {
+        const { error } = await supabase.from('announcements').update(payload).eq('id', row.id);
+        if (error) throw error;
+      } else {
+        const { data: { session } } = await supabase.auth.getSession();
+        const { error } = await supabase.from('announcements').insert({ ...payload, author_id: session.user.id });
+        if (error) throw error;
+      }
+    }
+    function renderAnnouncements(rows) {
+      const host = document.getElementById('announcementList');
+      host.replaceChildren(...rows.map((row) => listRow(
+        row.title,
+        `${row.audience_classroom_id ? `Kelas ${row.classrooms?.grade ?? ''}${row.classrooms?.section ?? ''}` : 'Seluruh sekolah'} · ${row.profiles?.full_name || 'Sekolah'}${row.expires_at && new Date(row.expires_at) < new Date() ? ' · sudah berakhir' : ''}`,
+        [
+          { label: 'Edit', action: () => editAnnouncement(row) },
+          { label: 'Hapus', danger: true, action: async () => {
+            if (!await openConfirm('Hapus pengumuman?', `"${row.title}" tidak akan tampil lagi.`, 'Hapus')) return;
+            const { error } = await supabase.from('announcements').delete().eq('id', row.id);
+            if (error) throw error;
+          } },
+        ],
+      )));
+      if (!rows.length) host.textContent = 'Belum ada pengumuman.';
+    }
+    document.getElementById('announcementAdd').onclick = () => run(() => editAnnouncement(null));
+    document.getElementById('secureLogins').onclick = () => run(async () => {
+      let total = 0, remaining = 0;
+      do {
+        const result = await callAdmin('secure_logins');
+        total += result.secured;
+        remaining = result.remaining;
+        window.toast(`${total} akun diamankan, ${remaining} tersisa.`);
+      } while (remaining > 0);
+    });
     const run = async (task) => { errorBox().textContent=''; try { await task(); await refresh(); } catch(error) { fail(error); } };
     const validDate = (value) => {
       if(!value)return true;
@@ -273,28 +397,30 @@ if (!config?.url || !config?.publishableKey) {
       const minutes=(value)=>Number(value.slice(0,2))*60+Number(value.slice(3,5));
       if(minutes(end)<=minutes(start)) throw new Error('Jam selesai harus setelah jam mulai.');
     };
-    async function ensureNoScheduleOverlap({term_id,classroom_id,room_id,weekday,starts_at,ends_at,excludeId}) {
-      const {data,error}=await supabase.from('schedule_entries').select('id,starts_at,ends_at,classroom_id,room_id').eq('term_id',term_id).eq('weekday',weekday);
+    async function ensureNoScheduleOverlap({term_id,classroom_id,room_id,teacher_id,subject_name,weekday,starts_at,ends_at,excludeId}) {
+      const {data,error}=await supabase.from('schedule_entries').select('id,starts_at,ends_at,classroom_id,room_id,teacher_id,subject_name').eq('term_id',term_id).eq('weekday',weekday);
       if(error)throw error;
       const toMinutes=(value)=>Number(String(value).slice(0,2))*60+Number(String(value).slice(3,5));
       const overlaps=(data||[]).filter(row=>row.id!==excludeId&&toMinutes(starts_at)<toMinutes(row.ends_at)&&toMinutes(ends_at)>toMinutes(row.starts_at));
       if(overlaps.some(row=>row.classroom_id===classroom_id))throw new Error('Jadwal bertabrakan dengan jadwal lain pada rombel dan hari tersebut.');
-      if(room_id&&overlaps.some(row=>row.room_id===room_id))throw new Error('Ruang tersebut sudah dipakai pada jam yang sama.');
+      const isBreak=(value)=>String(value||'').trim().toLowerCase()==='istirahat';
+      if(isBreak(subject_name))return;
+      if(teacher_id&&overlaps.some(row=>row.teacher_id===teacher_id&&!isBreak(row.subject_name)))throw new Error('Guru tersebut sudah mengajar di rombel lain pada jam yang sama.');
+      if(room_id&&overlaps.some(row=>row.room_id===room_id&&!isBreak(row.subject_name)))throw new Error('Ruang tersebut sudah dipakai pada jam yang sama.');
     }
     document.getElementById('yearAdd').onclick = () => run(async () => {
       const fields=await openForm({title:'Tambah tahun ajaran',description:'Tambahkan periode akademik untuk semester dan rombel sekolah.',fields:[{name:'name',label:'Nama tahun ajaran',placeholder:'2026/2027',required:true,full:true},{name:'is_current',label:'Status',type:'select',value:'true',options:[{value:'true',label:'Jadikan tahun aktif'},{value:'false',label:'Simpan sebagai nonaktif'}]}],submitText:'Simpan tahun'});
       if(!fields)return;
       const name=fields.name.trim();if(!/^\d{4}\/\d{4}$/.test(name))throw new Error('Gunakan format tahun ajaran seperti 2026/2027.');
       const is_current=fields.is_current==='true';
-      if(is_current){const {error}=await supabase.from('academic_years').update({is_current:false}).eq('is_current',true);if(error)throw error;}
-      const {error}=await supabase.from('academic_years').insert({name,is_current});if(error)throw error;
+      const {data:year,error}=await supabase.from('academic_years').insert({name,is_current:false}).select('id').single();if(error)throw error;
+      if(is_current){const {error:activateError}=await supabase.rpc('set_current_academic_year',{p_year_id:year.id});if(activateError)throw activateError;}
     });
     document.getElementById('yearActivate').onclick = () => run(async () => {
       const years=window.academicData.years;if(!years.length)throw new Error('Belum ada tahun ajaran.');
       const fields=await openForm({title:'Aktifkan tahun ajaran',description:'Pilih periode yang digunakan sebagai tahun ajaran aktif.',fields:[{name:'year_id',label:'Tahun ajaran',type:'select',value:years.find(x=>x.is_current)?.id||years[0].id,options:years.map(x=>({value:x.id,label:`${x.name}${x.is_current?' · Aktif':''}`}))}],submitText:'Aktifkan'});
       if(!fields)return;
-      const {error:clearError}=await supabase.from('academic_years').update({is_current:false}).eq('is_current',true);if(clearError)throw clearError;
-      const {error}=await supabase.from('academic_years').update({is_current:true}).eq('id',fields.year_id);if(error)throw error;
+      const {error}=await supabase.rpc('set_current_academic_year',{p_year_id:fields.year_id});if(error)throw error;
     });
     document.getElementById('termAdd').onclick = () => run(async () => {
       const years = window.academicData.years; if (!years.length) throw new Error('Buat tahun ajaran terlebih dahulu.');
@@ -502,7 +628,7 @@ if (!config?.url || !config?.publishableKey) {
           const term=terms.find(x=>x.id===weekly.term_id),classroom=classes.find(x=>x.id===weekly.classroom_id),teacher=teachers.find(x=>x.id===weekly.teacher_id),room=rooms.find(x=>x.id===weekly.room_id);
           if(!term||!classroom||!teacher)throw new Error('Pilih semester, rombel, dan guru yang tersedia.');
           validTimeRange(weekly.starts_at,weekly.ends_at);
-          await ensureNoScheduleOverlap({term_id:term.id,classroom_id:classroom.id,room_id:room?.id,weekday:weekly.weekday,starts_at:weekly.starts_at,ends_at:weekly.ends_at,excludeId:weekly.edit.id});
+          await ensureNoScheduleOverlap({term_id:term.id,classroom_id:classroom.id,room_id:room?.id,teacher_id:teacher.id,subject_name:weekly.subject_name,weekday:weekly.weekday,starts_at:weekly.starts_at,ends_at:weekly.ends_at,excludeId:weekly.edit.id});
           const {error:assignmentError}=await supabase.from('teacher_assignments').upsert({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name:weekly.subject_name},{onConflict:'teacher_id,classroom_id,subject_name'});if(assignmentError)throw assignmentError;
           const {error}=await supabase.from('schedule_entries').update({term_id:term.id,classroom_id:classroom.id,teacher_id:teacher.id,subject_name:weekly.subject_name,weekday:weekly.weekday,starts_at:weekly.starts_at,ends_at:weekly.ends_at,room_id:room?.id||null}).eq('id',weekly.edit.id);if(error)throw error;
           const additionalEntries=weekly.entries.slice(1).map(entry=>({...entry,term_id:term.id,classroom_id:classroom.id}));
@@ -553,6 +679,9 @@ if (!config?.url || !config?.publishableKey) {
     return enterAdmin(data.session);
   }).catch((error) => {
     document.getElementById('loginError').textContent = `Sesi admin gagal dipulihkan: ${backendError(error)}`;
+  }).finally(() => {
+    // Lapisan pemuatan berada di atas form login, jadi harus dilepas setelah sesi diperiksa.
+    document.getElementById('adminStartup')?.remove();
   });
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT' && !gate.isConnected) location.reload();
@@ -629,24 +758,83 @@ if (!config?.url || !config?.publishableKey) {
       user.placement,
       user.status,
     ]);
-    const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-    const content = [['nama', 'identitas', 'peran', 'penempatan', 'status'], ...rows]
-      .map((row) => row.map(csvCell).join(','))
-      .join('\r\n');
-    const url = URL.createObjectURL(new Blob(['﻿', content], {type: 'text/csv;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'pengguna-portal.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv('pengguna-portal.csv', [['nama', 'identitas', 'peran', 'penempatan', 'status'], ...rows]);
   }, true);
 
   document.getElementById('importBtn').addEventListener('click', (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
-    window.toast('Impor massal ke database perlu file template dan proses validasi khusus.');
+    document.getElementById('importFile').click();
   }, true);
-  document.getElementById('importFile').addEventListener('change', (event) => { event.target.value = ''; }, true);
+  document.getElementById('importFile').addEventListener('change', async (event) => {
+    event.stopImmediatePropagation();
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const { users, errors } = readUserImport(await file.text(), {
+        existingIdentities: window.users.map((user) => user.identity),
+        classNames: activeYearClasses().map((item) => `Kelas ${item.grade}${item.section}`),
+      });
+      await importUsers(users, errors);
+    } catch (error) {
+      window.toast(backendError(error));
+    }
+  }, true);
+
+  async function importUsers(users, errors) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'academic-dialog';
+    dialog.innerHTML = `<div class="academic-form"><div class="academic-form-mark"><span class="icon">upload_file</span></div><h2>Impor pengguna</h2><p class="import-status" role="status"></p><p>Pastikan angka nol di depan NISN/NIP tidak hilang. Atur kolom identitas sebagai Teks di Excel.</p><pre class="import-errors" style="max-height:180px;overflow:auto;white-space:pre-wrap;font-size:11px;color:#b42318"></pre><div class="academic-form-actions"><button type="button" class="btn import-cancel">Batal</button><button type="button" class="btn primary import-run"></button></div></div>`;
+    const status = dialog.querySelector('.import-status');
+    const errorBox = dialog.querySelector('.import-errors');
+    const cancel = dialog.querySelector('.import-cancel');
+    const runButton = dialog.querySelector('.import-run');
+    status.textContent = `${users.length} pengguna siap dibuat, ${errors.length} baris dilewati.`;
+    errorBox.textContent = errors.join('\n');
+    runButton.textContent = `Buat ${users.length} akun`;
+    runButton.disabled = !users.length;
+    let busy = false;
+    let stopped = false;
+    const credentials = [];
+    const close = () => { dialog.close(); dialog.remove(); };
+    dialog.addEventListener('cancel', (event) => event.preventDefault());
+    cancel.onclick = () => { if (busy) stopped = true; else close(); };
+    runButton.onclick = async () => {
+      busy = true;
+      runButton.disabled = true;
+      cancel.textContent = 'Hentikan';
+      const failures = [];
+      for (const [index, user] of users.entries()) {
+        if (stopped) break;
+        status.textContent = `Membuat akun ${index + 1} dari ${users.length}. Jangan tutup halaman ini.`;
+        try {
+          const result = await callAdmin('create', user);
+          credentials.push([user.full_name, user.identity_number, user.assignment_label, result.temporary_password]);
+        } catch (error) {
+          failures.push(`${user.full_name} (${user.identity_number}): ${backendError(error)}`);
+        }
+      }
+      busy = false;
+      status.textContent = `${credentials.length} akun dibuat, ${failures.length} gagal. Unduh sandi sementara sekarang karena tidak dapat ditampilkan lagi.`;
+      errorBox.textContent = [...errors, ...failures].join('\n');
+      cancel.textContent = 'Tutup';
+      cancel.onclick = async () => {
+        if (credentials.length && !downloaded && !await window.openAdminConfirm('Tutup tanpa mengunduh?', 'Sandi sementara akun yang baru dibuat tidak dapat ditampilkan lagi.', 'Tutup saja')) return;
+        close();
+      };
+      let downloaded = false;
+      runButton.textContent = 'Unduh sandi sementara';
+      runButton.disabled = !credentials.length;
+      runButton.onclick = () => {
+        downloadCsv('sandi-sementara.csv', [['nama', 'identitas', 'penempatan', 'sandi_sementara'], ...credentials]);
+        downloaded = true;
+      };
+      await fetchProfiles().catch((error) => window.toast(backendError(error)));
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
 
   const logoutButton = document.createElement('button');
   logoutButton.className = 'btn';

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/date_label.dart';
+import '../../data/error_text.dart';
+import '../../data/score_summary.dart';
+import '../../widgets/open_file.dart';
 import '../../data/portal_repository.dart';
 
 const _green = Color(0xFF0D6E3F);
@@ -9,13 +13,39 @@ const _muted = Color(0xFF64748B);
 const _surface = Color(0xFFF7F8F5);
 
 class GradeSubmissionScreen extends StatefulWidget {
+  /// Membuka baris dari `PortalRepository.teacherSubmissions`.
+  factory GradeSubmissionScreen.fromRow(Map<String, dynamic> row) {
+    final profile = row['profiles'] as Map?;
+    final classroom = row['classroom'] as Map?;
+    final filePath = row['file_path'] as String?;
+    return GradeSubmissionScreen(
+      submissionId: row['id'] as String,
+      studentName: profile?['full_name'] as String? ?? 'Siswa',
+      identityNumber: profile?['identity_number'] as String?,
+      classLabel: classroom == null
+          ? null
+          : 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}',
+      assignmentTitle: row['assignment_title'] as String?,
+      subject: row['subject_name'] as String?,
+      submittedAt: DateTime.tryParse('${row['submitted_at']}')?.toLocal(),
+      fileName: filePath?.split('/').last ?? 'Jawaban teks',
+      submissionFilePath: filePath,
+      answerText: row['answer_text'] as String? ?? '',
+      initialScore: row['score'] as num?,
+      initialFeedback: row['feedback'] as String? ?? '',
+      isLate: row['is_late'] as bool? ?? false,
+    );
+  }
+
   const GradeSubmissionScreen({
     super.key,
-    this.studentName = 'Farhan Pratama',
-    this.initials = 'FP',
-    this.attendanceNumber = '01',
-    this.fileName = 'Resume_AhmadDahlan_Farhan.pdf',
-    this.fileSize = '1.2 MB',
+    this.studentName = 'Siswa',
+    this.identityNumber,
+    this.classLabel,
+    this.assignmentTitle,
+    this.subject,
+    this.submittedAt,
+    this.fileName = 'Berkas jawaban',
     this.isLate = false,
     this.submissionId,
     this.answerText = '',
@@ -25,10 +55,9 @@ class GradeSubmissionScreen extends StatefulWidget {
   });
 
   final String studentName;
-  final String initials;
-  final String attendanceNumber;
+  final String? identityNumber, classLabel, assignmentTitle, subject;
+  final DateTime? submittedAt;
   final String fileName;
-  final String fileSize;
   final bool isLate;
   final String? submissionId;
   final String answerText;
@@ -49,17 +78,11 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
   void initState() {
     super.initState();
     _scoreController = TextEditingController(
-      text: widget.initialScore?.toStringAsFixed(0) ?? '',
+      text: widget.initialScore == null
+          ? ''
+          : formatScore(widget.initialScore!),
     );
-    _feedbackController = TextEditingController(
-      text: widget.initialFeedback.isNotEmpty
-          ? widget.initialFeedback
-          : widget.submissionId == null
-          ? 'MasyaAllah ${widget.studentName.split(' ').first}, resume sangat rapi, '
-                'pemaparan latar belakang pendirian Muhammadiyah dan pengamalan '
-                "teologi Al-Ma'un sangat lengkap dan berbobot. Pertahankan ketekunannya!"
-          : '',
-    );
+    _feedbackController = TextEditingController(text: widget.initialFeedback);
   }
 
   @override
@@ -69,8 +92,9 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
     super.dispose();
   }
 
-  int get _score =>
-      (int.tryParse(_scoreController.text) ?? 0).clamp(0, 100).toInt();
+  num? get _enteredScore =>
+      num.tryParse(_scoreController.text.replaceAll(',', '.'));
+  num get _score => (_enteredScore ?? 0).clamp(0, 100);
 
   String get _predicate {
     if (_score >= 90) return 'Mumtaz (A)';
@@ -79,53 +103,10 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
     return 'Perlu Bimbingan';
   }
 
-  Future<void> _openSubmissionFile() async {
-    final path = widget.submissionFilePath;
-    if (path == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak ada berkas pada kiriman ini.')),
-      );
-      return;
-    }
-    try {
-      final url = await PortalRepository().signedSubmissionUrl(path);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Berkas jawaban siswa'),
-          content: SelectableText(url),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Tutup'),
-            ),
-            FilledButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: url));
-                if (context.mounted) {
-                  Navigator.pop(context);
-                }
-                if (mounted) {
-                  ScaffoldMessenger.of(this.context).showSnackBar(
-                    const SnackBar(content: Text('Tautan berkas disalin.')),
-                  );
-                }
-              },
-              icon: const Icon(Icons.copy),
-              label: const Text('Salin tautan'),
-            ),
-          ],
-        ),
-      );
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Berkas gagal dibuka: $error')));
-      }
-    }
-  }
+  Future<void> _openSubmissionFile() => openSignedFile(
+    context,
+    () => PortalRepository().signedSubmissionUrl(widget.submissionFilePath!),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -150,7 +131,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
             ),
           ),
           Text(
-            '${widget.studentName} (Absen ${widget.attendanceNumber}) • Kelas 4A',
+            [widget.studentName, ?widget.classLabel].join(' • '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: _muted, fontSize: 10),
@@ -161,12 +142,15 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        _SubmissionStatusBanner(isLate: widget.isLate),
+        _SubmissionStatusBanner(
+          isLate: widget.isLate,
+          submittedAt: widget.submittedAt,
+          detail: [?widget.subject, ?widget.assignmentTitle].join(' • '),
+        ),
         const SizedBox(height: 12),
         _StudentCard(
           name: widget.studentName,
-          initials: widget.initials,
-          attendanceNumber: widget.attendanceNumber,
+          identityNumber: widget.identityNumber,
         ),
         const SizedBox(height: 12),
         if (widget.answerText.isNotEmpty)
@@ -177,11 +161,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
             ),
           ),
         if (widget.submissionFilePath != null)
-          _DocumentCard(
-            fileName: widget.fileName,
-            fileSize: widget.fileSize,
-            onOpen: _openSubmissionFile,
-          ),
+          _DocumentCard(fileName: widget.fileName, onOpen: _openSubmissionFile),
         const SizedBox(height: 12),
         _gradingCard(),
         const SizedBox(height: 12),
@@ -206,7 +186,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                'Penilaian & Rubrik Guru',
+                'Penilaian Guru',
                 style: TextStyle(
                   color: _ink,
                   fontSize: 16,
@@ -262,10 +242,13 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                         child: TextField(
                           controller: _scoreController,
                           onChanged: (_) => setState(() {}),
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(3),
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d{0,3}([.,]\d{0,2})?'),
+                            ),
                           ],
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -343,46 +326,6 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        const Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 6,
-          children: [
-            Icon(Icons.tune, color: Color(0xFF855300), size: 19),
-            Text(
-              'Aspek Penilaian Formatif',
-              style: TextStyle(
-                color: _ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (widget.submissionId == null) ...[
-          const _RubricItem(
-            title: '1. Fakta & Sejarah Kemuhammadiyahan',
-            score: 95,
-            note: "Pemahaman berdirinya 18 November 1912 dan teologi Al-Ma'un tepat.",
-          ),
-          const SizedBox(height: 7),
-          const _RubricItem(
-            title: '2. Kerapian Bahasa & Sistematika Resume',
-            score: 92,
-            note: 'Runtun, penggunaan ejaan baku memadai untuk siswa kelas 4.',
-          ),
-          const SizedBox(height: 7),
-          const _RubricItem(
-            title: '3. Nilai Karakter & Akhlak ISMUBA',
-            score: 98,
-            note: 'Menonjolkan nilai kepedulian yatim dhuafa dan disiplin kepanduan HW.',
-          ),
-        ] else
-          const Text(
-            'Gunakan catatan guru di bawah untuk memberi umpan balik pada kiriman ini.',
-            style: TextStyle(color: _muted, fontSize: 11),
-          ),
-        const SizedBox(height: 14),
         Row(
           children: [
             const Expanded(
@@ -402,7 +345,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
           ],
         ),
         const Text(
-          'Catatan ini akan disampaikan kepada siswa dan wali murid.',
+          'Catatan ini akan disampaikan kepada siswa.',
           style: TextStyle(color: _muted, fontSize: 10),
         ),
         const SizedBox(height: 8),
@@ -518,7 +461,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
       _showSavedMessage(context, 'Kiriman ini belum terhubung ke backend.');
       return;
     }
-    final score = num.tryParse(_scoreController.text);
+    final score = _enteredScore;
     if (!requestRevision && (score == null || score < 0 || score > 100)) {
       _showSavedMessage(context, 'Nilai harus antara 0 dan 100.');
       return;
@@ -541,7 +484,10 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
       Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
-        _showSavedMessage(context, 'Perubahan belum tersimpan: $error');
+        _showSavedMessage(
+          context,
+          'Perubahan belum tersimpan: ${errorText(error)}',
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -550,8 +496,14 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
 }
 
 class _SubmissionStatusBanner extends StatelessWidget {
-  const _SubmissionStatusBanner({required this.isLate});
+  const _SubmissionStatusBanner({
+    required this.isLate,
+    required this.submittedAt,
+    required this.detail,
+  });
   final bool isLate;
+  final DateTime? submittedAt;
+  final String detail;
   @override
   Widget build(BuildContext context) {
     final color = isLate ? const Color(0xFF855300) : _green;
@@ -568,22 +520,25 @@ class _SubmissionStatusBanner extends StatelessWidget {
         children: [
           Icon(Icons.assignment_turned_in, color: color, size: 20),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Dikumpulkan: Kemarin, 13:45 WIB',
-                  style: TextStyle(
+                  submittedAt == null
+                      ? 'Waktu pengumpulan tidak tercatat'
+                      : 'Dikumpulkan: ${dateTimeLabel(submittedAt!)}',
+                  style: const TextStyle(
                     color: _ink,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  'Kemuhammadiyahan • Semester Genap 2024/2025',
-                  style: TextStyle(color: _muted, fontSize: 9),
-                ),
+                if (detail.isNotEmpty)
+                  Text(
+                    detail,
+                    style: const TextStyle(color: _muted, fontSize: 10),
+                  ),
               ],
             ),
           ),
@@ -602,12 +557,9 @@ class _SubmissionStatusBanner extends StatelessWidget {
 }
 
 class _StudentCard extends StatelessWidget {
-  const _StudentCard({
-    required this.name,
-    required this.initials,
-    required this.attendanceNumber,
-  });
-  final String name, initials, attendanceNumber;
+  const _StudentCard({required this.name, required this.identityNumber});
+  final String name;
+  final String? identityNumber;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
@@ -621,7 +573,7 @@ class _StudentCard extends StatelessWidget {
           radius: 24,
           backgroundColor: _green,
           child: Text(
-            initials,
+            name.characters.first.toUpperCase(),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
@@ -641,20 +593,12 @@ class _StudentCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Text(
-                'NISN: 00142981 • Siswa Aktif',
-                style: const TextStyle(color: _muted, fontSize: 10),
-              ),
+              if (identityNumber != null)
+                Text(
+                  'NISN: $identityNumber',
+                  style: const TextStyle(color: _muted, fontSize: 11),
+                ),
             ],
-          ),
-        ),
-        Text(
-          'Tugas Ke-4\nAbsen $attendanceNumber',
-          textAlign: TextAlign.right,
-          style: const TextStyle(
-            color: _muted,
-            fontSize: 9,
-            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -663,12 +607,8 @@ class _StudentCard extends StatelessWidget {
 }
 
 class _DocumentCard extends StatelessWidget {
-  const _DocumentCard({
-    required this.fileName,
-    required this.fileSize,
-    required this.onOpen,
-  });
-  final String fileName, fileSize;
+  const _DocumentCard({required this.fileName, required this.onOpen});
+  final String fileName;
   final VoidCallback onOpen;
   @override
   Widget build(BuildContext context) {
@@ -701,7 +641,7 @@ class _DocumentCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '$fileSize • $fileType',
+                fileType,
                 style: const TextStyle(color: _muted, fontSize: 10),
               ),
             ],
@@ -787,66 +727,6 @@ class _DocumentCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _RubricItem extends StatelessWidget {
-  const _RubricItem({
-    required this.title,
-    required this.score,
-    required this.note,
-  });
-  final String title, note;
-  final int score;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: _surface,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            Text(
-              '$score / 100',
-              style: const TextStyle(
-                color: _green,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(
-            value: score / 100,
-            minHeight: 6,
-            backgroundColor: const Color(0xFFE7EEFF),
-            color: _green,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          note,
-          style: const TextStyle(color: _muted, fontSize: 10, height: 1.35),
-        ),
-      ],
-    ),
-  );
 }
 
 class _FeedbackChip extends StatelessWidget {

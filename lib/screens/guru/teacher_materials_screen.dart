@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
+import '../../widgets/open_file.dart';
 
 import 'upload_material_screen.dart';
 import 'create_assignment_screen.dart';
-import 'submissions_screen.dart';
 import 'grade_submission_screen.dart';
 
 const _green = Color(0xFF0D6E3F);
@@ -42,11 +42,105 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   }
 
   void _reload() {
-    materialsFuture = PortalRepository().teacherMaterials();
-    assignmentsFuture = PortalRepository().teacherSubmissions();
-    managedAssignmentsFuture = PortalRepository().teacherAssignments();
-    subjectsFuture = PortalRepository().teacherSubjects();
-    classroomsFuture = PortalRepository().teacherClassrooms();
+    final repository = PortalRepository();
+    materialsFuture = repository.teacherMaterials();
+    assignmentsFuture = repository.teacherSubmissions();
+    managedAssignmentsFuture = repository.teacherAssignments();
+    subjectsFuture = _subjectNames(repository);
+    classroomsFuture = repository.teacherClassrooms();
+  }
+
+  Future<List<String>> _subjectNames(PortalRepository repository) async {
+    final (teaching, materials, assignments) = await (
+      repository.teachingSubjects(),
+      materialsFuture,
+      managedAssignmentsFuture,
+    ).wait;
+    final names = {
+      for (final subjects in teaching.values) ...subjects,
+      for (final row in [...materials, ...assignments])
+        (row['subject_name'] as String).trim(),
+    }.toList()..sort();
+    return ['Semua', ...names];
+  }
+
+  Future<void> _changeAssignment(
+    Map<String, dynamic> assignment, {
+    required String title,
+    required String question,
+    required String confirmLabel,
+    required String success,
+    required Future<void> Function(String id) action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(question),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await action(assignment['id'] as String);
+      if (!mounted) return;
+      setState(_reload);
+      _message(success);
+    } catch (error) {
+      if (mounted) _message(errorText(error));
+    }
+  }
+
+  void _onAssignmentAction(String action, Map<String, dynamic> assignment) {
+    final name = '"${assignment['title']}"';
+    switch (action) {
+      case 'edit':
+        _openForm(CreateAssignmentScreen(assignment: assignment));
+      case 'close':
+        _changeAssignment(
+          assignment,
+          title: 'Tutup tugas?',
+          question: 'Siswa tidak dapat lagi mengirim jawaban untuk $name.',
+          confirmLabel: 'Tutup tugas',
+          success: 'Tugas ditutup.',
+          action: (id) => PortalRepository().setAssignmentStatus(
+            assignmentId: id,
+            status: 'ditutup',
+          ),
+        );
+      case 'reopen':
+        _changeAssignment(
+          assignment,
+          title: 'Buka kembali tugas?',
+          question:
+              'Siswa dapat mengirim jawaban untuk $name selama tenggat mengizinkan.',
+          confirmLabel: 'Buka kembali',
+          success: 'Tugas dibuka kembali.',
+          action: (id) => PortalRepository().setAssignmentStatus(
+            assignmentId: id,
+            status: 'terbit',
+          ),
+        );
+      case 'delete':
+        _changeAssignment(
+          assignment,
+          title: 'Hapus tugas?',
+          question:
+              '$name akan dihapus permanen. Tugas yang sudah memiliki kiriman hanya dapat ditutup.',
+          confirmLabel: 'Hapus',
+          success: 'Tugas dihapus.',
+          action: PortalRepository().deleteAssignment,
+        );
+    }
   }
 
   Future<void> _openForm(Widget screen) async {
@@ -64,7 +158,6 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
       return;
     }
     try {
-      final url = await PortalRepository().signedMaterialUrl(filePath);
       final isPublished = material['published_at'] != null;
       if (!mounted) return;
       await showDialog<void>(
@@ -72,7 +165,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         builder: (dialogContext) => AlertDialog(
           title: Text(material['title'] as String? ?? 'Materi'),
           content: const Text(
-            'Berkas tersimpan secara privat. Salin tautan sementara untuk membukanya.',
+            'Buka berkas, ubah status terbit, atau hapus materi ini.',
           ),
           actions: [
             TextButton(
@@ -80,13 +173,15 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               child: const Text('Tutup'),
             ),
             TextButton.icon(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: url));
-                if (dialogContext.mounted) Navigator.pop(dialogContext);
-                _message('Tautan materi disalin. Berlaku selama 1 jam.');
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                openSignedFile(
+                  context,
+                  () => PortalRepository().signedMaterialUrl(filePath),
+                );
               },
-              icon: const Icon(Icons.link),
-              label: const Text('Salin tautan'),
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Buka berkas'),
             ),
             TextButton.icon(
               onPressed: () async {
@@ -104,7 +199,11 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                         : 'Materi berhasil diterbitkan.',
                   );
                 } catch (error) {
-                  if (mounted) _message('Status materi belum berubah: $error');
+                  if (mounted) {
+                    _message(
+                      'Status materi belum berubah: ${errorText(error)}',
+                    );
+                  }
                 }
               },
               icon: Icon(
@@ -142,7 +241,9 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                   setState(_reload);
                   _message('Materi berhasil dihapus.');
                 } catch (error) {
-                  if (mounted) _message('Materi belum terhapus: $error');
+                  if (mounted) {
+                    _message('Materi belum terhapus: ${errorText(error)}');
+                  }
                 }
               },
               icon: const Icon(Icons.delete_outline),
@@ -152,7 +253,9 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         ),
       );
     } catch (error) {
-      if (mounted) _message('Berkas materi belum dapat dibuka: $error');
+      if (mounted) {
+        _message('Berkas materi belum dapat dibuka: ${errorText(error)}');
+      }
     }
   }
 
@@ -242,7 +345,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 active: !showTasks,
                 icon: Icons.menu_book,
                 label: 'Materi Ajar',
-                count: PortalRepository.hasActiveSession ? 'DB' : '14',
+                countFuture: materialsFuture,
                 onTap: () => setState(() {
                   showTasks = false;
                   showAssignmentManagement = false;
@@ -254,7 +357,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 active: showTasks,
                 icon: Icons.assignment_late,
                 label: 'Tugas Masuk',
-                count: PortalRepository.hasActiveSession ? 'DB' : '3',
+                countFuture: assignmentsFuture,
                 onTap: () => setState(() {
                   showTasks = true;
                   showAssignmentManagement = false;
@@ -266,7 +369,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 active: showAssignmentManagement,
                 icon: Icons.edit_note,
                 label: 'Kelola Tugas',
-                count: PortalRepository.hasActiveSession ? 'DB' : '0',
+                countFuture: managedAssignmentsFuture,
                 onTap: () => setState(() {
                   showTasks = false;
                   showAssignmentManagement = true;
@@ -310,7 +413,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               if (snapshot.hasError) {
                 return _TeacherEmptyState(
-                  text: 'Tugas gagal dimuat: ${snapshot.error}',
+                  text: 'Tugas gagal dimuat: ${errorText(snapshot.error)}',
                   onRetry: () => setState(_reload),
                 );
               }
@@ -340,16 +443,31 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                             _ => 'Draf',
                           }} · Bobot ${row['weight'] ?? 20}%',
                         ),
-                        trailing: IconButton(
-                          tooltip: row['status'] == 'ditutup'
-                              ? 'Tugas ditutup; tidak dapat diedit'
-                              : 'Edit tugas',
-                          onPressed: row['status'] == 'ditutup'
-                              ? null
-                              : () => _openForm(
-                                  CreateAssignmentScreen(assignment: row),
-                                ),
-                          icon: const Icon(Icons.edit_outlined),
+                        trailing: PopupMenuButton<String>(
+                          tooltip: 'Kelola tugas',
+                          onSelected: (action) =>
+                              _onAssignmentAction(action, row),
+                          itemBuilder: (_) => [
+                            if (row['status'] != 'ditutup')
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit'),
+                              ),
+                            if (row['status'] == 'terbit')
+                              const PopupMenuItem(
+                                value: 'close',
+                                child: Text('Tutup tugas'),
+                              ),
+                            if (row['status'] == 'ditutup')
+                              const PopupMenuItem(
+                                value: 'reopen',
+                                child: Text('Buka kembali'),
+                              ),
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Text('Hapus'),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -372,7 +490,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               if (snapshot.hasError) {
                 return _TeacherEmptyState(
-                  text: 'Materi belum dapat dimuat: ${snapshot.error}',
+                  text:
+                      'Materi belum dapat dimuat: ${errorText(snapshot.error)}',
                   onRetry: () => setState(_reload),
                 );
               }
@@ -410,38 +529,11 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               );
             },
           )
-        else ...[
-          if (selectedSubject == 'Semua' ||
-              selectedSubject == 'Kemuhammadiyahan')
-            const _MaterialCard(
-              subject: 'Kemuhammadiyahan',
-              chapter: 'Bab 4',
-              title: 'Biografi Tokoh KH Ahmad Dahlan',
-              detail: 'PDF • 4.2 MB • Disusun 12 Feb 2025',
-              icon: Icons.picture_as_pdf,
-              tone: Color(0xFFE8F5EE),
-            ),
-          const SizedBox(height: 10),
-          if (selectedSubject == 'Semua' || selectedSubject == 'IPAS')
-            const _MaterialCard(
-              subject: 'IPAS',
-              chapter: 'Bab 5',
-              title: 'Ekosistem & Air Tamantirto',
-              detail: 'Slide Interaktif • 18 Lembar',
-              icon: Icons.slideshow,
-              tone: Color(0xFFE0F2FE),
-            ),
-          const SizedBox(height: 10),
-          if (selectedSubject == 'Semua' || selectedSubject == 'Matematika')
-            const _MaterialCard(
-              subject: 'Matematika',
-              chapter: 'Tema 3',
-              title: 'Pecahan Senilai dengan Peraga',
-              detail: 'Video 08:45 • Rangkuman Catatan',
-              icon: Icons.smart_display,
-              tone: Color(0xFFFEF3C7),
-            ),
-        ],
+        else
+          _TeacherEmptyState(
+            text: 'Masuk sebagai guru untuk mengelola materi.',
+            onRetry: () => setState(_reload),
+          ),
       ] else ...[
         if (PortalRepository.hasActiveSession)
           FutureBuilder<List<Map<String, dynamic>>>(
@@ -452,7 +544,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               if (snapshot.hasError) {
                 return _TeacherEmptyState(
-                  text: 'Kiriman belum dapat dimuat: ${snapshot.error}',
+                  text:
+                      'Kiriman belum dapat dimuat: ${errorText(snapshot.error)}',
                   onRetry: () => setState(_reload),
                 );
               }
@@ -483,12 +576,6 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                     status == 'dinilai' ||
                     status == 'perlu_revisi';
               }).toList();
-              if (rows.isEmpty) {
-                return _TeacherEmptyState(
-                  text: 'Belum ada kiriman pada status ini.',
-                  onRetry: () => setState(_reload),
-                );
-              }
               return Column(
                 children: [
                   _SubmissionMetrics(
@@ -536,26 +623,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                         await Navigator.push<void>(
                           context,
                           MaterialPageRoute<void>(
-                            builder: (_) => GradeSubmissionScreen(
-                              submissionId: rows[i]['id'] as String,
-                              studentName:
-                                  ((rows[i]['profiles'] as Map?)?['full_name']
-                                      as String?) ??
-                                  'Siswa',
-                              fileName:
-                                  (rows[i]['file_path'] as String?)
-                                      ?.split('/')
-                                      .last ??
-                                  'Jawaban teks',
-                              submissionFilePath:
-                                  rows[i]['file_path'] as String?,
-                              answerText:
-                                  rows[i]['answer_text'] as String? ?? '',
-                              initialScore: rows[i]['score'] as num?,
-                              initialFeedback:
-                                  rows[i]['feedback'] as String? ?? '',
-                              isLate: rows[i]['is_late'] as bool? ?? false,
-                            ),
+                            builder: (_) =>
+                                GradeSubmissionScreen.fromRow(rows[i]),
                           ),
                         );
                         if (mounted) setState(_reload);
@@ -576,7 +645,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
               }
               if (snapshot.hasError) {
                 return _TeacherEmptyState(
-                  text: 'Kiriman belum dapat dimuat: ${snapshot.error}',
+                  text:
+                      'Kiriman belum dapat dimuat: ${errorText(snapshot.error)}',
                   onRetry: () => setState(_reload),
                 );
               }
@@ -632,26 +702,8 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                           await Navigator.push<void>(
                             context,
                             MaterialPageRoute<void>(
-                              builder: (_) => GradeSubmissionScreen(
-                                submissionId: rows[i]['id'] as String,
-                                studentName:
-                                    ((rows[i]['profiles'] as Map?)?['full_name']
-                                        as String?) ??
-                                    'Siswa',
-                                fileName:
-                                    (rows[i]['file_path'] as String?)
-                                        ?.split('/')
-                                        .last ??
-                                    'Jawaban teks',
-                                answerText:
-                                    rows[i]['answer_text'] as String? ?? '',
-                                submissionFilePath:
-                                    rows[i]['file_path'] as String?,
-                                initialScore: rows[i]['score'] as num?,
-                                initialFeedback:
-                                    rows[i]['feedback'] as String? ?? '',
-                                isLate: rows[i]['is_late'] as bool? ?? false,
-                              ),
+                              builder: (_) =>
+                                  GradeSubmissionScreen.fromRow(rows[i]),
                             ),
                           );
                           if (mounted) setState(_reload);
@@ -766,12 +818,13 @@ class _TabButton extends StatelessWidget {
     required this.active,
     required this.icon,
     required this.label,
-    required this.count,
+    required this.countFuture,
     required this.onTap,
   });
   final bool active;
   final IconData icon;
-  final String label, count;
+  final String label;
+  final Future<List<Map<String, dynamic>>> countFuture;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => InkWell(
@@ -798,12 +851,15 @@ class _TabButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          Text(
-            count,
-            style: const TextStyle(
-              color: _green,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: countFuture,
+            builder: (context, snapshot) => Text(
+              snapshot.hasData ? '${snapshot.data!.length}' : '',
+              style: const TextStyle(
+                color: _green,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -1078,327 +1134,6 @@ class _MetricCard extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
-}
-
-// ignore: unused_element
-class _SubmissionAssignmentCard extends StatelessWidget {
-  const _SubmissionAssignmentCard();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Expanded(child: _SubjectBadge('Kemuhammadiyahan • Tugas 2')),
-            SizedBox(width: 6),
-            _CountBadge('3 Kiriman Baru'),
-          ],
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Resume Biografi Tokoh KH Ahmad Dahlan & Muhammadiyah',
-          style: TextStyle(
-            color: _ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 16,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Tenggat: Kemarin, 14:00 WIB • 19/21 Terkumpul',
-          style: TextStyle(
-            color: Color(0xFFE11D48),
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'MENUNGGU PENILAIAN:',
-          style: TextStyle(
-            color: _muted,
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 6),
-        const _SubmissionStudent(
-          initials: 'FP',
-          name: 'Farhan Pratama',
-          attendanceNumber: '01',
-          detail: 'Absen 01 • Kemarin 13:45 WIB',
-          fileName: 'Resume_AhmadDahlan_Farhan.pdf',
-          size: '1.2 MB',
-          late: false,
-        ),
-        const SizedBox(height: 8),
-        const _SubmissionStudent(
-          initials: 'AP',
-          name: 'Aisyah Putri',
-          attendanceNumber: '02',
-          detail: 'Absen 02 • Kemarin 12:10 WIB',
-          fileName: 'Tugas_KH_Ahmad_Dahlan_Aisyah.pdf',
-          size: '980 KB',
-          late: false,
-        ),
-        const SizedBox(height: 8),
-        const _SubmissionStudent(
-          initials: 'FA',
-          name: 'Fatih Al-Farisi',
-          attendanceNumber: '03',
-          detail: 'Absen 03 • Hari ini 07:15 WIB',
-          fileName: 'Catatan_Kemuhammadiyahan_Fatih.jpg',
-          size: '2.1 MB',
-          late: true,
-        ),
-        const SizedBox(height: 10),
-        Builder(
-          builder: (context) => OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const SubmissionsScreen(),
-              ),
-            ),
-            icon: const Icon(Icons.arrow_forward, size: 18),
-            label: const Text('Lihat Semua 19 Pengumpulan'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _green,
-              minimumSize: const Size.fromHeight(44),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SubjectBadge extends StatelessWidget {
-  const _SubjectBadge(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE8F5EE),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      text,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        color: _green,
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
-class _CountBadge extends StatelessWidget {
-  const _CountBadge(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFEA619),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: Color(0xFF684000),
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-      ),
-    ),
-  );
-}
-
-class _SubmissionStudent extends StatelessWidget {
-  const _SubmissionStudent({
-    required this.initials,
-    required this.name,
-    required this.attendanceNumber,
-    required this.detail,
-    required this.fileName,
-    required this.size,
-    required this.late,
-  });
-  final String initials, name, attendanceNumber, detail, fileName, size;
-  final bool late;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF0F3FF),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: late ? const Color(0xFF855300) : _green,
-              foregroundColor: Colors.white,
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                    ),
-                  ),
-                  Text(
-                    detail,
-                    style: const TextStyle(color: _muted, fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              late ? 'Susulan' : 'Tepat Waktu',
-              style: TextStyle(
-                color: late ? const Color(0xFF855300) : _green,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                fileName.endsWith('.jpg')
-                    ? Icons.image_outlined
-                    : Icons.picture_as_pdf_outlined,
-                color: late ? _green : const Color(0xFFE11D48),
-                size: 18,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  fileName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10),
-                ),
-              ),
-              Text(size, style: const TextStyle(color: _muted, fontSize: 9)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Builder(
-          builder: (context) => FilledButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => GradeSubmissionScreen(
-                  studentName: name,
-                  initials: initials,
-                  attendanceNumber: attendanceNumber,
-                  fileName: fileName,
-                  fileSize: size,
-                  isLate: late,
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.rate_review, size: 18),
-            label: const Text('Beri Nilai & Koreksi'),
-            style: FilledButton.styleFrom(
-              backgroundColor: _green,
-              minimumSize: const Size.fromHeight(42),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-// ignore: unused_element
-class _CompletedAssignmentCard extends StatelessWidget {
-  const _CompletedAssignmentCard({
-    required this.subject,
-    required this.title,
-    required this.progress,
-  });
-  final String subject, title, progress;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              subject,
-              style: const TextStyle(
-                color: _green,
-                fontWeight: FontWeight.w800,
-                fontSize: 12,
-              ),
-            ),
-            const Text(
-              'Semua Dinilai',
-              style: TextStyle(
-                color: _green,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        Text(
-          title,
-          style: const TextStyle(
-            color: _ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(progress, style: const TextStyle(color: _muted, fontSize: 11)),
-      ],
     ),
   );
 }

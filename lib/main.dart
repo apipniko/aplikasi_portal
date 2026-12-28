@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'screens/change_password_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/portal_routes.dart';
 import 'screens/siswa/student_dashboard_screen.dart';
@@ -13,6 +16,7 @@ import 'screens/guru/teacher_dashboard_screen.dart';
 import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/teacher_gradebook_screen.dart';
+import 'data/error_text.dart';
 import 'data/portal_repository.dart';
 import 'data/apk_update_service.dart';
 
@@ -85,9 +89,99 @@ class MadaniApp extends StatelessWidget {
         ),
       ),
     ),
-    home: _UpdateShell(child: LoginScreen(onLogin: loginToPortal)),
+    home: const _StartGate(),
   );
 }
+
+Widget _loginPage() =>
+    const _UpdateShell(child: LoginScreen(onLogin: loginToPortal));
+
+/// Melanjutkan sesi yang tersimpan tanpa meminta login ulang.
+class _StartGate extends StatefulWidget {
+  const _StartGate();
+  @override
+  State<_StartGate> createState() => _StartGateState();
+}
+
+class _StartGateState extends State<_StartGate> {
+  Future<String?>? _role;
+
+  @override
+  void initState() {
+    super.initState();
+    if (backendConfigured && PortalRepository.hasActiveSession) {
+      _role = _restore();
+    }
+  }
+
+  Future<String?> _restore() async {
+    try {
+      final profile = await PortalRepository().currentProfile();
+      final role = portalRoleLabel(profile['role'] as String?);
+      if (profile['status'] == 'aktif' && role != null) return role;
+    } on AuthRetryableFetchException {
+      rethrow;
+    } on AuthException {
+      // Sesi sudah tidak berlaku; pengguna perlu masuk kembali.
+    } on PostgrestException catch (error) {
+      // PGRST116: profil tidak lagi dapat dibaca oleh akun ini.
+      if (error.code != 'PGRST116') rethrow;
+    }
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final role = _role;
+    if (role == null) return _loginPage();
+    return FutureBuilder<String?>(
+      future: role,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      errorText(snapshot.error),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => setState(() => _role = _restore()),
+                      child: const Text('Coba lagi'),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => _role = null),
+                      child: const Text('Masuk dengan akun lain'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        final restored = snapshot.data;
+        return restored == null ? _loginPage() : PortalHome(role: restored);
+      },
+    );
+  }
+}
+
+String? portalRoleLabel(String? role) => switch (role) {
+  'guru' => 'Guru',
+  'siswa' => 'Siswa',
+  _ => null,
+};
 
 Future<void> loginToPortal(
   BuildContext context,
@@ -118,30 +212,21 @@ Future<void> loginToPortal(
       'identity-sign-in',
       body: {'identity_number': identity, 'password': password},
     );
-    if (response.status != 200 || response.data is! Map) {
-      final message = response.data is Map
-          ? response.data['error']?.toString()
-          : null;
-      throw Exception(
-        response.status == 401
-            ? 'NISN/NIP/NBM atau sandi salah'
-            : message ?? 'Login belum dapat diproses. Coba lagi.',
-      );
+    if (response.data is! Map) {
+      throw const PortalException('Login belum dapat diproses. Coba lagi.');
     }
 
     final payload = Map<String, dynamic>.from(response.data as Map);
     final profile = Map<String, dynamic>.from(payload['profile'] as Map);
     final role = profile['role'] as String?;
     if (role == 'admin') {
-      throw Exception('Admin masuk melalui halaman web /admin/.');
+      throw const PortalException('Admin masuk melalui halaman web /admin/.');
     }
-    final resolvedRole = role == 'guru'
-        ? 'Guru'
-        : role == 'siswa'
-        ? 'Siswa'
-        : null;
+    final resolvedRole = portalRoleLabel(role);
     if (resolvedRole == null) {
-      throw Exception('Peran akun tidak dikenali. Hubungi administrator.');
+      throw const PortalException(
+        'Peran akun tidak dikenali. Hubungi administrator.',
+      );
     }
 
     await client.auth.setSession(payload['refresh_token'] as String);
@@ -151,11 +236,17 @@ Future<void> loginToPortal(
     );
   } catch (error) {
     if (!context.mounted) return;
-    final message = error.toString().replaceFirst('Exception: ', '');
-    if (message == 'NISN/NIP/NBM atau sandi salah') {
+    // supabase_flutter melempar FunctionException untuk status selain 2xx.
+    if (error is FunctionException && error.status == 401) {
       await showLoginCredentialError(context);
       return;
     }
+    final details = error is FunctionException ? error.details : null;
+    final message = details is Map && details['error'] is String
+        ? details['error'] as String
+        : error is PortalException
+        ? error.message
+        : 'Login belum dapat diproses. Periksa koneksi, lalu coba lagi.';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
@@ -200,48 +291,56 @@ class _UpdateShellState extends State<_UpdateShell> {
   );
   Future<void> _check() async {
     setState(() => checking = true);
-    try {
-      final info = await PackageInfo.fromPlatform();
-      final current = int.tryParse(info.buildNumber) ?? 1;
-      final update = await const ApkUpdateService().checkForUpdate(current);
-      if (!mounted) return;
-      if (update == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Aplikasi sudah versi terbaru.')),
-        );
-        return;
-      }
-      final install = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text('Pembaruan ${update.versionName} tersedia'),
-          content: Text(update.notes),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Nanti'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Unduh & pasang'),
-            ),
-          ],
+    await checkForAppUpdate(context);
+    if (mounted) setState(() => checking = false);
+  }
+}
+
+Future<void> checkForAppUpdate(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final info = await PackageInfo.fromPlatform();
+    final current = int.tryParse(info.buildNumber) ?? 1;
+    final update = await const ApkUpdateService().checkForUpdate(current);
+    if (!context.mounted) return;
+    if (update == null) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Aplikasi sudah versi terbaru.')),
+      );
+      return;
+    }
+    final install = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Pembaruan ${update.versionName} tersedia'),
+        content: Text(update.notes),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Unduh & pasang'),
+          ),
+        ],
+      ),
+    );
+    if (install == true) {
+      await const ApkUpdateService().downloadAndInstall(
+        update,
+        currentVersionCode: current,
+      );
+    }
+  } catch (error) {
+    {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error is FormatException ? 'Update gagal: ${error.message}' : 'Update gagal. Izinkan pemasangan dari aplikasi ini, lalu coba lagi.',
+          ),
         ),
       );
-      if (install == true) {
-        await const ApkUpdateService().downloadAndInstall(
-          update,
-          currentVersionCode: current,
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Update gagal. Silakan coba lagi.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => checking = false);
     }
   }
 }
@@ -255,10 +354,13 @@ class PortalHome extends StatefulWidget {
 
 class _PortalHomeState extends State<PortalHome> {
   int selected = 0;
+  bool _leaving = false;
+  StreamSubscription<AuthState>? _authChanges;
+  Future<Map<String, dynamic>>? _profile;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool get isTeacher => widget.role == 'Guru';
 
-  Future<void> _confirmLogout(BuildContext context) async {
+  Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -277,14 +379,41 @@ class _PortalHomeState extends State<PortalHome> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    if (backendConfigured) await Supabase.instance.client.auth.signOut();
-    if (!mounted) return;
+    if (backendConfigured) {
+      try {
+        await Supabase.instance.client.auth.signOut();
+      } catch (_) {
+        // Sesi di perangkat tetap terhapus walau server tidak terjangkau.
+      }
+    }
+    _showLogin();
+  }
+
+  void _showLogin() {
+    if (!mounted || _leaving) return;
+    _leaving = true;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => LoginScreen(onLogin: loginToPortal),
-      ),
+      MaterialPageRoute<void>(builder: (_) => _loginPage()),
       (_) => false,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!backendConfigured) return;
+    if (isTeacher) _profile = PortalRepository().currentProfile();
+    _authChanges = Supabase.instance.client.auth.onAuthStateChange.listen((
+      change,
+    ) {
+      if (change.event == AuthChangeEvent.signedOut) _showLogin();
+    }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _authChanges?.cancel();
+    super.dispose();
   }
 
   List<Widget> get pages => isTeacher
@@ -307,15 +436,16 @@ class _PortalHomeState extends State<PortalHome> {
     backgroundColor: const Color(0xFFF7F8F5),
     appBar: isTeacher
         ? _TeacherHeader(
+            profile: _profile,
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-            onLogout: () => _confirmLogout(context),
+            onLogout: () => _confirmLogout(),
           )
         : AppBar(
             title: const Text('Madani Belajar'),
             actions: [
               IconButton(
                 tooltip: 'Keluar akun',
-                onPressed: () => _confirmLogout(context),
+                onPressed: () => _confirmLogout(),
                 icon: const Icon(Icons.logout),
               ),
             ],
@@ -331,7 +461,7 @@ class _PortalHomeState extends State<PortalHome> {
               child: Align(
                 alignment: Alignment.bottomLeft,
                 child: Text(
-                  'Madani Belajar\\nSD Muhammadiyah Tamantirto',
+                  'Madani Belajar\nSD Muhammadiyah Tamantirto',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
@@ -364,6 +494,30 @@ class _PortalHomeState extends State<PortalHome> {
                   },
                 ),
             ],
+            if (apkUpdateManifestUrl.isNotEmpty)
+              ListTile(
+                title: const Text('Periksa pembaruan'),
+                leading: const Icon(Icons.system_update_alt),
+                onTap: () {
+                  Navigator.pop(context);
+                  checkForAppUpdate(this.context);
+                },
+              ),
+            if (backendConfigured)
+              ListTile(
+                title: const Text('Ganti PIN / Kata Sandi'),
+                leading: const Icon(Icons.lock_reset),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ChangePasswordScreen(isTeacher: isTeacher),
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -422,7 +576,12 @@ class _PortalHomeState extends State<PortalHome> {
 }
 
 class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
-  const _TeacherHeader({required this.onMenu, required this.onLogout});
+  const _TeacherHeader({
+    required this.profile,
+    required this.onMenu,
+    required this.onLogout,
+  });
+  final Future<Map<String, dynamic>>? profile;
   final VoidCallback onMenu;
   final VoidCallback onLogout;
 
@@ -433,7 +592,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
     child: FutureBuilder<Map<String, dynamic>>(
-      future: PortalRepository().currentProfile(),
+      future: profile,
       builder: (context, snapshot) {
         final profile = snapshot.data;
         return Container(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/error_text.dart';
 import '../data/portal_repository.dart';
 
 const _page = Color(0xFFF7F8F5);
@@ -78,7 +79,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       if (snapshot.hasError) {
                         return ListTile(
                           title: Text(
-                            'Pengumuman gagal dimuat: ${snapshot.error}',
+                            'Pengumuman gagal dimuat: ${errorText(snapshot.error)}',
                           ),
                           trailing: IconButton(
                             onPressed: () => setState(
@@ -94,8 +95,6 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const _ContextBadge(),
-                          const SizedBox(height: 12),
                           const Text(
                             'Pengumuman Terbaru',
                             style: TextStyle(
@@ -1195,7 +1194,7 @@ class _EmptyAgenda extends StatelessWidget {
           ),
           SizedBox(height: 8),
           Text(
-            'Belum Ada Agenda untuk Kategori Ini',
+            'Belum Ada Pengumuman',
             style: TextStyle(
               color: _ink,
               fontSize: 13,
@@ -1204,7 +1203,7 @@ class _EmptyAgenda extends StatelessWidget {
           ),
           SizedBox(height: 4),
           Text(
-            'Silakan pilih kategori lain atau kembali ke Semua Agenda.',
+            'Pengumuman dari sekolah dan guru akan tampil di sini.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.black54, fontSize: 11),
           ),
