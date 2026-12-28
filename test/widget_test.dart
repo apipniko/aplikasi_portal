@@ -77,6 +77,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: StudentDashboardScreen())),
     );
+    expect(find.text('Masuk untuk melihat beranda siswa'), findsOneWidget);
     expect(find.text('Kisah Keteladanan KH. Ahmad Dahlan'), findsNothing);
     expect(find.text('Latihan Mandiri: Pecahan Campuran'), findsNothing);
     expect(
@@ -96,6 +97,18 @@ void main() {
     expect(find.text('Ustadzah Rahma, S.Pd.'), findsNothing);
     expect(find.text('Rerata Nilai 4A'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signed-out teacher sees personalized data guidance', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: TeacherDashboardScreen())),
+    );
+    expect(
+      find.text('Jadwal, kelas, dan tugas ditampilkan sesuai penugasan akun Anda.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('announcements fit a narrow phone with larger text', (
