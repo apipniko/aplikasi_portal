@@ -124,7 +124,7 @@ class PortalRepository {
           'id,period,starts_on,ends_on,academic_years!inner(name,is_current)',
         )
         .eq('academic_years.is_current', true)
-        .order('starts_on');
+        .order('starts_on', ascending: true);
     if (rows.isEmpty) return null;
 
     final now = DateTime.now();
@@ -210,7 +210,7 @@ class PortalRepository {
         )
         .eq('classroom_id', classroomId)
         .isFilter('ended_at', null)
-        .order('enrolled_at');
+        .order('enrolled_at', ascending: true);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
@@ -224,8 +224,8 @@ class PortalRepository {
         )
         .eq('classroom_id', classroomId)
         .eq('term_id', await _currentTermId())
-        .order('weekday')
-        .order('starts_at');
+        .order('weekday', ascending: true)
+        .order('starts_at', ascending: true);
     final names = await _teacherNames();
     return [
       for (final row in rows)
@@ -320,8 +320,8 @@ class PortalRepository {
         )
         .eq('teacher_id', _userId)
         .eq('term_id', await _currentTermId())
-        .order('weekday')
-        .order('starts_at');
+        .order('weekday', ascending: true)
+        .order('starts_at', ascending: true);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
@@ -514,7 +514,7 @@ class PortalRepository {
         )
         .eq('classroom_id', classroomId)
         .inFilter('status', ['terbit', 'ditutup'])
-        .order('due_at');
+        .order('due_at', ascending: true);
     final names = await _teacherNames();
     return [
       for (final row in rows)
@@ -806,10 +806,10 @@ class PortalRepository {
         .eq('classroom_id', classroomId)
         .eq('term_id', termId);
     final rows = subject == null
-        ? await query.order('created_at')
+        ? await query.order('created_at', ascending: true)
         : await query
               .ilike('subject_name', _exactPattern(subject))
-              .order('created_at');
+              .order('created_at', ascending: true);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 

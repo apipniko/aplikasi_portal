@@ -88,6 +88,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
   }
 
   String _formatName(String filePath) {
+    if (filePath.isEmpty) return 'Teks';
     final name = filePath.split('/').last;
     final dot = name.lastIndexOf('.');
     return dot < 0 ? 'Berkas' : name.substring(dot + 1).toUpperCase();
