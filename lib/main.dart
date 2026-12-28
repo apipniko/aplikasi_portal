@@ -432,7 +432,12 @@ class _PortalHomeState extends State<PortalHome> {
           const StudentMaterialsScreen(),
           const StudentGradesScreen(),
           const AnnouncementsScreen(),
-          StudentProfileScreen(onLogout: _confirmLogout),
+          StudentProfileScreen(
+            onLogout: _confirmLogout,
+            onCheckUpdate: apkUpdateManifestUrl.isEmpty
+                ? null
+                : () => checkForAppUpdate(context),
+          ),
         ];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -444,79 +449,84 @@ class _PortalHomeState extends State<PortalHome> {
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onLogout: () => _confirmLogout(),
           )
-        : AppBar(title: const Text('Madani Belajar')),
-    body: SafeArea(top: false, child: pages[selected]),
-    drawer: Drawer(
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            const DrawerHeader(
-              decoration: BoxDecoration(color: Color(0xFF0D6E3F)),
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: Text(
-                  'Madani Belajar\nSD Muhammadiyah Tamantirto',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+        : null,
+    // Halaman siswa tidak memakai AppBar, jadi bilah status perlu dihindari.
+    body: SafeArea(top: !isTeacher, child: pages[selected]),
+    drawer: !isTeacher
+        ? null
+        : Drawer(
+            child: SafeArea(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  const DrawerHeader(
+                    decoration: BoxDecoration(color: Color(0xFF0D6E3F)),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Text(
+                        'Madani Belajar\nSD Muhammadiyah Tamantirto',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  for (final group in const ['Guru']) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 5),
+                      child: Text(
+                        group,
+                        style: const TextStyle(
+                          color: Color(0xFF0D6E3F),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    for (final route in portalRoutes.where(
+                      (r) => r.group == group,
+                    ))
+                      ListTile(
+                        title: Text(route.title),
+                        leading: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(builder: (_) => route.page),
+                          );
+                        },
+                      ),
+                  ],
+                  if (apkUpdateManifestUrl.isNotEmpty)
+                    ListTile(
+                      title: const Text('Periksa pembaruan'),
+                      leading: const Icon(Icons.system_update_alt),
+                      onTap: () {
+                        Navigator.pop(context);
+                        checkForAppUpdate(this.context);
+                      },
+                    ),
+                  if (backendConfigured)
+                    ListTile(
+                      title: const Text('Ganti PIN / Kata Sandi'),
+                      leading: const Icon(Icons.lock_reset),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ChangePasswordScreen(isTeacher: isTeacher),
+                          ),
+                        );
+                      },
+                    ),
+                ],
               ),
             ),
-            for (final group in [isTeacher ? 'Guru' : 'Siswa']) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 5),
-                child: Text(
-                  group,
-                  style: const TextStyle(
-                    color: Color(0xFF0D6E3F),
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              for (final route in portalRoutes.where((r) => r.group == group))
-                ListTile(
-                  title: Text(route.title),
-                  leading: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(builder: (_) => route.page),
-                    );
-                  },
-                ),
-            ],
-            if (apkUpdateManifestUrl.isNotEmpty)
-              ListTile(
-                title: const Text('Periksa pembaruan'),
-                leading: const Icon(Icons.system_update_alt),
-                onTap: () {
-                  Navigator.pop(context);
-                  checkForAppUpdate(this.context);
-                },
-              ),
-            if (backendConfigured)
-              ListTile(
-                title: const Text('Ganti PIN / Kata Sandi'),
-                leading: const Icon(Icons.lock_reset),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ChangePasswordScreen(isTeacher: isTeacher),
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
-      ),
-    ),
+          ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: selected,
       onDestinationSelected: (i) => setState(() => selected = i),

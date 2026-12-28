@@ -10,9 +10,16 @@ const _line = Color(0xFFE2E8F0);
 const _red = Color(0xFFB3261E);
 
 class StudentProfileScreen extends StatefulWidget {
-  const StudentProfileScreen({super.key, required this.onLogout});
+  const StudentProfileScreen({
+    super.key,
+    required this.onLogout,
+    this.onCheckUpdate,
+  });
 
   final VoidCallback onLogout;
+
+  /// Null bila aplikasi dibuat tanpa alamat pembaruan.
+  final VoidCallback? onCheckUpdate;
 
   @override
   State<StudentProfileScreen> createState() => _StudentProfileScreenState();
@@ -161,8 +168,19 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           icon: const Icon(Icons.lock_reset),
           label: const Text('Ganti PIN / Kata Sandi'),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
       ],
+      if (widget.onCheckUpdate != null)
+        OutlinedButton.icon(
+          onPressed: widget.onCheckUpdate,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _green,
+            minimumSize: const Size.fromHeight(48),
+          ),
+          icon: const Icon(Icons.system_update_alt),
+          label: const Text('Periksa pembaruan'),
+        ),
+      const SizedBox(height: 12),
       OutlinedButton.icon(
         onPressed: widget.onLogout,
         style: OutlinedButton.styleFrom(
