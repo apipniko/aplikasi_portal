@@ -8,9 +8,9 @@ import 'upload_material_screen.dart';
 import 'create_assignment_screen.dart';
 import 'grade_submission_screen.dart';
 
-const _green = Color(0xFF0D6E3F);
-const _ink = Color(0xFF111C2D);
-const _muted = Color(0xFF64748B);
+const _green = Color(0xFF0B6B3A);
+const _ink = Color(0xFF17264A);
+const _muted = Color(0xFF56627A);
 
 class TeacherMaterialsScreen extends StatefulWidget {
   const TeacherMaterialsScreen({super.key});
@@ -273,40 +273,21 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: classroomsFuture,
-              builder: (context, snapshot) => _StatusBadge(
-                snapshot.hasData
-                    ? '${snapshot.data!.length} Kelas Diampu'
-                    : 'Memuat kelas...',
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Kelola Materi & Tugas',
-              style: TextStyle(
-                color: _ink,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const Text(
-              'Materi dan tugas untuk kelas yang ditugaskan kepada Anda.',
-              style: TextStyle(color: _muted, fontSize: 12),
-            ),
-            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () => _openForm(const UploadMaterialScreen()),
                     icon: const Icon(Icons.upload_file, size: 18),
-                    label: const Text('Unggah Materi'),
+                    label: const Text(
+                      'Unggah Materi',
+                      textAlign: TextAlign.center,
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: _green,
                       minimumSize: const Size.fromHeight(48),
@@ -315,13 +296,13 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: FilledButton.icon(
+                  child: OutlinedButton.icon(
                     onPressed: () => _openForm(const CreateAssignmentScreen()),
                     icon: const Icon(Icons.add_task, size: 18),
                     label: const Text('Buat Tugas'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFEA619),
-                      foregroundColor: const Color(0xFF684000),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _green,
+                      side: const BorderSide(color: _green),
                       minimumSize: const Size.fromHeight(48),
                     ),
                   ),
@@ -335,15 +316,14 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
       Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0xFFE7EEFF),
-          borderRadius: BorderRadius.circular(12),
+          color: const Color(0xFFE6EEF5),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Row(
           children: [
             Expanded(
               child: _TabButton(
                 active: !showTasks,
-                icon: Icons.menu_book,
                 label: 'Materi Ajar',
                 countFuture: materialsFuture,
                 onTap: () => setState(() {
@@ -355,7 +335,6 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
             Expanded(
               child: _TabButton(
                 active: showTasks,
-                icon: Icons.assignment_late,
                 label: 'Tugas Masuk',
                 countFuture: assignmentsFuture,
                 onTap: () => setState(() {
@@ -367,7 +346,6 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
             Expanded(
               child: _TabButton(
                 active: showAssignmentManagement,
-                icon: Icons.edit_note,
                 label: 'Kelola Tugas',
                 countFuture: managedAssignmentsFuture,
                 onTap: () => setState(() {
@@ -608,7 +586,7 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         'Filter: $selectedSubject',
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: const TextStyle(color: _muted, fontSize: 14),
                       ),
                     ),
                   if (rows.isEmpty)
@@ -721,27 +699,6 @@ class _TeacherMaterialsScreenState extends State<TeacherMaterialsScreen> {
   );
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE8F5EE),
-      borderRadius: BorderRadius.circular(999),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: _green,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
 class _TeacherEmptyState extends StatelessWidget {
   const _TeacherEmptyState({required this.text, required this.onRetry});
   final String text;
@@ -750,7 +707,7 @@ class _TeacherEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: ListTile(
-      title: Text(text, style: const TextStyle(fontSize: 12)),
+      title: Text(text, style: const TextStyle(fontSize: 14)),
       trailing: IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
     ),
   );
@@ -773,15 +730,13 @@ class _TeacherBackendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(6),
     child: _MaterialCard(
       subject: subject,
       chapter: 'Materi',
       title: title,
       detail: detail,
-      icon: icon,
       status: status,
-      tone: const Color(0xFFE8F5EE),
     ),
   );
 }
@@ -816,53 +771,40 @@ class _TeacherBackendSubmissionCard extends StatelessWidget {
 class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.active,
-    required this.icon,
     required this.label,
     required this.countFuture,
     required this.onTap,
   });
   final bool active;
-  final IconData icon;
   final String label;
   final Future<List<Map<String, dynamic>>> countFuture;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(9),
     child: Container(
-      height: 44,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: active ? Colors.white : Colors.transparent,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(4),
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: countFuture,
+        builder: (context, snapshot) => Column(
           children: [
-            Icon(icon, size: 17, color: active ? _green : _muted),
-            const SizedBox(width: 5),
             Text(
-              label,
+              snapshot.hasData ? '${snapshot.data!.length}' : '-',
               style: TextStyle(
                 color: active ? _green : _muted,
-                fontSize: 12,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 4),
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: countFuture,
-              builder: (context, snapshot) => Text(
-                snapshot.hasData ? '${snapshot.data!.length}' : '',
-                style: const TextStyle(
-                  color: _green,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: active ? _green : _muted, fontSize: 13),
             ),
           ],
         ),
@@ -879,17 +821,17 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: active ? _green : Colors.white,
-    borderRadius: BorderRadius.circular(999),
+    borderRadius: BorderRadius.circular(4),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(4),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Text(
           label,
           style: TextStyle(
             color: active ? Colors.white : _muted,
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -904,20 +846,16 @@ class _MaterialCard extends StatelessWidget {
     required this.chapter,
     required this.title,
     required this.detail,
-    required this.icon,
-    required this.tone,
     this.status = 'Terbit',
   });
   final String subject, chapter, title, detail;
-  final IconData icon;
-  final Color tone;
   final String status;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -925,19 +863,21 @@ class _MaterialCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              '$subject • $chapter',
-              style: const TextStyle(
-                color: _green,
-                fontWeight: FontWeight.w800,
-                fontSize: 12,
+            Expanded(
+              child: Text(
+                '$subject, $chapter',
+                style: const TextStyle(
+                  color: _green,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
             ),
             Text(
               status,
               style: TextStyle(
                 color: status == 'Draf' ? const Color(0xFF855300) : _green,
-                fontSize: 11,
+                fontSize: 13,
               ),
             ),
           ],
@@ -945,16 +885,6 @@ class _MaterialCard extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: tone,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: _green, size: 28),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -963,13 +893,13 @@ class _MaterialCard extends StatelessWidget {
                     title,
                     style: const TextStyle(
                       color: _ink,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     detail,
-                    style: const TextStyle(color: _muted, fontSize: 12),
+                    style: const TextStyle(color: _muted, fontSize: 14),
                   ),
                 ],
               ),
@@ -1079,15 +1009,15 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: background,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(6),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: active ? const Color(0xFFE8F5EE) : background,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: active ? _green : Colors.transparent,
             width: 1.5,
@@ -1103,7 +1033,7 @@ class _MetricCard extends StatelessWidget {
                     title,
                     style: TextStyle(
                       color: color,
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1120,7 +1050,7 @@ class _MetricCard extends StatelessWidget {
                   style: TextStyle(
                     color: color,
                     fontSize: 21,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(width: 2),
@@ -1128,7 +1058,7 @@ class _MetricCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Text(
                     suffix,
-                    style: const TextStyle(color: _muted, fontSize: 9),
+                    style: const TextStyle(color: _muted, fontSize: 13),
                   ),
                 ),
               ],
@@ -1137,7 +1067,7 @@ class _MetricCard extends StatelessWidget {
               note,
               style: TextStyle(
                 color: color,
-                fontSize: 10,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -63,7 +63,7 @@ class _SchedulePdfButtonState extends State<SchedulePdfButton> {
   Widget build(BuildContext context) => FilledButton.icon(
     onPressed: _saving ? null : _save,
     style: FilledButton.styleFrom(
-      backgroundColor: const Color(0xFF0D6E3F),
+      backgroundColor: const Color(0xFF0B6B3A),
       minimumSize: const Size.fromHeight(48),
     ),
     icon: const Icon(Icons.download),

@@ -17,6 +17,7 @@ import 'screens/guru/teacher_dashboard_screen.dart';
 import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/teacher_gradebook_screen.dart';
+import 'widgets/notebook.dart';
 import 'data/error_text.dart';
 import 'data/portal_repository.dart';
 import 'data/apk_update_service.dart';
@@ -48,18 +49,20 @@ class MadaniApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFFF7F8F5),
+      fontFamily: 'Andika',
+      scaffoldBackgroundColor: const Color(0xFFEDF2F6),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF0D6E3F),
-        surface: const Color(0xFFF7F8F5),
+        seedColor: const Color(0xFF0B6B3A),
+        primary: Notebook.green,
+        surface: const Color(0xFFEDF2F6),
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFE3E7E1)),
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: Color(0xFFC9D8E5)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -70,23 +73,53 @@ class MadaniApp extends StatelessWidget {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD9DFD8)),
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD9DFD8)),
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF0D6E3F), width: 1.5),
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: Color(0xFF0B6B3A), width: 1.5),
+        ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: Notebook.paper,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? Notebook.green
+                : Notebook.pencil,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontFamily: 'Andika',
+            fontSize: 12,
+            color: states.contains(WidgetState.selected)
+                ? Notebook.green
+                : Notebook.pencil,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w400,
+          ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
       ),
     ),
@@ -442,7 +475,7 @@ class _PortalHomeState extends State<PortalHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: _scaffoldKey,
-    backgroundColor: const Color(0xFFF7F8F5),
+    backgroundColor: const Color(0xFFEDF2F6),
     appBar: isTeacher
         ? _TeacherHeader(
             profile: _profile,
@@ -460,7 +493,7 @@ class _PortalHomeState extends State<PortalHome> {
                 padding: EdgeInsets.zero,
                 children: [
                   const DrawerHeader(
-                    decoration: BoxDecoration(color: Color(0xFF0D6E3F)),
+                    decoration: BoxDecoration(color: Color(0xFF0B6B3A)),
                     child: Align(
                       alignment: Alignment.bottomLeft,
                       child: Text(
@@ -468,7 +501,7 @@ class _PortalHomeState extends State<PortalHome> {
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -479,8 +512,8 @@ class _PortalHomeState extends State<PortalHome> {
                       child: Text(
                         group,
                         style: const TextStyle(
-                          color: Color(0xFF0D6E3F),
-                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0B6B3A),
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -531,8 +564,8 @@ class _PortalHomeState extends State<PortalHome> {
       selectedIndex: selected,
       onDestinationSelected: (i) => setState(() => selected = i),
       backgroundColor: Colors.white,
-      elevation: 3,
-      indicatorColor: const Color(0xFFE8F5EE),
+      elevation: 0,
+      indicatorColor: Colors.transparent,
       height: 68,
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: isTeacher
@@ -595,7 +628,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onLogout;
 
   @override
-  Size get preferredSize => const Size.fromHeight(76);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -605,18 +638,9 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
       builder: (context, snapshot) {
         final profile = snapshot.data;
         return Container(
-          height: 76,
+          height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x0A000000),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
+          decoration: const BoxDecoration(color: Colors.white),
           child: Row(
             children: [
               IconButton(
@@ -636,32 +660,20 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'SD MUHAMMADIYAH TAMANTIRTO',
+                      'SD Muhammadiyah Tamantirto',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Color(0xFF0D6E3F),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .7,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      profile?['full_name'] as String? ?? 'Guru',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFF111C2D),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0B6B3A),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      '${profile?['assignment_label'] as String? ?? 'Guru'} • Portal Pendidik',
+                      '${profile?['assignment_label'] as String? ?? 'Guru'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                      style: TextStyle(color: Color(0xFF56627A), fontSize: 14),
                     ),
                   ],
                 ),
@@ -670,12 +682,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 tooltip: 'Keluar akun',
                 onPressed: onLogout,
-                icon: const Icon(Icons.logout, color: Color(0xFF0D6E3F)),
-              ),
-              const CircleAvatar(
-                radius: 16,
-                backgroundColor: Color(0xFF0D6E3F),
-                child: Icon(Icons.person, color: Colors.white, size: 18),
+                icon: const Icon(Icons.logout, color: Color(0xFF0B6B3A)),
               ),
             ],
           ),

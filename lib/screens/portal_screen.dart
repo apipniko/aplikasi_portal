@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-const portalGreen = Color(0xFF0D6E3F),
-    portalInk = Color(0xFF1E293B),
-    portalBg = Color(0xFFF7F8F5);
+const portalGreen = Color(0xFF0B6B3A),
+    portalInk = Color(0xFF17264A),
+    portalBg = Color(0xFFEDF2F6);
 
 class PortalScreen extends StatefulWidget {
   const PortalScreen({
@@ -45,7 +45,7 @@ class _PortalScreenState extends State<PortalScreen> {
               Text(
                 widget.subtitle,
                 style: const TextStyle(
-                  color: Colors.black54,
+                  color: Color(0xFF56627A),
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -67,12 +67,12 @@ class _PortalScreenState extends State<PortalScreen> {
                         vertical: 14,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        borderRadius: BorderRadius.circular(6),
+                        borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                        borderRadius: BorderRadius.circular(6),
+                        borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
                       ),
                     ),
                   ),
@@ -112,7 +112,7 @@ class _PortalScreenState extends State<PortalScreen> {
               const Center(
                 child: Text(
                   'SD Muhammadiyah Tamantirto',
-                  style: TextStyle(fontSize: 11, color: Colors.black45),
+                  style: TextStyle(fontSize: 13, color: Color(0xFF56627A)),
                 ),
               ),
             ],
@@ -142,16 +142,7 @@ class _PageHeader extends StatelessWidget {
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xDDF7F8F5),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
+      decoration: const BoxDecoration(color: Color(0xDDF7F8F5)),
       child: Row(
         children: [
           Container(
@@ -178,7 +169,7 @@ class _PageHeader extends StatelessWidget {
                   style: const TextStyle(
                     color: portalInk,
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -189,7 +180,7 @@ class _PageHeader extends StatelessWidget {
                       height: 6,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Color(0xFF08492A),
+                          color: Color(0xFF0B6B3A),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -198,8 +189,8 @@ class _PageHeader extends StatelessWidget {
                     Text(
                       'SD Muh Tamantirto',
                       style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 11,
+                        color: Color(0xFF56627A),
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -213,17 +204,17 @@ class _PageHeader extends StatelessWidget {
             decoration: BoxDecoration(
               color: isTeacher
                   ? const Color(0xFFE8F5EE)
-                  : const Color(0xFFE0F2FE),
-              borderRadius: BorderRadius.circular(999),
+                  : const Color(0xFFE6EEF5),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               isTeacher ? 'Guru' : 'Siswa',
               style: TextStyle(
                 color: isTeacher
-                    ? const Color(0xFF0D6E3F)
+                    ? const Color(0xFF0B6B3A)
                     : const Color(0xFF0369A1),
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -296,15 +287,8 @@ class _PortalCard extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      border: Border.all(color: const Color(0xFFE2E8F0)),
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D0D6E3F),
-          blurRadius: 8,
-          offset: Offset(0, 2),
-        ),
-      ],
+      border: Border.all(color: const Color(0xFFC9D8E5)),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,7 +298,7 @@ class _PortalCard extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: item.color.withValues(alpha: .1),
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Icon(item.icon, color: item.color),
         ),
@@ -326,7 +310,7 @@ class _PortalCard extends StatelessWidget {
               Text(
                 item.title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: portalInk,
                 ),
               ),
@@ -334,7 +318,7 @@ class _PortalCard extends StatelessWidget {
               Text(
                 item.detail,
                 style: const TextStyle(
-                  color: Colors.black54,
+                  color: Color(0xFF56627A),
                   fontSize: 13,
                   height: 1.4,
                 ),

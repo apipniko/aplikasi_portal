@@ -28,7 +28,7 @@ class PortalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF7F8F5),
+    backgroundColor: const Color(0xFFEDF2F6),
     appBar: AppBar(title: Text(title)),
     body: SafeArea(top: false, child: child),
   );

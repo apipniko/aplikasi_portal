@@ -10,9 +10,9 @@ import '../../data/submission_file.dart';
 import '../../data/submission_status.dart';
 import '../../data/submission_answer.dart';
 
-const _page = Color(0xFFF7F8F5);
-const _ink = Color(0xFF111C2D);
-const _primary = Color(0xFF0D6E3F);
+const _page = Color(0xFFEDF2F6);
+const _ink = Color(0xFF17264A);
+const _primary = Color(0xFF0B6B3A);
 const _rose = Color(0xFFE11D48);
 
 class PendingAssignmentsScreen extends StatefulWidget {
@@ -305,7 +305,7 @@ class _SubmissionStatusCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 title,
-                style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                style: TextStyle(color: color, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -338,7 +338,7 @@ class _SubmissionStatusCard extends StatelessWidget {
             const SizedBox(height: 8),
             const Text(
               'Perbarui jawaban di bawah, lalu kirim kembali untuk dinilai.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 14, color: Color(0xFF56627A)),
             ),
           ],
         ],
@@ -347,13 +347,8 @@ class _SubmissionStatusCard extends StatelessWidget {
   }
 }
 
-BoxDecoration get _cardDecoration => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(14),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0D000000), blurRadius: 8, offset: Offset(0, 2)),
-  ],
-);
+BoxDecoration get _cardDecoration =>
+    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6));
 
 class _TaskDescriptionCard extends StatelessWidget {
   const _TaskDescriptionCard({
@@ -388,7 +383,7 @@ class _TaskDescriptionCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFE8F5EE),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -401,8 +396,8 @@ class _TaskDescriptionCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: _primary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -416,7 +411,10 @@ class _TaskDescriptionCard extends StatelessWidget {
                     teacher,
                     textAlign: TextAlign.right,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.black54, fontSize: 10),
+                    style: const TextStyle(
+                      color: Color(0xFF56627A),
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ],
@@ -428,7 +426,7 @@ class _TaskDescriptionCard extends StatelessWidget {
                 color: _ink,
                 fontSize: 17,
                 height: 1.3,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
@@ -447,8 +445,8 @@ class _TaskDescriptionCard extends StatelessWidget {
                       'Tenggat: $deadline',
                       style: const TextStyle(
                         color: Color(0xFF855300),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -456,19 +454,19 @@ class _TaskDescriptionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const Divider(height: 1, color: Color(0xFFC9D8E5)),
             const SizedBox(height: 9),
             Text.rich(
               TextSpan(
                 style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 12,
+                  color: Color(0xFF56627A),
+                  fontSize: 14,
                   height: 1.5,
                 ),
                 children: [
                   const TextSpan(
                     text: 'Instruksi Pengerjaan: ',
-                    style: TextStyle(color: _ink, fontWeight: FontWeight.w900),
+                    style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
                   ),
                   TextSpan(text: instructions),
                 ],
@@ -515,14 +513,14 @@ class _SubmissionCard extends StatelessWidget {
             style: TextStyle(
               color: _ink,
               fontSize: 17,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
           if (extensions.isNotEmpty)
             InkWell(
               onTap: onSelectFile,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(6),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -530,12 +528,12 @@ class _SubmissionCard extends StatelessWidget {
                   vertical: 20,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F8F5),
+                  color: const Color(0xFFEDF2F6),
                   border: Border.all(
                     color: const Color(0xFFBEC9BE),
                     width: 1.5,
                   ),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Column(
                   children: [
@@ -561,7 +559,7 @@ class _SubmissionCard extends StatelessWidget {
                       style: const TextStyle(
                         color: _ink,
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -569,8 +567,8 @@ class _SubmissionCard extends StatelessWidget {
                       '${extensions.map((item) => item.toUpperCase()).join(', ')} (maks. 20 MB)',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 10,
+                        color: Color(0xFF56627A),
+                        fontSize: 13,
                       ),
                     ),
                   ],
@@ -582,8 +580,8 @@ class _SubmissionCard extends StatelessWidget {
             acceptsText ? 'Jawaban teks' : 'Catatan untuk guru (opsional)',
             style: const TextStyle(
               color: _ink,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 5),
@@ -591,22 +589,22 @@ class _SubmissionCard extends StatelessWidget {
             controller: noteController,
             minLines: 2,
             maxLines: 8,
-            style: const TextStyle(color: _ink, fontSize: 12),
+            style: const TextStyle(color: _ink, fontSize: 14),
             decoration: InputDecoration(
               hintText: acceptsText
                   ? 'Tulis jawabanmu di sini...'
                   : 'Tulis catatan bila perlu...',
-              hintStyle: const TextStyle(color: Colors.black38, fontSize: 11),
+              hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
               filled: true,
-              fillColor: const Color(0xFFF7F8F5),
+              fillColor: const Color(0xFFEDF2F6),
               contentPadding: const EdgeInsets.all(12),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(6),
+                borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(6),
+                borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
               ),
             ),
           ),
@@ -620,7 +618,7 @@ class _SubmissionCard extends StatelessWidget {
                 backgroundColor: _primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
               icon: const Icon(Icons.send, size: 20),
@@ -628,7 +626,7 @@ class _SubmissionCard extends StatelessWidget {
                 saving
                     ? 'Menyimpan jawaban...'
                     : 'Kirim Jawaban Tugas Sekarang',
-                style: TextStyle(fontWeight: FontWeight.w900),
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -639,10 +637,10 @@ class _SubmissionCard extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: saving ? null : onSaveDraft,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDEE8FF),
+                backgroundColor: const Color(0xFFE6EEF5),
                 foregroundColor: _ink,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
               icon: Icon(savedDraft ? Icons.bookmark_added : Icons.bookmark),

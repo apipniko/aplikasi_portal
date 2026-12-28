@@ -5,9 +5,9 @@ import '../../data/score_summary.dart';
 import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
 
-const _green = Color(0xFF0D6E3F);
-const _ink = Color(0xFF111C2D);
-const _muted = Color(0xFF64748B);
+const _green = Color(0xFF0B6B3A);
+const _ink = Color(0xFF17264A);
+const _muted = Color(0xFF56627A);
 
 class TeacherGradebookScreen extends StatefulWidget {
   const TeacherGradebookScreen({super.key});
@@ -103,11 +103,11 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
       children: [
         Text(
           studentName,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const Text(
           'Ketuk nilai untuk mengoreksinya.',
-          style: TextStyle(color: _muted, fontSize: 12),
+          style: TextStyle(color: _muted, fontSize: 14),
         ),
         for (final grade in grades)
           ListTile(
@@ -119,7 +119,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
               style: const TextStyle(
                 color: _green,
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             onTap: () {
@@ -306,7 +306,7 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(6),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,12 +316,12 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
                     style: TextStyle(
                       color: _ink,
                       fontSize: 21,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const Text(
                     'Nilai diterbitkan ke akun siswa setelah disimpan.',
-                    style: TextStyle(color: _muted, fontSize: 12),
+                    style: TextStyle(color: _muted, fontSize: 14),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(

@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../data/portal_repository.dart';
 import '../../data/schedule_format.dart';
 import '../../data/schedule_pdf.dart';
+import '../../widgets/notebook.dart';
 import '../../widgets/schedule_pdf_button.dart';
 
-const _green = Color(0xFF0D6E3F);
-const _ink = Color(0xFF111C2D);
-const _muted = Color(0xFF64748B);
+const _green = Color(0xFF0B6B3A);
+const _ink = Color(0xFF17264A);
+const _muted = Color(0xFF56627A);
 
 class TeacherScheduleScreen extends StatefulWidget {
   const TeacherScheduleScreen({super.key});
@@ -74,25 +75,18 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
             message: 'Belum ada jadwal mengajar pada hari ini.',
           );
         }
-        return Column(
-          children: [
-            for (final row in rows) ...[
-              _SessionCard(
-                time:
-                    '${_time(row['starts_at'])} - ${_time(row['ends_at'])} WIB',
-                session: row['subject_name'] == 'Istirahat'
-                    ? 'Istirahat'
-                    : 'Sesi',
+        return NotebookSheet(
+          rows: [
+            for (final row in rows)
+              NotebookRow(
+                lead: _time(row['starts_at']),
+                leadNote: _time(row['ends_at']),
                 title: row['subject_name'] as String,
-                detail:
-                    '${_className(row['classrooms'])} · ${_roomName(row['rooms'])}',
-                status: row['subject_name'] == 'Istirahat'
-                    ? 'Waktu istirahat'
-                    : 'Terjadwal',
-                color: _green,
+                note: row['subject_name'] == 'Istirahat'
+                    ? null
+                    : '${_className(row['classrooms'])}, ${_roomName(row['rooms'])}',
+                quiet: row['subject_name'] == 'Istirahat',
               ),
-              const SizedBox(height: 8),
-            ],
           ],
         );
       },
@@ -152,8 +146,8 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0F3FF),
-          borderRadius: BorderRadius.circular(14),
+          color: const Color(0xFFE6EEF5),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: Row(
           children: [
@@ -172,14 +166,14 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
                     style: TextStyle(
                       color: _ink,
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     scheduleFuture == null
                         ? 'Contoh tampilan jadwal'
                         : 'Jadwal kelas yang ditugaskan kepada Anda',
-                    style: const TextStyle(color: _muted, fontSize: 12),
+                    style: const TextStyle(color: _muted, fontSize: 14),
                   ),
                 ],
               ),
@@ -191,7 +185,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       const SizedBox(height: 16),
       const Text(
         'Pilih Hari',
-        style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
+        style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 8),
       Material(
@@ -200,16 +194,16 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
           height: 58,
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0xFFEDEFEB),
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: const Color(0xFFE1E5E0)),
+            color: const Color(0xFFE0E8EF),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFFC9D8E5)),
           ),
           child: Row(
             children: [
               for (var index = 0; index < days.length; index++)
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(6),
                     onTap: () => setState(() => selectedDay = index),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
@@ -218,7 +212,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
                         color: selectedDay == index
                             ? Colors.white
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(6),
                         boxShadow: selectedDay == index
                             ? const [
                                 BoxShadow(
@@ -235,8 +229,8 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: selectedDay == index ? _green : _muted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -249,7 +243,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       const SizedBox(height: 16),
       Text(
         'Jadwal Mengajar ${days[selectedDay]}',
-        style: const TextStyle(color: _ink, fontWeight: FontWeight.w800),
+        style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 8),
       if (scheduleFuture == null) ...[
@@ -285,7 +279,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       if (scheduleFuture == null) ...[
         const Text(
           'Rencana Agenda Mendatang',
-          style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
+          style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         const _AgendaCard(
@@ -321,13 +315,13 @@ class _StatusBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: const Color(0xFFE8F5EE),
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       text,
       style: const TextStyle(
         color: _green,
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: FontWeight.w700,
       ),
     ),
@@ -343,7 +337,7 @@ class _IconTile extends StatelessWidget {
     height: 44,
     decoration: BoxDecoration(
       color: _green,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Icon(icon, color: Colors.white),
   );
@@ -372,9 +366,9 @@ class _SessionCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
         color: isBreak ? const Color(0xFFFFF8E7) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isBreak ? const Color(0xFFF0D99B) : const Color(0xFFE3E8E3),
+          color: isBreak ? const Color(0xFFF0D99B) : const Color(0xFFC9D8E5),
         ),
       ),
       child: Row(
@@ -389,13 +383,16 @@ class _SessionCard extends StatelessWidget {
                   style: const TextStyle(
                     color: _ink,
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   end,
-                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  style: const TextStyle(
+                    color: Color(0xFF56627A),
+                    fontSize: 14,
+                  ),
                 ),
               ],
             ),
@@ -418,13 +415,16 @@ class _SessionCard extends StatelessWidget {
                   style: const TextStyle(
                     color: _ink,
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   isBreak ? 'Waktu istirahat' : detail,
-                  style: const TextStyle(color: Colors.black54, fontSize: 11),
+                  style: const TextStyle(
+                    color: Color(0xFF56627A),
+                    fontSize: 13,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -455,7 +455,7 @@ class _AgendaCard extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,14 +466,14 @@ class _AgendaCard extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: const Color(0xFFFEF3C7),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
             date,
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Color(0xFF855300),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -486,11 +486,11 @@ class _AgendaCard extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   color: _ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 3),
-              Text(detail, style: const TextStyle(color: _muted, fontSize: 12)),
+              Text(detail, style: const TextStyle(color: _muted, fontSize: 14)),
             ],
           ),
         ),
@@ -510,13 +510,13 @@ class _ScheduleNotice extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Row(
       children: [
         const Icon(Icons.info_outline, color: _green),
         const SizedBox(width: 8),
-        Expanded(child: Text(message, style: const TextStyle(fontSize: 12))),
+        Expanded(child: Text(message, style: const TextStyle(fontSize: 14))),
         if (onRetry != null)
           IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
       ],

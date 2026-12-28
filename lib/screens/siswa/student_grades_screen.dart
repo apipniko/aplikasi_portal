@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../data/score_summary.dart';
 import '../../data/portal_repository.dart';
 
-const _green = Color(0xFF0D6E3F);
-const _ink = Color(0xFF1E293B);
-const _muted = Color(0xFF64748B);
-const _page = Color(0xFFF7F8F5);
-const _line = Color(0xFFE2E8F0);
+const _green = Color(0xFF0B6B3A);
+const _ink = Color(0xFF17264A);
+const _muted = Color(0xFF56627A);
+const _page = Color(0xFFEDF2F6);
+const _line = Color(0xFFC9D8E5);
 
 class StudentGradesScreen extends StatefulWidget {
   const StudentGradesScreen({super.key});
@@ -95,7 +95,7 @@ class StudentGradesContent extends StatelessWidget {
           style: TextStyle(
             color: _ink,
             fontSize: 24,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 3),
@@ -115,13 +115,13 @@ class StudentGradesContent extends StatelessWidget {
                 style: TextStyle(
                   color: _ink,
                   fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             Text(
               '${subjects.length} mata pelajaran',
-              style: const TextStyle(color: _muted, fontSize: 12),
+              style: const TextStyle(color: _muted, fontSize: 14),
             ),
           ],
         ),
@@ -149,7 +149,7 @@ class _Summary extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: const Color(0xFFE8F5EE),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Wrap(
       spacing: 20,
@@ -182,14 +182,14 @@ class _SummaryItem extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 13)),
         const SizedBox(height: 3),
         Text(
           value,
           style: TextStyle(
             color: _green,
             fontSize: major ? 27 : 21,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             height: 1.1,
           ),
         ),
@@ -210,7 +210,7 @@ class _SubjectSection extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 4),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: _line),
       ),
       child: Column(
@@ -233,7 +233,7 @@ class _SubjectSection extends StatelessWidget {
                 style: const TextStyle(
                   color: _green,
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -241,7 +241,7 @@ class _SubjectSection extends StatelessWidget {
           const SizedBox(height: 3),
           const Text(
             'Rata-rata mata pelajaran',
-            style: TextStyle(color: _muted, fontSize: 11),
+            style: TextStyle(color: _muted, fontSize: 13),
           ),
           const Divider(height: 20),
           for (var i = 0; i < rows.length; i++) ...[
@@ -278,7 +278,7 @@ class _AssessmentRow extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               _termLabel(row['terms']),
-              style: const TextStyle(color: _muted, fontSize: 11),
+              style: const TextStyle(color: _muted, fontSize: 13),
             ),
           ],
         ),
@@ -289,7 +289,7 @@ class _AssessmentRow extends StatelessWidget {
         style: const TextStyle(
           color: _green,
           fontSize: 18,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
     ],

@@ -4,14 +4,13 @@ import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
 import '../../data/schedule_format.dart';
 import '../../data/schedule_pdf.dart';
+import '../../widgets/notebook.dart';
 import '../../widgets/schedule_pdf_button.dart';
 
-const _page = Color(0xFFF7F8F5);
-const _ink = Color(0xFF111C2D);
-const _green = Color(0xFF08492A);
-const _primary = Color(0xFF0D6E3F);
+const _page = Color(0xFFEDF2F6);
+const _ink = Color(0xFF17264A);
+const _primary = Color(0xFF0B6B3A);
 const _blue = Color(0xFF004C76);
-const _gold = Color(0xFFFBBF24);
 const _brown = Color(0xFF855300);
 const _unknownRoom = 'Ruang belum ditentukan';
 
@@ -104,6 +103,11 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
         : '';
   }
 
+  String? get _homeroomNote {
+    final homeroom = _scheduleContext?['homeroom_teacher'];
+    return homeroom is Map ? 'Wali kelas ${homeroom['full_name']}' : null;
+  }
+
   Future<SchedulePdfData> _pdfData() async {
     final term = _scheduleContext?['term'];
     final year = term is Map ? term['academic_years'] : null;
@@ -156,7 +160,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
         title: 'Matematika',
         description: 'Pembelajaran kelas 4A',
         accent: _blue,
-        tint: Color(0xFFE0F2FE),
+        tint: Color(0xFFE6EEF5),
         icon: Icons.calculate,
       ),
       _ScheduleSession(
@@ -191,14 +195,15 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
       backgroundColor: _page,
       body: Column(
         children: [
-          const _ScheduleHeader(),
+          PageTitle(
+            _className.isEmpty ? 'Jadwal pelajaran' : 'Jadwal $_className',
+            note: _homeroomNote,
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
-                _ClassInfoCard(contextData: _scheduleContext),
                 if (_remoteSchedule?.isNotEmpty ?? false) ...[
-                  const SizedBox(height: 12),
                   SchedulePdfButton(load: _pdfData),
                 ],
                 const SizedBox(height: 18),
@@ -206,16 +211,16 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                   height: 58,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEDEFEB),
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: const Color(0xFFE1E5E0)),
+                    color: const Color(0xFFE0E8EF),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFC9D8E5)),
                   ),
                   child: Row(
                     children: [
                       for (final day in days)
                         Expanded(
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(6),
                             onTap: () => setState(() => selectedDay = day),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 160),
@@ -224,7 +229,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                                 color: selectedDay == day
                                     ? Colors.white
                                     : Colors.transparent,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(6),
                                 boxShadow: selectedDay == day
                                     ? const [
                                         BoxShadow(
@@ -243,8 +248,8 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                                   color: selectedDay == day
                                       ? _primary
                                       : const Color(0xFF68716A),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -262,7 +267,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                         style: const TextStyle(
                           color: _ink,
                           fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -270,8 +275,8 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                       '${schedule.length} pelajaran',
                       style: const TextStyle(
                         color: _primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -292,26 +297,20 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                     message: 'Belum ada jadwal untuk hari $selectedDay.',
                   )
                 else
-                  ...schedule.map(
-                    (session) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _LearningSession(session: session),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                const Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.info_outline, size: 15, color: Colors.black45),
-                      SizedBox(width: 5),
-                      Text(
-                        'SD Muhammadiyah Tamantirto',
-                        style: TextStyle(color: Colors.black45, fontSize: 10),
-                      ),
+                  NotebookSheet(
+                    rows: [
+                      for (final session in schedule)
+                        NotebookRow(
+                          lead: session.start,
+                          leadNote: session.end,
+                          title: session.title,
+                          note: session.subject == 'Istirahat'
+                              ? null
+                              : [?session.teacher, session.location].join(', '),
+                          quiet: session.subject == 'Istirahat',
+                        ),
                     ],
                   ),
-                ),
               ],
             ),
           ),
@@ -321,317 +320,8 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   }
 }
 
-class _ScheduleHeader extends StatelessWidget {
-  const _ScheduleHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xF2F7F8F5),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            child: Image.asset(
-              'assets/images/school_logo.png',
-              width: 38,
-              height: 38,
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Jadwal Pelajaran',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 6,
-                      height: 6,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: _green,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 5),
-                    Text(
-                      'SD Muh Tamantirto',
-                      style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE0F2FE),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: const Text(
-              'Siswa',
-              style: TextStyle(
-                color: _blue,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: _primary,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.person, color: Colors.white, size: 18),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ClassInfoCard extends StatelessWidget {
-  const _ClassInfoCard({this.contextData});
-  final Map<String, dynamic>? contextData;
-
-  @override
-  Widget build(BuildContext context) {
-    final classroom = contextData?['classroom'];
-    final term = contextData?['term'];
-    final year = term is Map ? term['academic_years'] : null;
-    final room = contextData?['room'];
-    final homeroom = contextData?['homeroom_teacher'];
-    final className = classroom is Map
-        ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
-        : 'Rombel belum ditetapkan';
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Column(
-        children: [
-          Stack(
-            children: [
-              Positioned(
-                right: -22,
-                bottom: -22,
-                child: Container(
-                  width: 110,
-                  height: 110,
-                  decoration: const BoxDecoration(
-                    color: Color(0x80E8F5EE),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _SmallPill(
-                        text: year is Map
-                            ? 'Tahun Ajaran ${year['name']}'
-                            : 'Tahun ajaran aktif',
-                        background: Color(0xFFE8F5EE),
-                        foreground: _primary,
-                      ),
-                      _SmallPill(
-                        text:
-                            'Semester ${term is Map ? term['period'] ?? 'aktif' : 'aktif'}',
-                        background: Color(0xFFDEE8FF),
-                        foreground: Color(0xFF3F4941),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Jadwal Belajar $className',
-                              style: TextStyle(
-                                color: _ink,
-                                fontSize: 22,
-                                height: 1.2,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            SizedBox(height: 5),
-                            Row(
-                              children: [
-                                Icon(Icons.location_on, size: 16, color: _blue),
-                                SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    'Rombel ${classroom is Map ? classroom['name'] ?? className : className} • ${room is Map ? room['name'] ?? 'Ruang belum ditentukan' : 'Ruang belum ditentukan'}',
-                                    maxLines: 2,
-                                    style: TextStyle(
-                                      color: Colors.black54,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8F5EE),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.calendar_month,
-                          color: _primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0F3FF),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: _gold,
-                  child: Text(
-                    homeroom is Map && homeroom['full_name'] is String
-                        ? (homeroom['full_name'] as String)
-                              .split(' ')
-                              .take(2)
-                              .map((part) => part.isEmpty ? '' : part[0])
-                              .join()
-                              .toUpperCase()
-                        : '—',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Wali Kelas',
-                        style: TextStyle(color: Colors.black54, fontSize: 10),
-                      ),
-                      Text(
-                        homeroom is Map
-                            ? homeroom['full_name'] as String? ??
-                                  'Belum ditetapkan'
-                            : 'Belum ditetapkan',
-                        style: TextStyle(
-                          color: _ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SmallPill extends StatelessWidget {
-  const _SmallPill({
-    required this.text,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String text;
-  final Color background, foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-BoxDecoration get _cardDecoration => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(14),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0D000000), blurRadius: 8, offset: Offset(0, 2)),
-  ],
-);
+BoxDecoration get _cardDecoration =>
+    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6));
 
 class _ScheduleSession {
   const _ScheduleSession({
@@ -667,7 +357,7 @@ class _ScheduleMessage extends StatelessWidget {
       children: [
         const Icon(Icons.info_outline, color: _primary),
         const SizedBox(width: 10),
-        Expanded(child: Text(message, style: const TextStyle(fontSize: 12))),
+        Expanded(child: Text(message, style: const TextStyle(fontSize: 14))),
         if (onRetry != null)
           IconButton(
             tooltip: 'Coba lagi',
@@ -677,89 +367,4 @@ class _ScheduleMessage extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _LearningSession extends StatelessWidget {
-  const _LearningSession({required this.session});
-
-  final _ScheduleSession session;
-
-  @override
-  Widget build(BuildContext context) {
-    final isBreak = session.subject == 'Istirahat';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: isBreak ? const Color(0xFFFFF8E7) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isBreak ? const Color(0xFFF0D99B) : const Color(0xFFE3E8E3),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 76,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  session.start,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  session.end,
-                  style: const TextStyle(color: Colors.black54, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 3,
-            height: 42,
-            decoration: BoxDecoration(
-              color: isBreak ? _gold : session.accent,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  session.title,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isBreak
-                      ? 'Waktu istirahat'
-                      : [
-                          session.location,
-                          if (session.teacher != null) session.teacher!,
-                        ].join(' · '),
-                  style: const TextStyle(color: Colors.black54, fontSize: 11),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          if (isBreak)
-            const Icon(Icons.free_breakfast_outlined, color: _brown, size: 19),
-        ],
-      ),
-    );
-  }
 }

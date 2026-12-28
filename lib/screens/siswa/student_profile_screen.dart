@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../data/portal_repository.dart';
 import '../change_password_screen.dart';
 
-const _green = Color(0xFF0D6E3F);
-const _ink = Color(0xFF111C2D);
-const _muted = Color(0xFF64748B);
-const _line = Color(0xFFE2E8F0);
+const _green = Color(0xFF0B6B3A);
+const _ink = Color(0xFF17264A);
+const _muted = Color(0xFF56627A);
+const _line = Color(0xFFC9D8E5);
 const _red = Color(0xFFB3261E);
 
 class StudentProfileScreen extends StatefulWidget {
@@ -84,7 +84,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -98,7 +98,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                       style: const TextStyle(
                         color: _ink,
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -147,7 +147,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
         style: TextStyle(
           color: _ink,
           fontSize: 22,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
       const SizedBox(height: 12),
@@ -205,7 +205,7 @@ class _Panel extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(6),
       border: Border.all(color: _line),
     ),
     child: child,

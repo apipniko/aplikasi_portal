@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import '../../data/error_text.dart';
 import '../../data/score_summary.dart';
 import '../../data/portal_repository.dart';
+import '../../data/schedule_now.dart';
+import '../../widgets/notebook.dart';
 import 'pending_assignments_screen.dart';
 
-const _green = Color(0xFF08492A);
-const _primary = Color(0xFF0D6E3F);
-const _ink = Color(0xFF111C2D);
-const _blue = Color(0xFF004C76);
-const _gold = Color(0xFFFBBF24);
-const _page = Color(0xFFF7F8F5);
+const _primary = Color(0xFF0B6B3A);
+const _ink = Color(0xFF17264A);
+const _page = Color(0xFFEDF2F6);
 
 class StudentDashboardScreen extends StatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -60,7 +59,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                 'Jadwal, tugas, nilai, dan pengumuman ditampilkan sesuai akun Anda.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.black54,
+                  color: Color(0xFF56627A),
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -77,7 +76,6 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
       backgroundColor: _page,
       body: Column(
         children: [
-          const _StudentHeader(),
           Expanded(
             child: FutureBuilder<Map<String, dynamic>>(
               future: _summaryFuture,
@@ -115,122 +113,84 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                     data['pending_assignments'] as List<Map<String, dynamic>>;
                 final average = weightedAverage(grades);
 
+                final now = DateTime.now();
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  padding: const EdgeInsets.only(bottom: 14),
                   children: [
-                    _WelcomeBanner(
-                      name: profile['full_name'] as String? ?? 'Siswa',
-                      assignmentLabel:
-                          profile['assignment_label'] as String? ?? 'Siswa',
+                    PageTitle(
+                      "Assalamu'alaikum, ${profile['full_name'] ?? 'Siswa'}",
+                      note: scheduleNowSentence(today, now),
                     ),
-                    const SizedBox(height: 16),
-                    _StatsGrid(
-                      scheduleCount: today
-                          .where((row) => row['subject_name'] != 'Istirahat')
-                          .length,
-                      taskCount: pending.length,
-                      average: average,
-                    ),
-                    const SizedBox(height: 16),
-                    _SectionTitle(
-                      dot: _primary,
-                      title: 'Jadwal Hari Ini (${_weekdayLabel(weekday)})',
-                      trailing: '${today.length} sesi',
-                    ),
-                    const SizedBox(height: 8),
-                    if (today.isEmpty)
-                      const _DashboardEmpty(
-                        text: 'Belum ada jadwal untuk hari ini.',
-                      )
-                    else
-                      for (final row in today) ...[
-                        _ScheduleCard(
-                          accent: _primary,
-                          tint: const Color(0xFFE8F5EE),
-                          icon: Icons.menu_book,
-                          subject:
-                              row['subject_name'] as String? ?? 'Pelajaran',
-                          time:
-                              '${_dashboardTime(row['starts_at'])} - ${_dashboardTime(row['ends_at'])} WIB',
-                          title: row['subject_name'] as String? ?? 'Pelajaran',
-                          teacher:
-                              ((row['teacher'] as Map?)?['full_name']
-                                  as String?) ??
-                              'Guru',
-                          subjectColor: _primary,
-                        ),
-                        const SizedBox(height: 8),
+                    const SizedBox(height: 10),
+                    NotebookSection(
+                      title: 'Pelajaran hari ${_weekdayLabel(weekday)}',
+                      empty: 'Belum ada jadwal untuk hari ini.',
+                      rows: [
+                        for (final row in today)
+                          NotebookRow(
+                            lead: clockLabel(row['starts_at']),
+                            leadNote: clockLabel(row['ends_at']),
+                            title:
+                                row['subject_name'] as String? ?? 'Pelajaran',
+                            note: row['subject_name'] == 'Istirahat'
+                                ? null
+                                : (row['teacher'] as Map?)?['full_name']
+                                      as String?,
+                            quiet: row['subject_name'] == 'Istirahat',
+                            marked: isCurrentSession(row, now),
+                          ),
                       ],
-                    const SizedBox(height: 12),
-                    _SectionTitle(
-                      dot: _gold,
-                      title: 'Tugas yang Perlu Dikerjakan',
-                      trailing: '${pending.length} tugas',
                     ),
-                    const SizedBox(height: 8),
-                    if (pending.isEmpty)
-                      const _DashboardEmpty(
-                        text: 'Tidak ada tugas yang menunggu dikumpulkan.',
-                      )
-                    else
-                      for (final row in pending.take(4))
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.assignment_outlined,
-                              color: _primary,
+                    NotebookSection(
+                      title: pending.isEmpty
+                          ? 'Tugas'
+                          : '${pending.length} tugas belum dikumpulkan',
+                      empty: 'Semua tugas sudah dikumpulkan.',
+                      rows: [
+                        for (final row in pending.take(4))
+                          NotebookRow(
+                            lead: shortDate(row['due_at']),
+                            title: row['title'] as String? ?? 'Tugas',
+                            note: row['subject_name'] as String?,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    PendingAssignmentsScreen.fromRow(
+                                      row,
+                                      onSubmitted: () async {
+                                        if (mounted) setState(_load);
+                                      },
+                                    ),
+                              ),
                             ),
-                            title: Text(row['title'] as String? ?? 'Tugas'),
-                            subtitle: Text(
-                              '${row['subject_name'] ?? 'Mata pelajaran'} · Tenggat ${_dashboardDate(row['due_at'])}',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      PendingAssignmentsScreen.fromRow(
-                                        row,
-                                        onSubmitted: () async {
-                                          if (mounted) setState(_load);
-                                        },
-                                      ),
-                                ),
-                              );
-                            },
                           ),
-                        ),
-                    const SizedBox(height: 12),
-                    _SectionTitle(
-                      dot: _blue,
-                      title: 'Warta & Agenda Sekolah',
-                      trailing: '${announcements.length} pengumuman',
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    if (announcements.isEmpty)
-                      const _DashboardEmpty(
-                        text: 'Belum ada pengumuman terbaru.',
-                      )
-                    else
-                      for (final row in announcements.take(3))
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.campaign_outlined,
-                              color: _blue,
-                            ),
-                            title: Text(
-                              row['title'] as String? ?? 'Pengumuman',
-                            ),
-                            subtitle: Text(
-                              '${row['body'] ?? ''}\n${_dashboardDate(row['published_at'])}',
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            isThreeLine: true,
+                    NotebookSection(
+                      title: 'Nilai rata-rata',
+                      empty: 'Belum ada nilai yang diterbitkan guru.',
+                      rows: [
+                        if (average != null)
+                          NotebookRow(
+                            lead: average.toStringAsFixed(1),
+                            title: achievementLabel(average),
+                            note: 'Dari ${grades.length} penilaian',
                           ),
-                        ),
+                      ],
+                    ),
+                    NotebookSection(
+                      title: 'Pengumuman',
+                      empty: 'Belum ada pengumuman.',
+                      rows: [
+                        for (final row in announcements.take(3))
+                          NotebookRow(
+                            lead: shortDate(row['published_at']),
+                            title: row['title'] as String? ?? 'Pengumuman',
+                            note: row['body'] as String?,
+                          ),
+                      ],
+                    ),
                   ],
                 );
               },
@@ -251,569 +211,3 @@ String _weekdayLabel(int weekday) => switch (weekday) {
   6 => 'Sabtu',
   _ => 'Minggu',
 };
-
-String _dashboardTime(dynamic value) {
-  if (value == null) return '--:--';
-  final parts = value.toString().split(':');
-  return parts.length < 2 ? value.toString() : '${parts[0]}.${parts[1]}';
-}
-
-String _dashboardDate(dynamic value) {
-  final date = value == null
-      ? null
-      : DateTime.tryParse(value.toString())?.toLocal();
-  if (date == null) return 'Tidak ditentukan';
-  return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-}
-
-class _DashboardEmpty extends StatelessWidget {
-  const _DashboardEmpty({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(text, style: const TextStyle(color: Colors.black54)),
-    ),
-  );
-}
-
-class _StudentHeader extends StatelessWidget {
-  const _StudentHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < 360;
-    final headerHeight = MediaQuery.textScalerOf(context).scale(14) > 16
-        ? 80.0
-        : 64.0;
-    return Container(
-      height: headerHeight,
-      padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 16),
-      decoration: const BoxDecoration(
-        color: Color(0xF2F7F8F5),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            child: Image.asset(
-              'assets/images/school_logo.png',
-              width: 38,
-              height: 38,
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Beranda Siswa',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (!narrow) ...[
-                  SizedBox(height: 2),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 6,
-                        height: 6,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: _green,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        'SD Muh Tamantirto',
-                        style: TextStyle(
-                          color: Colors.black54,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          _Pill(
-            text: 'Siswa',
-            background: const Color(0xFFE0F2FE),
-            foreground: _blue,
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: _primary,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.person, color: Colors.white, size: 18),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WelcomeBanner extends StatelessWidget {
-  const _WelcomeBanner({
-    this.name = 'Ananda Ahmad',
-    this.assignmentLabel = 'Kelas 4A',
-  });
-  final String name, assignmentLabel;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE3E7E1)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 4,
-          height: 70,
-          decoration: BoxDecoration(
-            color: _primary,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'BERANDA SISWA',
-                style: TextStyle(
-                  color: _primary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                "Assalamu'alaikum, $name",
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 21,
-                  height: 1.2,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.35,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                assignmentLabel,
-                style: const TextStyle(
-                  color: Color(0xFF657067),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _StatsGrid extends StatelessWidget {
-  const _StatsGrid({this.scheduleCount = 3, this.taskCount = 2, this.average});
-  final int scheduleCount, taskCount;
-  final double? average;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cards = [
-              _StatCard(
-                icon: Icons.calendar_today,
-                iconBackground: const Color(0xFFE0F2FE),
-                iconColor: _blue,
-                badge: 'Hari ini',
-                badgeBackground: const Color(0xFFE7EEFF),
-                badgeColor: _ink,
-                value: '$scheduleCount Mapel',
-                detail: 'Jadwal terdaftar hari ini',
-              ),
-              _StatCard(
-                icon: Icons.assignment,
-                iconBackground: const Color(0xFFFEF3C7),
-                iconColor: const Color(0xFF855300),
-                badge: 'Aktif',
-                badgeBackground: const Color(0xFFFEF3C7),
-                badgeColor: const Color(0xFF855300),
-                value: '$taskCount Tugas',
-                detail: 'Perlu diselesaikan',
-                detailColor: const Color(0xFF855300),
-              ),
-            ];
-            if (constraints.maxWidth < 360) {
-              return Column(
-                children: [cards[0], const SizedBox(height: 8), cards[1]],
-              );
-            }
-            return Row(
-              children: [
-                Expanded(child: cards[0]),
-                const SizedBox(width: 8),
-                Expanded(child: cards[1]),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 8),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 360;
-            final detail = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Capaian Belajar Rata-Rata',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.black54,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 5,
-                  children: [
-                    Text(
-                      average?.toStringAsFixed(1) ?? '—',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        color: _ink,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const Text(
-                      '/ 100',
-                      style: TextStyle(fontSize: 11, color: Colors.black45),
-                    ),
-                  ],
-                ),
-              ],
-            );
-            final badge = _Pill(
-              text: achievementLabel(average),
-              background: const Color(0xFFE8F5EE),
-              foreground: _primary,
-            );
-            if (compact) {
-              return Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: _cardDecoration,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.workspace_premium, color: _primary),
-                    const SizedBox(height: 8),
-                    detail,
-                    const SizedBox(height: 8),
-                    badge,
-                  ],
-                ),
-              );
-            }
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: _cardDecoration,
-              child: Row(
-                children: [
-                  const Icon(Icons.workspace_premium, color: _primary),
-                  const SizedBox(width: 12),
-                  Expanded(child: detail),
-                  const SizedBox(width: 8),
-                  badge,
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.iconBackground,
-    required this.iconColor,
-    required this.badge,
-    required this.badgeBackground,
-    required this.badgeColor,
-    required this.value,
-    required this.detail,
-    this.detailColor = Colors.black54,
-  });
-
-  final IconData icon;
-  final Color iconBackground,
-      iconColor,
-      badgeBackground,
-      badgeColor,
-      detailColor;
-  final String badge, value, detail;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 124),
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconBackground,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, color: iconColor, size: 20),
-              ),
-              _Pill(
-                text: badge,
-                background: badgeBackground,
-                foreground: badgeColor,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              color: _ink,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          Text(
-            detail,
-            maxLines: 2,
-            style: TextStyle(
-              fontSize: 11,
-              color: detailColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-BoxDecoration get _cardDecoration => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(14),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0D000000), blurRadius: 8, offset: Offset(0, 2)),
-  ],
-);
-
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.text,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String text;
-  final Color background, foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 11,
-          color: foreground,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.dot, required this.title, this.trailing});
-
-  final Color dot;
-  final String title;
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 10,
-          height: 10,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 17,
-              color: _ink,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-        if (trailing != null)
-          Text(
-            trailing!,
-            style: const TextStyle(
-              fontSize: 11,
-              color: _primary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard({
-    required this.accent,
-    required this.tint,
-    required this.icon,
-    required this.subject,
-    required this.time,
-    required this.title,
-    required this.teacher,
-    required this.subjectColor,
-  });
-
-  final Color accent, tint, subjectColor;
-  final IconData icon;
-  final String subject, time, title, teacher;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration.copyWith(
-        border: Border(left: BorderSide(color: accent, width: 6)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 14, color: subjectColor),
-                    const SizedBox(width: 4),
-                    Text(
-                      subject,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: subjectColor,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              Text(
-                time,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: subjectColor,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 15,
-              color: _ink,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(Icons.person_outline, size: 16, color: Colors.black45),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  teacher,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
