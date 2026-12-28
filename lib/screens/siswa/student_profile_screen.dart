@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+
+import '../../data/portal_repository.dart';
+import '../change_password_screen.dart';
+
+const _green = Color(0xFF0D6E3F);
+const _ink = Color(0xFF111C2D);
+const _muted = Color(0xFF64748B);
+const _line = Color(0xFFE2E8F0);
+const _red = Color(0xFFB3261E);
+
+class StudentProfileScreen extends StatefulWidget {
+  const StudentProfileScreen({super.key, required this.onLogout});
+
+  final VoidCallback onLogout;
+
+  @override
+  State<StudentProfileScreen> createState() => _StudentProfileScreenState();
+}
+
+class _StudentProfileScreenState extends State<StudentProfileScreen> {
+  Future<Map<String, dynamic>>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    if (PortalRepository.hasActiveSession) _load();
+  }
+
+  void _load() => _future = PortalRepository().studentScheduleContext();
+
+  Widget _details(BuildContext context, AsyncSnapshot<dynamic> snapshot) {
+    if (_future == null) {
+      return const _Panel(
+        child: Text('Masuk sebagai siswa untuk melihat profil.'),
+      );
+    }
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const _Panel(child: Center(child: CircularProgressIndicator()));
+    }
+    if (snapshot.hasError) {
+      return _Panel(
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text('Profil belum dapat dimuat. Periksa koneksi Anda.'),
+            ),
+            IconButton(
+              tooltip: 'Muat ulang',
+              onPressed: () => setState(_load),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+      );
+    }
+    final data = snapshot.data as Map<String, dynamic>;
+    final profile = data['profile'] as Map<String, dynamic>;
+    final classroom = data['classroom'];
+    final term = data['term'];
+    final year = term is Map ? term['academic_years'] : null;
+    final homeroom = data['homeroom_teacher'];
+    final name = (profile['full_name'] as String? ?? '').trim();
+    final className = classroom is Map
+        ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
+        : 'Belum ditetapkan';
+    return Column(
+      children: [
+        _Panel(
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 30,
+                backgroundColor: _green,
+                child: Text(
+                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? 'Siswa' : name,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Siswa · $className',
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _Panel(
+          child: Column(
+            children: [
+              _InfoRow('NISN', profile['identity_number'] as String?),
+              _InfoRow('Kelas', className),
+              _InfoRow(
+                'Wali kelas',
+                homeroom is Map ? homeroom['full_name'] as String? : null,
+              ),
+              _InfoRow(
+                'Tahun ajaran',
+                year is Map ? year['name'] as String? : null,
+              ),
+              _InfoRow(
+                'Semester',
+                term is Map ? term['period'] as String? : null,
+                last: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    children: [
+      const Text(
+        'Profil Siswa',
+        style: TextStyle(
+          color: _ink,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      const SizedBox(height: 12),
+      FutureBuilder<Map<String, dynamic>>(future: _future, builder: _details),
+      const SizedBox(height: 12),
+      if (_future != null) ...[
+        OutlinedButton.icon(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => const ChangePasswordScreen(isTeacher: false),
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _green,
+            minimumSize: const Size.fromHeight(48),
+          ),
+          icon: const Icon(Icons.lock_reset),
+          label: const Text('Ganti PIN / Kata Sandi'),
+        ),
+        const SizedBox(height: 24),
+      ],
+      OutlinedButton.icon(
+        onPressed: widget.onLogout,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _red,
+          side: const BorderSide(color: _red),
+          minimumSize: const Size.fromHeight(48),
+        ),
+        icon: const Icon(Icons.logout),
+        label: const Text('Keluar akun'),
+      ),
+    ],
+  );
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _line),
+    ),
+    child: child,
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow(this.label, this.value, {this.last = false});
+  final String label;
+  final String? value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: last ? 0 : 14),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: Text(
+            label,
+            style: const TextStyle(color: _muted, fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 3,
+          child: Text(
+            (value ?? '').trim().isEmpty ? '-' : value!,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}

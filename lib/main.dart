@@ -10,6 +10,7 @@ import 'screens/portal_routes.dart';
 import 'screens/siswa/student_dashboard_screen.dart';
 import 'screens/siswa/student_schedule_screen.dart';
 import 'screens/siswa/student_materials_screen.dart';
+import 'screens/siswa/student_profile_screen.dart';
 import 'screens/siswa/student_grades_screen.dart';
 import 'screens/announcements_screen.dart';
 import 'screens/guru/teacher_dashboard_screen.dart';
@@ -425,12 +426,13 @@ class _PortalHomeState extends State<PortalHome> {
           TeacherGradebookScreen(),
           TeacherScheduleScreen(),
         ]
-      : const [
-          StudentDashboardScreen(),
-          StudentScheduleScreen(),
-          StudentMaterialsScreen(),
-          StudentGradesScreen(),
-          AnnouncementsScreen(),
+      : [
+          const StudentDashboardScreen(),
+          const StudentScheduleScreen(),
+          const StudentMaterialsScreen(),
+          const StudentGradesScreen(),
+          const AnnouncementsScreen(),
+          StudentProfileScreen(onLogout: _confirmLogout),
         ];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -442,16 +444,7 @@ class _PortalHomeState extends State<PortalHome> {
             onMenu: () => _scaffoldKey.currentState?.openDrawer(),
             onLogout: () => _confirmLogout(),
           )
-        : AppBar(
-            title: const Text('Madani Belajar'),
-            actions: [
-              IconButton(
-                tooltip: 'Keluar akun',
-                onPressed: () => _confirmLogout(),
-                icon: const Icon(Icons.logout),
-              ),
-            ],
-          ),
+        : AppBar(title: const Text('Madani Belajar')),
     body: SafeArea(top: false, child: pages[selected]),
     drawer: Drawer(
       child: SafeArea(
@@ -571,6 +564,10 @@ class _PortalHomeState extends State<PortalHome> {
               NavigationDestination(
                 icon: Icon(Icons.campaign_outlined),
                 label: 'Info',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                label: 'Profil',
               ),
             ],
     ),
