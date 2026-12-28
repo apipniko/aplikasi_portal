@@ -64,7 +64,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       backgroundColor: _page,
       body: Column(
         children: [
-          const PageTitle('Pengumuman'),
+          if (!TitledPage.of(context)) const PageTitle('Pengumuman'),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),

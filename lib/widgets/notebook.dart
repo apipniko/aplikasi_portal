@@ -13,6 +13,51 @@ abstract final class Notebook {
   static const marker = Color(0xFFFFE96B);
 }
 
+/// Warna sampul buku per mata pelajaran. Hanya penanda, namanya tetap tertulis.
+Color subjectColor(String subject) {
+  final name = subject.toLowerCase();
+  bool has(String part) => name.contains(part);
+  if (has('matematika')) return const Color(0xFF2F6DB5);
+  if (has('indonesia')) return const Color(0xFFC8473F);
+  if (has('ipas') || has('alam')) return const Color(0xFF1F8A8A);
+  if (has('islam') || has('agama') || has('muhammadiyah') || has('quran')) {
+    return const Color(0xFF3C8D40);
+  }
+  if (has('pancasila')) return const Color(0xFFC77A0A);
+  if (has('pjok') || has('jasmani')) return const Color(0xFF7A56A8);
+  if (has('inggris') || has('jawa') || has('arab')) {
+    return const Color(0xFFB84D86);
+  }
+  if (has('seni')) return const Color(0xFF8A5A3C);
+  return const Color(0xFF6B7C93);
+}
+
+/// Menandai halaman yang judulnya sudah tampil di AppBar.
+class TitledPage extends InheritedWidget {
+  const TitledPage({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<TitledPage>() != null;
+
+  @override
+  bool updateShouldNotify(TitledPage oldWidget) => false;
+}
+
+/// Halaman tab: judul tetap di atas, isi bergulir di bawahnya.
+class PageFrame extends StatelessWidget {
+  const PageFrame({super.key, required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (!TitledPage.of(context)) PageTitle(title),
+      Expanded(child: child),
+    ],
+  );
+}
+
 /// Judul halaman di atas isi, menggantikan bilah aplikasi.
 class PageTitle extends StatelessWidget {
   const PageTitle(this.title, {super.key, this.note});
@@ -143,6 +188,7 @@ class NotebookRow extends StatelessWidget {
     required this.title,
     this.leadNote,
     this.note,
+    this.subject,
     this.quiet = false,
     this.marked = false,
     this.onTap,
@@ -152,6 +198,9 @@ class NotebookRow extends StatelessWidget {
   final String lead;
   final String title;
   final String? leadNote, note;
+
+  /// Bila diisi, sampul buku kecil sewarna mapel tampil sebelum judul.
+  final String? subject;
 
   /// Baris yang tidak perlu menonjol, misalnya istirahat.
   final bool quiet;
@@ -205,14 +254,35 @@ class NotebookRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: quiet ? Notebook.pencil : Notebook.ink,
-                      backgroundColor: marked ? Notebook.marker : null,
-                      fontSize: 16,
-                      fontWeight: quiet ? FontWeight.w400 : FontWeight.w700,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (subject != null && !quiet)
+                        Container(
+                          width: 12,
+                          height: 16,
+                          margin: const EdgeInsets.only(top: 5, right: 8),
+                          decoration: BoxDecoration(
+                            color: subjectColor(subject!),
+                            borderRadius: const BorderRadius.horizontal(
+                              right: Radius.circular(3),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            color: quiet ? Notebook.pencil : Notebook.ink,
+                            backgroundColor: marked ? Notebook.marker : null,
+                            fontSize: 16,
+                            fontWeight: quiet
+                                ? FontWeight.w400
+                                : FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (note != null && note!.isNotEmpty)
                     Text(

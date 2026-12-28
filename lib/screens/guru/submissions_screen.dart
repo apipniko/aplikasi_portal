@@ -55,22 +55,22 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
               return const LinearProgressIndicator();
             }
             if (snapshot.hasError) {
-              return Text('Rombel gagal dimuat: ${errorText(snapshot.error)}');
+              return Text('Kelas gagal dimuat: ${errorText(snapshot.error)}');
             }
             final rows = snapshot.data ?? [];
             if (rows.isEmpty) {
-              return const Text('Akun ini belum ditugaskan ke rombel.');
+              return const Text('Akun ini belum ditugaskan ke kelas.');
             }
             return DropdownButtonFormField<String>(
               initialValue: classroomId,
               decoration: const InputDecoration(
-                labelText: 'Filter rombel',
+                labelText: 'Filter kelas',
                 border: OutlineInputBorder(),
               ),
               items: [
                 const DropdownMenuItem<String>(
                   value: null,
-                  child: Text('Semua rombel'),
+                  child: Text('Semua kelas'),
                 ),
                 ...rows.map(
                   (row) => DropdownMenuItem<String>(

@@ -307,6 +307,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                           note: session.subject == 'Istirahat'
                               ? null
                               : [?session.teacher, session.location].join(', '),
+                          subject: session.subject,
                           quiet: session.subject == 'Istirahat',
                         ),
                     ],

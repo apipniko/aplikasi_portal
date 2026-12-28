@@ -99,7 +99,7 @@ class PortalRepository {
     await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
-  /// Nama guru di rombel yang dapat diakses pengguna, menurut ID profil.
+  /// Nama guru di kelas yang dapat diakses pengguna, menurut ID profil.
   Future<Map<String, String>> _teacherNames() async {
     try {
       final rows = await _client.rpc('class_teacher_directory') as List;
@@ -839,6 +839,33 @@ class PortalRepository {
         'score',
         'Nilai harus antara 0 dan 100.',
       );
+    }
+    final grade = await _client
+        .from('grades')
+        .select('student_id,assignment_id')
+        .eq('id', gradeId)
+        .maybeSingle();
+    if (grade != null && grade['assignment_id'] != null) {
+      final submission = await _client
+          .from('submissions')
+          .select('id,feedback')
+          .eq('assignment_id', grade['assignment_id'] as String)
+          .eq('student_id', grade['student_id'] as String)
+          .eq('status', 'dinilai')
+          .maybeSingle();
+      // Nilai dari kiriman tugas dikoreksi di dua tempat sekaligus agar
+      // halaman Nilai dan Detail Tugas siswa selalu sama.
+      if (submission != null) {
+        await _client.rpc(
+          'grade_submission',
+          params: {
+            'p_submission_id': submission['id'],
+            'p_score': score,
+            'p_feedback': submission['feedback'] ?? '',
+          },
+        );
+        return;
+      }
     }
     _requireChanged(
       await _client

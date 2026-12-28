@@ -184,6 +184,7 @@ class _BackendTeacherDashboard extends StatelessWidget {
                         className(row['classrooms']),
                         if (row['rooms'] is Map) '${row['rooms']['name']}',
                       ].join(', '),
+                subject: row['subject_name'] as String?,
                 quiet: row['subject_name'] == 'Istirahat',
                 marked: isCurrentSession(row, now),
               ),

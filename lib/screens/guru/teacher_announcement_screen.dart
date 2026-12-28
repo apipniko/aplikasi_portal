@@ -120,7 +120,7 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
                 subtitle: Text(switch (row['classrooms']) {
                   {'grade': final grade, 'section': final section} =>
                     'Kelas $grade$section',
-                  _ => 'Rombel',
+                  _ => 'Kelas',
                 }),
                 trailing: PopupMenuButton<String>(
                   tooltip: 'Kelola pengumuman',
@@ -140,7 +140,7 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
 
   Future<void> _publish() async {
     if (_classroomId == null) {
-      _message('Pilih rombel terlebih dahulu.');
+      _message('Pilih kelas terlebih dahulu.');
       return;
     }
     if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) {
@@ -188,12 +188,12 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Warta & Informasi Kelas',
+          'Pengumuman kelas',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         const Text(
-          'Pengumuman akan langsung terlihat oleh siswa pada rombel yang dipilih.',
+          'Pengumuman akan langsung terlihat oleh siswa pada kelas yang dipilih.',
         ),
         const SizedBox(height: 16),
         FutureBuilder<List<Map<String, dynamic>>>(
@@ -204,12 +204,12 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
             }
             if (snapshot.hasError) {
               return Text(
-                'Daftar rombel gagal dimuat: ${errorText(snapshot.error)}',
+                'Daftar kelas gagal dimuat: ${errorText(snapshot.error)}',
               );
             }
             final rows = snapshot.data ?? [];
             if (rows.isEmpty) {
-              return const Text('Akun ini belum ditugaskan ke rombel.');
+              return const Text('Akun ini belum ditugaskan ke kelas.');
             }
             return DropdownButtonFormField<String>(
               key: ValueKey(_editingId),
@@ -217,7 +217,7 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
                   ? _classroomId
                   : null,
               decoration: const InputDecoration(
-                labelText: 'Rombel penerima',
+                labelText: 'Kelas penerima',
                 border: OutlineInputBorder(),
               ),
               items: rows

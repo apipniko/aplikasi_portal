@@ -136,6 +136,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                                 ? null
                                 : (row['teacher'] as Map?)?['full_name']
                                       as String?,
+                            subject: row['subject_name'] as String?,
                             quiet: row['subject_name'] == 'Istirahat',
                             marked: isCurrentSession(row, now),
                           ),
@@ -152,6 +153,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                             lead: shortDate(row['due_at']),
                             title: row['title'] as String? ?? 'Tugas',
                             note: row['subject_name'] as String?,
+                            subject: row['subject_name'] as String?,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute<void>(

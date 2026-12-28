@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'screens/change_password_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/portal_routes.dart';
 import 'screens/profile_screen.dart';
@@ -83,6 +82,17 @@ class MadaniApp extends StatelessWidget {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: Color(0xFF0B6B3A), width: 1.5),
+        ),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Notebook.paper,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: Notebook.ink,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Andika',
+          color: Notebook.ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
         ),
       ),
       dialogTheme: const DialogThemeData(
@@ -452,6 +462,13 @@ class _PortalHomeState extends State<PortalHome> {
     super.dispose();
   }
 
+  static const _tabRoutes = {
+    'Beranda Guru',
+    'Jadwal Mengajar',
+    'Kelola Materi dan Tugas',
+    'Kelola Input Nilai',
+  };
+
   Widget get _profilePage => ProfileScreen(
     isTeacher: isTeacher,
     onLogout: _confirmLogout,
@@ -509,53 +526,20 @@ class _PortalHomeState extends State<PortalHome> {
                       ),
                     ),
                   ),
-                  for (final group in const ['Guru']) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 5),
-                      child: Text(
-                        group,
-                        style: const TextStyle(
-                          color: Color(0xFF0B6B3A),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    for (final route in portalRoutes.where(
-                      (r) => r.group == group,
-                    ))
-                      ListTile(
-                        title: Text(route.title),
-                        leading: const Icon(Icons.chevron_right),
-                        onTap: () {
-                          Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(builder: (_) => route.page),
-                          );
-                        },
-                      ),
-                  ],
-                  if (apkUpdateManifestUrl.isNotEmpty)
+                  // Hanya halaman yang tidak ada di navigasi bawah.
+                  for (final route in portalRoutes.where(
+                    (route) =>
+                        route.group == 'Guru' &&
+                        !_tabRoutes.contains(route.title),
+                  ))
                     ListTile(
-                      title: const Text('Periksa pembaruan'),
-                      leading: const Icon(Icons.system_update_alt),
-                      onTap: () {
-                        Navigator.pop(context);
-                        checkForAppUpdate(this.context);
-                      },
-                    ),
-                  if (backendConfigured)
-                    ListTile(
-                      title: const Text('Ganti PIN / Kata Sandi'),
-                      leading: const Icon(Icons.lock_reset),
+                      title: Text(route.title),
+                      trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.push(
                           context,
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                ChangePasswordScreen(isTeacher: isTeacher),
-                          ),
+                          MaterialPageRoute<void>(builder: (_) => route.page),
                         );
                       },
                     ),
@@ -563,63 +547,67 @@ class _PortalHomeState extends State<PortalHome> {
               ),
             ),
           ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: selected,
-      onDestinationSelected: (i) => setState(() => selected = i),
-      backgroundColor: Colors.white,
-      elevation: 0,
-      indicatorColor: Colors.transparent,
-      height: 68,
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      destinations: isTeacher
-          ? const [
-              NavigationDestination(
-                icon: Icon(Icons.dashboard_outlined),
-                label: 'Beranda',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                label: 'Materi',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.assignment_turned_in_outlined),
-                label: 'Nilai',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calendar_today_outlined),
-                label: 'Jadwal',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                label: 'Profil',
-              ),
-            ]
-          : const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                label: 'Beranda',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calendar_month_outlined),
-                label: 'Jadwal',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                label: 'Materi',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.bar_chart_outlined),
-                label: 'Nilai',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.campaign_outlined),
-                label: 'Info',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                label: 'Profil',
-              ),
-            ],
+    bottomNavigationBar: MediaQuery.withClampedTextScaling(
+      // Label tab tetap satu baris walau huruf perangkat diperbesar.
+      maxScaleFactor: isTeacher ? 1.15 : 1,
+      child: NavigationBar(
+        selectedIndex: selected,
+        onDestinationSelected: (i) => setState(() => selected = i),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        indicatorColor: Colors.transparent,
+        height: 68,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: isTeacher
+            ? const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  label: 'Beranda',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.menu_book_outlined),
+                  label: 'Materi',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.assignment_turned_in_outlined),
+                  label: 'Nilai',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.calendar_today_outlined),
+                  label: 'Jadwal',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  label: 'Profil',
+                ),
+              ]
+            : const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  label: 'Beranda',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.calendar_month_outlined),
+                  label: 'Jadwal',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.menu_book_outlined),
+                  label: 'Materi',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.bar_chart_outlined),
+                  label: 'Nilai',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.campaign_outlined),
+                  label: 'Info',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline),
+                  label: 'Profil',
+                ),
+              ],
+      ),
     ),
   );
 }
@@ -641,20 +629,22 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
         final profile = snapshot.data;
         return Container(
           height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: const BoxDecoration(color: Colors.white),
           child: Row(
             children: [
               IconButton(
                 tooltip: 'Menu',
                 onPressed: onMenu,
-                icon: Image.asset(
-                  'assets/images/school_logo.png',
-                  width: 42,
-                  height: 42,
-                  fit: BoxFit.contain,
-                ),
+                icon: const Icon(Icons.menu, color: Notebook.ink),
               ),
+              Image.asset(
+                'assets/images/school_logo.png',
+                width: 38,
+                height: 38,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 6),
               const SizedBox(width: 4),
               Expanded(
                 child: Column(

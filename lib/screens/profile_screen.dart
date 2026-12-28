@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../data/portal_repository.dart';
+import '../widgets/notebook.dart';
 import 'change_password_screen.dart';
 
 const _green = Color(0xFF0B6B3A);
 const _ink = Color(0xFF17264A);
 const _muted = Color(0xFF56627A);
-const _line = Color(0xFFC9D8E5);
 const _red = Color(0xFFB3261E);
 
 class ProfileScreen extends StatefulWidget {
@@ -96,48 +96,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final role = widget.isTeacher ? 'Guru' : 'Siswa';
     final rows = widget.isTeacher ? _teacherRows(data) : _studentRows(data);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Panel(
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: _green,
-                child: Text(
-                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name.isEmpty ? role : name,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      role,
-                      style: const TextStyle(color: _muted, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Panel(
+        PageTitle(name.isEmpty ? role : name, note: role),
+        const SizedBox(height: 10),
+        ColoredBox(
+          color: Notebook.paper,
           child: Column(
             children: [
               _InfoRow(
@@ -152,7 +116,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _InfoRow(
                 'Semester',
                 term is Map ? term['period'] as String? : null,
-                last: true,
               ),
             ],
           ),
@@ -163,56 +126,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    padding: const EdgeInsets.only(bottom: 24),
     children: [
-      Text(
-        widget.isTeacher ? 'Profil Guru' : 'Profil Siswa',
-        style: const TextStyle(
-          color: _ink,
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      const SizedBox(height: 12),
       FutureBuilder<Map<String, dynamic>>(future: _future, builder: _details),
-      const SizedBox(height: 12),
-      if (_future != null) ...[
-        OutlinedButton.icon(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => ChangePasswordScreen(isTeacher: widget.isTeacher),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Column(
+          children: [
+            if (_future != null) ...[
+              OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ChangePasswordScreen(isTeacher: widget.isTeacher),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _green,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.lock_reset),
+                label: const Text('Ganti PIN / Kata Sandi'),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (widget.onCheckUpdate != null)
+              OutlinedButton.icon(
+                onPressed: widget.onCheckUpdate,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _green,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.system_update_alt),
+                label: const Text('Periksa pembaruan'),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: widget.onLogout,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _red,
+                side: const BorderSide(color: _red),
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: const Icon(Icons.logout),
+              label: const Text('Keluar akun'),
             ),
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: _green,
-            minimumSize: const Size.fromHeight(48),
-          ),
-          icon: const Icon(Icons.lock_reset),
-          label: const Text('Ganti PIN / Kata Sandi'),
+          ],
         ),
-        const SizedBox(height: 12),
-      ],
-      if (widget.onCheckUpdate != null)
-        OutlinedButton.icon(
-          onPressed: widget.onCheckUpdate,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: _green,
-            minimumSize: const Size.fromHeight(48),
-          ),
-          icon: const Icon(Icons.system_update_alt),
-          label: const Text('Periksa pembaruan'),
-        ),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(
-        onPressed: widget.onLogout,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: _red,
-          side: const BorderSide(color: _red),
-          minimumSize: const Size.fromHeight(48),
-        ),
-        icon: const Icon(Icons.logout),
-        label: const Text('Keluar akun'),
       ),
     ],
   );
@@ -226,24 +187,22 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: _line),
-    ),
+    color: Notebook.paper,
     child: child,
   );
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow(this.label, this.value, {this.last = false});
+  const _InfoRow(this.label, this.value);
   final String label;
   final String? value;
-  final bool last;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: last ? 0 : 14),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Notebook.rule)),
+    ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -251,7 +210,7 @@ class _InfoRow extends StatelessWidget {
           flex: 2,
           child: Text(
             label,
-            style: const TextStyle(color: _muted, fontSize: 13),
+            style: const TextStyle(color: _muted, fontSize: 15),
           ),
         ),
         const SizedBox(width: 8),
@@ -262,7 +221,7 @@ class _InfoRow extends StatelessWidget {
             textAlign: TextAlign.end,
             style: const TextStyle(
               color: _ink,
-              fontSize: 13,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
           ),

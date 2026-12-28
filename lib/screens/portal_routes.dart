@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/notebook.dart';
 import 'siswa/student_dashboard_screen.dart';
 import 'siswa/student_schedule_screen.dart';
 import 'siswa/student_materials_screen.dart';
@@ -30,7 +31,7 @@ class PortalPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFEDF2F6),
     appBar: AppBar(title: Text(title)),
-    body: SafeArea(top: false, child: child),
+    body: SafeArea(top: false, child: TitledPage(child: child)),
   );
 }
 
@@ -84,13 +85,9 @@ final portalRoutes = <PortalRoute>[
       child: TeacherMaterialsScreen(),
     ),
   ),
-  PortalRoute(
-    'Guru',
-    'Unggah Materi Pembelajaran',
-    const UploadMaterialScreen(),
-  ),
-  PortalRoute('Guru', 'Buat Penugasan Baru', const CreateAssignmentScreen()),
-  PortalRoute('Guru', 'Tugas Masuk untuk Dikoreksi', const SubmissionsScreen()),
+  PortalRoute('Guru', 'Unggah materi', const UploadMaterialScreen()),
+  PortalRoute('Guru', 'Buat tugas', const CreateAssignmentScreen()),
+  PortalRoute('Guru', 'Kiriman tugas siswa', const SubmissionsScreen()),
   PortalRoute(
     'Guru',
     'Kelola Input Nilai',
@@ -101,12 +98,12 @@ final portalRoutes = <PortalRoute>[
   ),
   PortalRoute(
     'Guru',
-    'Kelola Pengumuman Kelas',
+    'Buat pengumuman kelas',
     const TeacherAnnouncementScreen(),
   ),
   PortalRoute(
     'Guru',
-    'Pengumuman Sekolah',
+    'Baca pengumuman',
     const PortalPage(title: 'Pengumuman', child: AnnouncementsScreen()),
   ),
 ];

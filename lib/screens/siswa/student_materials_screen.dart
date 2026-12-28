@@ -202,43 +202,43 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                             child: Center(
                               child: Text(
                                 search.isEmpty
-                                    ? 'Belum ada materi untuk rombel ini.'
+                                    ? 'Belum ada materi untuk kelas ini.'
                                     : 'Tidak ada materi yang cocok.',
                               ),
                             ),
                           );
                         }
-                        return Column(
-                          children: [
-                            for (var i = 0; i < items.length; i++) ...[
-                              _MaterialCard(
-                                item: items[i],
-                                onPressed: () => Navigator.push(
+                        return NotebookSheet(
+                          rows: [
+                            for (final item in items)
+                              NotebookRow(
+                                lead: item.format,
+                                title: item.title,
+                                note: '${item.subject}, ${item.teacher}',
+                                subject: item.subject,
+                                onTap: () => Navigator.push(
                                   context,
                                   MaterialPageRoute<void>(
                                     builder: (_) => MaterialDetailScreen(
-                                      title: items[i].title,
-                                      subject: items[i].subject,
-                                      teacher: items[i].teacher,
-                                      format: items[i].format,
-                                      publishedLabel: items[i].publishedLabel,
-                                      description: items[i].description,
+                                      title: item.title,
+                                      subject: item.subject,
+                                      teacher: item.teacher,
+                                      format: item.format,
+                                      publishedLabel: item.publishedLabel,
+                                      description: item.description,
                                       fileUrl:
-                                          items[i].filePath == null ||
-                                              items[i].filePath!.isEmpty
+                                          item.filePath == null ||
+                                              item.filePath!.isEmpty
                                           ? null
                                           : () => PortalRepository()
                                                 .signedMaterialUrl(
-                                                  items[i].filePath!,
+                                                  item.filePath!,
                                                 ),
-                                      subjectIcon: items[i].icon,
+                                      subjectIcon: item.icon,
                                     ),
                                   ),
                                 ),
                               ),
-                              if (i < items.length - 1)
-                                const SizedBox(height: 10),
-                            ],
                           ],
                         );
                       },
@@ -344,7 +344,7 @@ class _BackendAssignmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = row['title'] as String? ?? 'Penugasan';
+    final title = row['title'] as String? ?? 'Tugas';
     final subject = row['subject_name'] as String? ?? 'Mata Pelajaran';
     final instructions = row['instructions'] as String? ?? '';
     final submissions = row['submissions'];
@@ -432,7 +432,7 @@ class _TabSelector extends StatelessWidget {
             child: _TabButton(
               active: showMaterials,
               icon: Icons.library_books,
-              text: 'Modul Ajar',
+              text: 'Materi',
               onTap: onMaterials,
             ),
           ),
@@ -441,7 +441,7 @@ class _TabSelector extends StatelessWidget {
             child: _TabButton(
               active: !showMaterials,
               icon: Icons.assignment_late,
-              text: 'Tugas Siswa',
+              text: 'Tugas',
               onTap: onTasks,
             ),
           ),
@@ -591,162 +591,4 @@ class _MaterialItem {
   final String description;
   final IconData statusIcon, actionIcon, icon;
   final Color iconColor, iconBackground;
-}
-
-BoxDecoration get _cardDecoration =>
-    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6));
-
-class _MaterialCard extends StatelessWidget {
-  const _MaterialCard({required this.item, required this.onPressed});
-
-  final _MaterialItem item;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  color: item.iconBackground,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(item.icon, color: item.iconColor, size: 26),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 5,
-                      runSpacing: 5,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: item.iconBackground,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            item.subject,
-                            style: TextStyle(
-                              color: item.iconColor,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE6EEF5),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            item.format,
-                            style: const TextStyle(
-                              color: Color(0xFF56627A),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      item.title,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 15,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      children: [
-                        Icon(Icons.person, size: 14, color: item.iconColor),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            item.teacher,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF56627A),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.only(top: 10),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Color(0xFFE6EEF5))),
-            ),
-            child: Row(
-              children: [
-                Icon(item.statusIcon, size: 16, color: item.iconColor),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    item.status,
-                    style: const TextStyle(
-                      color: Color(0xFF56627A),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 44,
-                  child: FilledButton.icon(
-                    onPressed: onPressed,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    icon: Icon(item.actionIcon, size: 17),
-                    iconAlignment: IconAlignment.end,
-                    label: Text(
-                      item.action,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -4,9 +4,9 @@ import '../../data/error_text.dart';
 import '../../data/score_summary.dart';
 import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
+import '../../widgets/notebook.dart';
 
 const _green = Color(0xFF0B6B3A);
-const _ink = Color(0xFF17264A);
 const _muted = Color(0xFF56627A);
 
 class TeacherGradebookScreen extends StatefulWidget {
@@ -288,167 +288,160 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
         }
         if (classroomSnapshot.hasError) {
           return _Notice(
-            text: 'Rombel gagal dimuat: ${errorText(classroomSnapshot.error)}',
+            text: 'Kelas gagal dimuat: ${errorText(classroomSnapshot.error)}',
             onRetry: _retryClassrooms,
           );
         }
         final classrooms = classroomSnapshot.data ?? [];
         if (classrooms.isEmpty) {
           return const _Notice(
-            text: 'Akun guru belum ditugaskan ke rombel. Minta admin mengatur penugasan.',
+            text: 'Akun guru belum ditugaskan ke kelas. Minta admin mengatur penugasan.',
           );
         }
         final selectedId = _classroomId!;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Buku Nilai',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Text(
-                    'Nilai diterbitkan ke akun siswa setelah disimpan.',
-                    style: TextStyle(color: _muted, fontSize: 14),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedId,
-                    decoration: const InputDecoration(
-                      labelText: 'Pilih rombel',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: classrooms
-                        .map(
-                          (row) => DropdownMenuItem(
-                            value: row['id'] as String,
-                            child: Text(
-                              'Kelas ${row['grade']}${row['section'] ?? ''}',
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() => _selectClassroom(value));
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  SubjectField(
-                    key: ValueKey(selectedId),
-                    options: _subjectsByClass[selectedId] ?? const [],
-                    value: _subject,
-                    decoration: const InputDecoration(
-                      labelText: 'Mata pelajaran',
-                      border: OutlineInputBorder(),
-                    ),
-                    onChanged: (value) {
-                      _subject = value;
-                      if ((_subjectsByClass[selectedId] ?? const [])
-                          .isNotEmpty) {
-                        _refreshGradeBook();
-                      }
-                    },
-                  ),
-                  if ((_subjectsByClass[selectedId] ?? const []).isEmpty)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: _refreshGradeBook,
-                        icon: const Icon(Icons.search),
-                        label: const Text('Tampilkan nilai'),
+        return PageFrame(
+          title: 'Buku nilai',
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedId,
+                      decoration: const InputDecoration(
+                        labelText: 'Pilih kelas',
+                        border: OutlineInputBorder(),
                       ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _searchController,
-              onChanged: (value) =>
-                  setState(() => _query = value.trim().toLowerCase()),
-              decoration: const InputDecoration(
-                hintText: 'Cari nama siswa atau NISN',
-                prefixIcon: Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(borderSide: BorderSide.none),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_gradeBookFuture == null)
-              const Center(child: CircularProgressIndicator())
-            else
-              FutureBuilder<_GradeBookData>(
-                future: _gradeBookFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError) {
-                    return _Notice(
-                      text: 'Nilai gagal dimuat: ${errorText(snapshot.error)}',
-                      onRetry: _refreshGradeBook,
-                    );
-                  }
-                  final data = snapshot.data!;
-                  final filteredStudents = data.students.where((row) {
-                    final profile = row['profiles'] as Map?;
-                    final name =
-                        profile?['full_name']?.toString().toLowerCase() ?? '';
-                    final identity =
-                        profile?['identity_number']?.toString() ?? '';
-                    return name.contains(_query) || identity.contains(_query);
-                  }).toList();
-                  if (filteredStudents.isEmpty) {
-                    return const _Notice(
-                      text: 'Belum ada siswa aktif di rombel ini.',
-                    );
-                  }
-                  return Column(
-                    children: [
-                      for (final row in filteredStudents) ...[
-                        Builder(
-                          builder: (context) {
-                            final grades = data.grades
-                                .where(
-                                  (grade) =>
-                                      grade['student_id'] == row['student_id'],
-                                )
-                                .toList();
-                            return _StudentCard(
-                              row: row,
-                              grades: grades,
-                              onOpen: (profile) => _openStudentGrades(
-                                studentId: row['student_id'] as String,
-                                studentName:
-                                    profile?['full_name'] as String? ?? 'Siswa',
-                                classroomId: selectedId,
-                                termId: data.termId,
-                                grades: grades,
+                      items: classrooms
+                          .map(
+                            (row) => DropdownMenuItem(
+                              value: row['id'] as String,
+                              child: Text(
+                                'Kelas ${row['grade']}${row['section'] ?? ''}',
                               ),
-                            );
-                          },
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _selectClassroom(value));
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    SubjectField(
+                      key: ValueKey(selectedId),
+                      options: _subjectsByClass[selectedId] ?? const [],
+                      value: _subject,
+                      decoration: const InputDecoration(
+                        labelText: 'Mata pelajaran',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (value) {
+                        _subject = value;
+                        if ((_subjectsByClass[selectedId] ?? const [])
+                            .isNotEmpty) {
+                          _refreshGradeBook();
+                        }
+                      },
+                    ),
+                    if ((_subjectsByClass[selectedId] ?? const []).isEmpty)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _refreshGradeBook,
+                          icon: const Icon(Icons.search),
+                          label: const Text('Tampilkan nilai'),
                         ),
-                        const SizedBox(height: 8),
-                      ],
-                    ],
-                  );
-                },
+                      ),
+                  ],
+                ),
               ),
-          ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                onChanged: (value) =>
+                    setState(() => _query = value.trim().toLowerCase()),
+                decoration: const InputDecoration(
+                  hintText: 'Cari nama siswa atau NISN',
+                  prefixIcon: Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderSide: BorderSide.none),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_gradeBookFuture == null)
+                const Center(child: CircularProgressIndicator())
+              else
+                FutureBuilder<_GradeBookData>(
+                  future: _gradeBookFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return _Notice(
+                        text:
+                            'Nilai gagal dimuat: ${errorText(snapshot.error)}',
+                        onRetry: _refreshGradeBook,
+                      );
+                    }
+                    final data = snapshot.data!;
+                    final filteredStudents = data.students.where((row) {
+                      final profile = row['profiles'] as Map?;
+                      final name =
+                          profile?['full_name']?.toString().toLowerCase() ?? '';
+                      final identity =
+                          profile?['identity_number']?.toString() ?? '';
+                      return name.contains(_query) || identity.contains(_query);
+                    }).toList();
+                    if (filteredStudents.isEmpty) {
+                      return const _Notice(
+                        text: 'Belum ada siswa aktif di kelas ini.',
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final row in filteredStudents) ...[
+                          Builder(
+                            builder: (context) {
+                              final grades = data.grades
+                                  .where(
+                                    (grade) =>
+                                        grade['student_id'] ==
+                                        row['student_id'],
+                                  )
+                                  .toList();
+                              return _StudentCard(
+                                row: row,
+                                grades: grades,
+                                onOpen: (profile) => _openStudentGrades(
+                                  studentId: row['student_id'] as String,
+                                  studentName:
+                                      profile?['full_name'] as String? ??
+                                      'Siswa',
+                                  classroomId: selectedId,
+                                  termId: data.termId,
+                                  grades: grades,
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+            ],
+          ),
         );
       },
     );

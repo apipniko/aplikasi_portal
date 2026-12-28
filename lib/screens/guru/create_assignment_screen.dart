@@ -105,7 +105,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
 
   Future<void> _publishAssignment() async {
     if (selectedClassroomId == null) {
-      _message('Pilih rombel terlebih dahulu.');
+      _message('Pilih kelas terlebih dahulu.');
       return;
     }
     if (subject.trim().isEmpty) {
@@ -117,11 +117,11 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
       return;
     }
     if (titleController.text.trim().isEmpty) {
-      _message('Judul penugasan wajib diisi.');
+      _message('Judul tugas wajib diisi.');
       return;
     }
     if (instructionsController.text.trim().isEmpty) {
-      _message('Petunjuk penugasan wajib diisi.');
+      _message('Petunjuk tugas wajib diisi.');
       return;
     }
     if (widget.assignment != null &&
@@ -170,15 +170,15 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           content: Text(
             widget.assignment == null
                 ? (publishAssignment
-                      ? 'Penugasan berhasil diterbitkan.'
-                      : 'Draf penugasan berhasil disimpan.')
+                      ? 'Tugas berhasil diterbitkan.'
+                      : 'Draf tugas berhasil disimpan.')
                 : 'Perubahan tugas berhasil disimpan.',
           ),
         ),
       );
       Navigator.pop(context, true);
     } catch (error) {
-      _message('Penugasan belum tersimpan: ${errorText(error)}');
+      _message('Tugas belum tersimpan: ${errorText(error)}');
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -208,45 +208,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
         tooltip: 'Kembali',
         icon: const Icon(Icons.arrow_back),
       ),
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.assignment == null
-                ? 'Buat Penugasan Baru'
-                : 'Edit Penugasan',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            widget.assignment == null
-                ? 'Pilih rombel dan lengkapi detail penugasan'
-                : 'Perbarui detail penugasan',
-            style: TextStyle(color: _muted, fontSize: 13),
-          ),
-        ],
-      ),
-      actions: [
-        Container(
-          margin: const EdgeInsets.only(right: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            publishAssignment ? 'Siap Terbit' : 'Draf',
-            style: const TextStyle(
-              color: Color(0xFF855300),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
+      title: Text(widget.assignment == null ? 'Buat tugas' : 'Ubah tugas'),
     ),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -262,19 +224,19 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                   return const LinearProgressIndicator();
                 }
                 if (snapshot.hasError) {
-                  return const Text('Daftar rombel belum dapat dimuat.');
+                  return const Text('Daftar kelas belum dapat dimuat.');
                 }
                 final classrooms = snapshot.data ?? [];
                 if (classrooms.isEmpty) {
-                  return const Text('Akun ini belum ditugaskan ke rombel.');
+                  return const Text('Akun ini belum ditugaskan ke kelas.');
                 }
                 final picker = DropdownButtonFormField<String>(
                   initialValue:
                       classrooms.any((row) => row['id'] == selectedClassroomId)
                       ? selectedClassroomId
                       : null,
-                  decoration: _fieldDecoration(Icons.groups),
-                  hint: const Text('Pilih rombel'),
+                  decoration: const InputDecoration(),
+                  hint: const Text('Pilih kelas'),
                   items: classrooms
                       .map(
                         (classroom) => DropdownMenuItem<String>(
@@ -306,7 +268,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     const SizedBox(height: 6),
                     if (selectedClassroomId == null)
                       const Text(
-                        'Pilih rombel untuk melihat mata pelajaran Anda.',
+                        'Pilih kelas untuk melihat mata pelajaran Anda.',
                         style: TextStyle(color: _muted, fontSize: 14),
                       )
                     else
@@ -314,7 +276,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                         key: ValueKey(selectedClassroomId),
                         options: _subjectOptions,
                         value: subject,
-                        decoration: _fieldDecoration(Icons.menu_book),
+                        decoration: const InputDecoration(),
                         onChanged: (value) => setState(() => subject = value),
                       ),
                   ],
@@ -323,7 +285,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Tugas berlaku untuk seluruh siswa di rombel ini.',
+              'Tugas berlaku untuk seluruh siswa di kelas ini.',
               style: TextStyle(color: _muted, fontSize: 14),
             ),
           ],
@@ -334,7 +296,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           title: 'Rincian & Instruksi Tugas',
           children: [
             const Text(
-              'Judul Penugasan',
+              'Judul tugas',
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
@@ -344,11 +306,11 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             const SizedBox(height: 6),
             TextFormField(
               controller: titleController,
-              decoration: _fieldDecoration(Icons.edit_note),
+              decoration: const InputDecoration(),
             ),
             const SizedBox(height: 12),
             const Text(
-              'Kategori Penugasan',
+              'Kategori tugas',
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
@@ -406,7 +368,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             TextFormField(
               controller: instructionsController,
               maxLines: 6,
-              decoration: _fieldDecoration(Icons.notes),
+              decoration: const InputDecoration(),
             ),
           ],
         ),
@@ -604,10 +566,10 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           icon: const Icon(Icons.send),
           label: Text(
             saving
-                ? 'Menyimpan penugasan...'
+                ? 'Menyimpan tugas...'
                 : publishAssignment
-                ? 'Terbitkan Penugasan'
-                : 'Simpan Draf Penugasan',
+                ? 'Terbitkan tugas'
+                : 'Simpan draf',
           ),
           style: FilledButton.styleFrom(
             backgroundColor: _green,
@@ -615,16 +577,6 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           ),
         ),
       ],
-    ),
-  );
-
-  InputDecoration _fieldDecoration(IconData icon) => InputDecoration(
-    prefixIcon: Icon(icon, color: _green, size: 20),
-    filled: true,
-    fillColor: const Color(0xFFE6EEF5),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: BorderSide.none,
     ),
   );
 }
@@ -662,12 +614,14 @@ class _AssignmentSection extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: _ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
               ),
             ),
           ],

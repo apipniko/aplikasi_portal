@@ -6,8 +6,6 @@ const _onSurface = Color(0xFF17264A);
 const _surfaceVariant = Color(0xFF3F4941);
 const _surfaceLow = Color(0xFFE6EEF5);
 const _borderSubtle = Color(0xFFC9D8E5);
-const _skyTint = Color(0xFFE6EEF5);
-const _successTeal = Color(0xFF059669);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLogin});
@@ -59,8 +57,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   _header(),
                   const SizedBox(height: 16),
                   _loginCard(),
-                  const SizedBox(height: 16),
-                  _classroomBanner(),
                   const SizedBox(height: 16),
                   _helpCard(),
                 ],
@@ -130,11 +126,6 @@ class _LoginScreenState extends State<LoginScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 5),
-        const Text(
-          'Masukkan nomor induk dan kata sandi untuk melanjutkan.',
-          style: TextStyle(color: _surfaceVariant, fontSize: 13),
-        ),
         const SizedBox(height: 18),
         const _FieldLabel(icon: Icons.badge_outlined, label: 'Nomor induk'),
         const SizedBox(height: 7),
@@ -143,21 +134,12 @@ class _LoginScreenState extends State<LoginScreen> {
           maxLength: 30,
           keyboardType: TextInputType.text,
           decoration: _inputDecoration(
-            hintText: 'Masukkan NISN atau NIP / NBM',
+            hintText: 'NISN, NIP, atau NBM',
             prefixIcon: Icons.account_circle_outlined,
           ),
           validator: (value) => value == null || value.trim().isEmpty
               ? 'Nomor identitas wajib diisi'
               : null,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Gunakan nomor induk yang terdaftar pada akun Anda.',
-          style: const TextStyle(
-            color: _surfaceVariant,
-            fontSize: 14,
-            height: 1.4,
-          ),
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -206,31 +188,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ? 'PIN atau kata sandi wajib diisi'
               : null,
         ),
-        const SizedBox(height: 2),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'PIN atau kata sandi akun',
-                style: const TextStyle(
-                  color: _surfaceVariant,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
-            ),
-            const Icon(Icons.shield_outlined, color: _successTeal, size: 15),
-            const SizedBox(width: 4),
-            const Text(
-              'Terproteksi',
-              style: TextStyle(
-                color: _successTeal,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
         const SizedBox(height: 20),
         SizedBox(
           height: 48,
@@ -252,7 +209,6 @@ class _LoginScreenState extends State<LoginScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(6),
               ),
-              elevation: 2,
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -278,8 +234,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward, size: 20),
                   ],
                 ],
               ),
@@ -287,67 +241,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ],
-    ),
-  );
-
-  Widget _classroomBanner() => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: _surfaceLow,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final image = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.asset(
-            'assets/images/login_classroom.png',
-            width: 64,
-            height: 64,
-            fit: BoxFit.cover,
-          ),
-        );
-        const copy = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Portal Akademik',
-              style: TextStyle(
-                color: portalGreen,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            SizedBox(height: 4),
-            Text(
-              'Akses jadwal, materi, tugas, dan informasi sekolah.',
-              style: TextStyle(
-                color: _surfaceVariant,
-                fontSize: 13,
-                height: 1.35,
-              ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              'SD Muhammadiyah Tamantirto',
-              style: TextStyle(color: _surfaceVariant, fontSize: 13),
-            ),
-          ],
-        );
-        if (constraints.maxWidth < 280) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [image, const SizedBox(height: 12), copy],
-          );
-        }
-        return Row(
-          children: [
-            image,
-            const SizedBox(width: 12),
-            const Expanded(child: copy),
-          ],
-        );
-      },
     ),
   );
 
@@ -363,26 +256,12 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: _skyTint,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.contact_support_outlined,
-                color: Color(0xFF004C76),
-                size: 21,
-              ),
-            ),
-            const SizedBox(width: 10),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Butuh Bantuan Akses Masuk?',
+                    'Butuh Bantuan Masuk?',
                     style: TextStyle(
                       color: _onSurface,
                       fontSize: 15,
@@ -414,12 +293,6 @@ class _LoginScreenState extends State<LoginScreen> {
           Icons.mail_outline,
           'tu@sdmutamantirto.sch.id',
           'Email Resmi',
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Majelis Pendidikan Dasar & Menengah PCM Kasihan • Yogyakarta',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Color(0xFF56627A), fontSize: 13, height: 1.4),
         ),
       ],
     ),
@@ -476,7 +349,7 @@ class _LoginScreenState extends State<LoginScreen> {
       prefixIcon: Icon(prefixIcon, color: Color(0xFF56627A), size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: const Color(0xFFFAFBFF),
+      fillColor: Colors.white,
       counterText: '',
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: border,

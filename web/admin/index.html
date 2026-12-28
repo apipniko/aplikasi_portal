@@ -87,6 +87,13 @@
     .mini,.mini.danger,#academicSummary .mini,#academicSummary .mini.danger{background:none;border:0;padding:6px;font-size:15px;font-weight:400;color:var(--green);text-decoration:underline;text-underline-offset:3px}.mini.danger,#academicSummary .mini.danger{color:#a22b27}
     .search .input{padding-left:12px}.search .icon{display:none}
     @media(max-width:760px){.topbar-logo{display:block}.school-name{font-size:16px}.mobile-toggle .icon{display:block;font-size:0}.mobile-toggle .icon::after{content:"Menu";font:16px Andika,sans-serif}}
+    body:not([data-view=akun]) :is(.main>.heading,.main>.layout){display:none}
+    #academicAdmin>.panel{display:none;margin:0!important}
+    body[data-view=akademik] #academicAdmin>[data-panel=akademik],body[data-view=penugasan] #academicAdmin>[data-panel=penugasan],body[data-view=pengumuman] #academicAdmin>[data-panel=pengumuman],body[data-view=keamanan] #academicAdmin>[data-panel=keamanan]{display:block}
+    #academicError:not(:empty){margin-bottom:14px;padding:12px 14px;background:var(--white);border-left:2px solid var(--margin)}
+    .weekly-time-range{grid-template-columns:1fr 1fr}.weekly-time-arrow{display:none}
+    .weekly-day-tabs,.weekly-day-panel,.weekly-time-range{background:var(--desk);border-color:var(--line)}
+    .modal-actions .btn,.academic-form-actions .btn{min-height:44px}
     :focus-visible{outline:2px solid var(--green);outline-offset:2px}
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
@@ -99,14 +106,14 @@
   <aside class="sidebar" id="sidebar">
     <div>
       <div class="brand"><img src="../icons/Icon-192.png" alt=""><div><strong>SD Muhammadiyah</strong><small>Tamantirto · Bantul</small></div></div>
-      <div class="nav-label">Navigasi utama</div>
-      <nav class="nav"><a href="#pengguna"><span class="icon">manage_accounts</span>Akun siswa dan guru</a><a href="#akademik"><span class="icon">school</span>Data akademik</a></nav>
+
+      <nav class="nav" id="adminNav"><a href="#akun">Akun siswa dan guru</a><a href="#akademik">Data akademik dan jadwal</a><a href="#penugasan">Penugasan guru</a><a href="#pengumuman">Pengumuman</a><a href="#keamanan">Keamanan akun</a></nav>
     </div>
     <div class="sidebar-foot"><strong>Admin Sistem</strong><br>Halaman admin terpisah dari portal guru dan siswa.<br><span id="storageLabel">Data tersimpan di browser ini</span></div>
   </aside>
   <header class="topbar"><div class="top-left"><button class="mobile-toggle" id="menuToggle" aria-label="Buka navigasi"><span class="icon">menu</span></button><div><div class="school-name">SD Muhammadiyah Tamantirto</div><div class="school-place">Geblagan, Tamantirto, Kasihan, Bantul, DI Yogyakarta</div></div></div><div class="admin-profile"><div class="profile-copy"><b>Admin Portal</b><small>Administrator</small></div><div class="avatar"><span class="icon">person</span></div></div></header>
-  <main class="main" id="pengguna">
-    <section id="akademik" style="margin-bottom:24px"><div id="academicAdmin"></div></section>
+  <main class="main">
+    <section><div id="academicAdmin"></div></section>
     <section class="heading"><div><h1>Akun siswa dan guru</h1><p>Kelola identitas, peran, rombel, dan status akses siswa serta guru.</p></div><div class="actions"><button class="btn" id="exportBtn"><span class="icon">download</span>Ekspor CSV</button><button class="btn" id="importBtn"><span class="icon">upload_file</span>Impor CSV</button><input type="file" id="importFile" accept=".csv,text/csv" hidden><button class="btn primary" id="addBtn"><span class="icon">person_add</span>Tambah pengguna</button></div></section>
     <div class="layout"><section class="stack">
       <div class="panel filters"><div class="tabs" id="tabs"><button class="tab active" data-role="Semua">Semua pengguna <span class="count" id="countAll">0</span></button><button class="tab" data-role="Siswa">Siswa <span class="count" id="countSiswa">0</span></button><button class="tab" data-role="Guru">Guru <span class="count" id="countGuru">0</span></button></div><div class="filter-row"><label class="search"><span class="icon">search</span><input class="input" id="search" placeholder="Cari nama atau nomor identitas…" aria-label="Cari pengguna"></label><select class="input" id="classFilter" aria-label="Filter rombel"><option value="">Semua rombel</option></select><select class="input" id="statusFilter" aria-label="Filter status"><option value="">Semua status</option><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></div></div>
@@ -135,9 +142,12 @@
     document.getElementById('confirmCancel').onclick=()=>document.getElementById('confirmDialog').close();document.getElementById('confirmOk').onclick=()=>{pendingAction?.();pendingAction=null;document.getElementById('confirmDialog').close()};
     function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}document.getElementById('exportBtn').onclick=()=>{const lines=[['nama','identitas','peran','penempatan','status'],...users.map(x=>[x.name,x.identity,x.role,x.placement,x.status])].map(row=>row.map(csvCell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines],{type:'text/csv;charset=utf-8'}));a.download='pengguna-portal.csv';a.click();URL.revokeObjectURL(a.href);toast('CSV berhasil diekspor.')};
     document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();document.getElementById('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const text=(await file.text()).replace(/^\uFEFF/,'');const lines=text.split(/\r?\n/).filter(Boolean);const parse=line=>{const out=[];let part='',quoted=false;for(let i=0;i<line.length;i++){if(line[i]==='"'&&line[i+1]==='"'&&quoted){part+='"';i++}else if(line[i]==='"')quoted=!quoted;else if(line[i]===','&&!quoted){out.push(part);part=''}else part+=line[i]}out.push(part);return out};const header=parse(lines.shift()).map(x=>x.trim().toLowerCase());const required=['nama','identitas','peran','penempatan','status'];if(!required.every(x=>header.includes(x)))throw Error('Header harus: nama, identitas, peran, penempatan, status.');let added=0;for(const line of lines){const row=parse(line),data=Object.fromEntries(header.map((h,i)=>[h,row[i]||'']));if(!data.nama||!data.identitas)continue;const role=['Siswa','Guru'].find(x=>x.toLowerCase()===data.peran.toLowerCase());if(!role)continue;const old=users.find(x=>x.identity===data.identitas);const item={id:old?.id||crypto.randomUUID(),name:data.nama,identity:data.identitas,role,placement:data.penempatan,status:data.status.toLowerCase()==='nonaktif'?'Nonaktif':'Aktif'};if(old)users=users.map(x=>x.id===old.id?item:x);else{users.push(item);added++}}persist();toast(`${added} pengguna baru diimpor.`)}catch(err){toast(err.message||'Berkas CSV tidak dapat dibaca.')}e.target.value=''});
+    const adminViews=['akun','akademik','penugasan','pengumuman','keamanan'];
+    function showView(){const view=adminViews.includes(location.hash.slice(1))?location.hash.slice(1):'akun';document.body.dataset.view=view;document.querySelectorAll('#adminNav a').forEach(a=>{const active=a.hash==='#'+view;a.classList.toggle('active',active);active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});document.getElementById('sidebar').classList.remove('open');scrollTo(0,0)}
+    addEventListener('hashchange',()=>{const e=document.getElementById('academicError');if(e)e.textContent='';showView()});showView();
     document.getElementById('menuToggle').onclick=()=>document.getElementById('sidebar').classList.toggle('open');document.addEventListener('click',e=>{const side=document.getElementById('sidebar');if(innerWidth<=760&&side.classList.contains('open')&&!side.contains(e.target)&&!e.target.closest('#menuToggle'))side.classList.remove('open')});render();
   </script>
-  <script type="module" src="backend.js?v=20261228-desain"></script>
+  <script type="module" src="backend.js?v=20261228-desain2"></script>
   <script>
     const schoolLogoPath = '../../assets/images/school_logo.png';
     const sidebarLogo = document.querySelector('.brand img');

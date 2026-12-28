@@ -85,6 +85,7 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
                 note: row['subject_name'] == 'Istirahat'
                     ? null
                     : '${_className(row['classrooms'])}, ${_roomName(row['rooms'])}',
+                subject: row['subject_name'] as String?,
                 quiet: row['subject_name'] == 'Istirahat',
               ),
           ],
@@ -140,206 +141,128 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
       : 'Ruang belum ditentukan';
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-    children: [
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE6EEF5),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _StatusBadge(
-                    scheduleFuture == null
-                        ? 'Jadwal Contoh'
-                        : 'Jadwal dari data sekolah',
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Jadwal & Agenda Guru',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    scheduleFuture == null
-                        ? 'Contoh tampilan jadwal'
-                        : 'Jadwal kelas yang ditugaskan kepada Anda',
-                    style: const TextStyle(color: _muted, fontSize: 14),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) => PageFrame(
+    title: 'Jadwal mengajar',
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: Container(
+            height: 58,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE0E8EF),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFC9D8E5)),
             ),
-            _IconTile(Icons.calendar_month),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-      const Text(
-        'Pilih Hari',
-        style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 8),
-      Material(
-        color: Colors.transparent,
-        child: Container(
-          height: 58,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE0E8EF),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFC9D8E5)),
-          ),
-          child: Row(
-            children: [
-              for (var index = 0; index < days.length; index++)
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () => setState(() => selectedDay = index),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selectedDay == index
-                            ? Colors.white
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: selectedDay == index
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x12000000),
-                                  blurRadius: 4,
-                                  offset: Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        days[index],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: selectedDay == index ? _green : _muted,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+            child: Row(
+              children: [
+                for (var index = 0; index < days.length; index++)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () => setState(() => selectedDay = index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selectedDay == index
+                              ? Colors.white
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: selectedDay == index
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x12000000),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          days[index],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selectedDay == index ? _green : _muted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 16),
-      Text(
-        'Jadwal Mengajar ${days[selectedDay]}',
-        style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 8),
-      if (scheduleFuture == null) ...[
-        const _SessionCard(
-          time: '07.30 - 09.00 WIB',
-          session: 'Sesi 1',
-          title: 'Kemuhammadiyahan',
-          detail: 'Kelas 4A • Ruang K-202',
-          status: 'Modul Bab 4 Siap',
-          color: _green,
+        const SizedBox(height: 16),
+        Text(
+          'Jadwal Mengajar ${days[selectedDay]}',
+          style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        const _SessionCard(
-          time: '09.30 - 10.15 WIB',
-          session: 'Sesi 2 • Ibadah',
-          title: 'Bimbingan Adab & Sholat Dhuha',
-          detail: 'Musholla Utama',
-          status: 'Pembiasaan karakter islami',
-          color: Color(0xFFFBBF24),
+        if (scheduleFuture == null) ...[
+          const _SessionCard(
+            time: '07.30 - 09.00 WIB',
+            session: 'Sesi 1',
+            title: 'Kemuhammadiyahan',
+            detail: 'Kelas 4A • Ruang K-202',
+            status: 'Modul Bab 4 Siap',
+            color: _green,
+          ),
+          const SizedBox(height: 8),
+          const _SessionCard(
+            time: '09.30 - 10.15 WIB',
+            session: 'Sesi 2 • Ibadah',
+            title: 'Bimbingan Adab & Sholat Dhuha',
+            detail: 'Musholla Utama',
+            status: 'Pembiasaan karakter islami',
+            color: Color(0xFFFBBF24),
+          ),
+          const SizedBox(height: 8),
+          const _SessionCard(
+            time: '10.30 - 11.45 WIB',
+            session: 'Sesi 3',
+            title: 'Kemuhammadiyahan',
+            detail: 'Kelas 4B • Ruang K-203',
+            status: 'Bahan Ajar Terhubung',
+            color: _green,
+          ),
+        ] else
+          _remoteSchedule(),
+        const SizedBox(height: 16),
+        if (scheduleFuture == null) ...[
+          const Text(
+            'Rencana Agenda Mendatang',
+            style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          const _AgendaCard(
+            date: '10\nMar',
+            title: 'Persiapan PTS Genap',
+            detail: 'Penyusunan kisi-kisi dan naskah soal Kemuhammadiyahan.',
+          ),
+          const SizedBox(height: 8),
+          const _AgendaCard(
+            date: '🌙',
+            title: 'Pendampingan Baitul Arqam Ramadhan',
+            detail: 'Tadarus dan halaqah santri kelas 4A.',
+          ),
+          const SizedBox(height: 12),
+        ],
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: scheduleFuture,
+          builder: (context, snapshot) {
+            final rows = snapshot.data ?? const [];
+            if (rows.isEmpty) return const SizedBox.shrink();
+            return SchedulePdfButton(load: () => _pdfData(rows));
+          },
         ),
-        const SizedBox(height: 8),
-        const _SessionCard(
-          time: '10.30 - 11.45 WIB',
-          session: 'Sesi 3',
-          title: 'Kemuhammadiyahan',
-          detail: 'Kelas 4B • Ruang K-203',
-          status: 'Bahan Ajar Terhubung',
-          color: _green,
-        ),
-      ] else
-        _remoteSchedule(),
-      const SizedBox(height: 16),
-      if (scheduleFuture == null) ...[
-        const Text(
-          'Rencana Agenda Mendatang',
-          style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        const _AgendaCard(
-          date: '10\nMar',
-          title: 'Persiapan PTS Genap',
-          detail: 'Penyusunan kisi-kisi dan naskah soal Kemuhammadiyahan.',
-        ),
-        const SizedBox(height: 8),
-        const _AgendaCard(
-          date: '🌙',
-          title: 'Pendampingan Baitul Arqam Ramadhan',
-          detail: 'Tadarus dan halaqah santri kelas 4A.',
-        ),
-        const SizedBox(height: 12),
       ],
-      FutureBuilder<List<Map<String, dynamic>>>(
-        future: scheduleFuture,
-        builder: (context, snapshot) {
-          final rows = snapshot.data ?? const [];
-          if (rows.isEmpty) return const SizedBox.shrink();
-          return SchedulePdfButton(load: () => _pdfData(rows));
-        },
-      ),
-    ],
-  );
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE8F5EE),
-      borderRadius: BorderRadius.circular(4),
     ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: _green,
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-  );
-}
-
-class _IconTile extends StatelessWidget {
-  const _IconTile(this.icon);
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 44,
-    height: 44,
-    decoration: BoxDecoration(
-      color: _green,
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Icon(icon, color: Colors.white),
   );
 }
 

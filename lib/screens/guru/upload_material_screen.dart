@@ -99,7 +99,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
   Future<void> _saveMaterial() async {
     final file = selectedFile;
     if (selectedClassroomId == null) {
-      _message('Pilih rombel yang akan menerima materi.');
+      _message('Pilih kelas yang akan menerima materi.');
       return;
     }
     if (subject.trim().isEmpty) {
@@ -183,41 +183,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
         onPressed: () => Navigator.pop(context),
         icon: const Icon(Icons.arrow_back),
       ),
-      title: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Unggah Materi Baru',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            'Materi untuk rombel terpilih',
-            style: TextStyle(color: _muted, fontSize: 13),
-          ),
-        ],
-      ),
-      actions: [
-        Container(
-          margin: const EdgeInsets.only(right: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            publishMaterial ? 'Siap Terbit' : 'Draf',
-            style: const TextStyle(
-              color: Color(0xFF855300),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
+      title: const Text('Unggah materi'),
     ),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -233,16 +199,16 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                   return const LinearProgressIndicator();
                 }
                 if (snapshot.hasError) {
-                  return const Text('Daftar rombel belum dapat dimuat.');
+                  return const Text('Daftar kelas belum dapat dimuat.');
                 }
                 final classrooms = snapshot.data ?? [];
                 if (classrooms.isEmpty) {
-                  return const Text('Akun ini belum ditugaskan ke rombel.');
+                  return const Text('Akun ini belum ditugaskan ke kelas.');
                 }
                 final picker = DropdownButtonFormField<String>(
                   initialValue: selectedClassroomId,
-                  decoration: _fieldDecoration(Icons.groups),
-                  hint: const Text('Pilih rombel'),
+                  decoration: const InputDecoration(),
+                  hint: const Text('Pilih kelas'),
                   items: classrooms.map((classroom) {
                     final grade = classroom['grade'];
                     final section = classroom['section'] ?? '';
@@ -266,7 +232,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                     const SizedBox(height: 12),
                     if (selectedClassroomId == null)
                       const Text(
-                        'Pilih rombel untuk melihat mata pelajaran Anda.',
+                        'Pilih kelas untuk melihat mata pelajaran Anda.',
                         style: TextStyle(color: _muted, fontSize: 14),
                       )
                     else
@@ -274,7 +240,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                         key: ValueKey(selectedClassroomId),
                         options: _subjectOptions,
                         value: subject,
-                        decoration: _fieldDecoration(Icons.menu_book),
+                        decoration: const InputDecoration(),
                         onChanged: (value) => setState(() => subject = value),
                       ),
                   ],
@@ -293,7 +259,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             const SizedBox(height: 6),
             TextFormField(
               controller: chapterController,
-              decoration: _fieldDecoration(Icons.topic),
+              decoration: const InputDecoration(),
             ),
           ],
         ),
@@ -313,7 +279,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             const SizedBox(height: 6),
             TextFormField(
               controller: titleController,
-              decoration: _fieldDecoration(Icons.title),
+              decoration: const InputDecoration(),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -328,7 +294,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             TextFormField(
               controller: instructionsController,
               maxLines: 5,
-              decoration: _fieldDecoration(Icons.notes),
+              decoration: const InputDecoration(),
             ),
           ],
         ),
@@ -392,7 +358,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
             ),
             subtitle: Text(
               publishMaterial
-                  ? 'Materi langsung muncul di akun siswa pada rombel terpilih.'
+                  ? 'Materi langsung muncul di akun siswa pada kelas terpilih.'
                   : 'Materi hanya terlihat oleh guru sampai diterbitkan.',
             ),
             activeThumbColor: _green,
@@ -415,16 +381,6 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
           ),
         ),
       ],
-    ),
-  );
-
-  InputDecoration _fieldDecoration(IconData icon) => InputDecoration(
-    prefixIcon: Icon(icon, color: _green, size: 20),
-    filled: true,
-    fillColor: const Color(0xFFE6EEF5),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: BorderSide.none,
     ),
   );
 }
@@ -462,12 +418,14 @@ class _FormSection extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: _ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
               ),
             ),
           ],
