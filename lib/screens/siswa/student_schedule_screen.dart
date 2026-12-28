@@ -1,10 +1,10 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
 import '../../data/schedule_format.dart';
 import '../../data/schedule_pdf.dart';
+import '../../widgets/schedule_pdf_button.dart';
 
 const _page = Color(0xFFF7F8F5);
 const _ink = Color(0xFF111C2D);
@@ -27,7 +27,6 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
   List<({String day, _ScheduleSession session})>? _remoteSchedule;
   bool _loadingSchedule = false;
   String? _scheduleError;
-  bool _savingPdf = false;
   Map<String, dynamic>? _scheduleContext;
 
   static const days = portalWeekdays;
@@ -105,57 +104,36 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
         : '';
   }
 
-  Future<void> _downloadPdf() async {
-    final sessions = _remoteSchedule;
-    if (_savingPdf || sessions == null || sessions.isEmpty) return;
-    setState(() => _savingPdf = true);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final term = _scheduleContext?['term'];
-      final year = term is Map ? term['academic_years'] : null;
-      final homeroom = _scheduleContext?['homeroom_teacher'];
-      final saved = await FilePicker.saveFile(
-        fileName: schedulePdfFileName(_className),
-        mimeType: 'application/pdf',
-        dialogTitle: 'Simpan jadwal pelajaran',
-        bytes: buildSchedulePdf(
-          title: 'Jadwal Pelajaran $_className'.trim(),
-          details: [
-            [
-              if (year is Map) 'Tahun ajaran ${year['name']}',
-              if (term is Map) 'Semester ${term['period']}',
-              if (homeroom is Map) 'Wali kelas: ${homeroom['full_name']}',
-            ].join(' - '),
-          ],
-          rows: [
-            for (final item in sessions)
-              SchedulePdfRow(
-                day: item.day,
-                time: '${item.session.start} - ${item.session.end}',
-                subject: item.session.subject,
-                teacher: item.session.teacher ?? '',
-                room: item.session.location == _unknownRoom
-                    ? ''
-                    : item.session.location,
-              ),
-          ],
-        ),
-      );
-      // Null berarti pengguna membatalkan dialog simpan.
-      if (saved != null) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Jadwal PDF berhasil disimpan.')),
-        );
-      }
-    } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Jadwal PDF gagal disimpan: ${errorText(error)}'),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _savingPdf = false);
-    }
+  Future<SchedulePdfData> _pdfData() async {
+    final term = _scheduleContext?['term'];
+    final year = term is Map ? term['academic_years'] : null;
+    final homeroom = _scheduleContext?['homeroom_teacher'];
+    return (
+      fileName: schedulePdfFileName(_className),
+      title: 'Jadwal Pelajaran $_className'.trim(),
+      details: [
+        [
+          if (year is Map) 'Tahun ajaran ${year['name']}',
+          if (term is Map) 'Semester ${term['period']}',
+          if (homeroom is Map) 'Wali kelas: ${homeroom['full_name']}',
+        ].join(' - '),
+      ],
+      detailLabel: 'Guru',
+      rows: [
+        for (final item
+            in _remoteSchedule ??
+                const <({String day, _ScheduleSession session})>[])
+          SchedulePdfRow(
+            day: item.day,
+            time: '${item.session.start} - ${item.session.end}',
+            subject: item.session.subject,
+            detail: item.session.teacher ?? '',
+            room: item.session.location == _unknownRoom
+                ? ''
+                : item.session.location,
+          ),
+      ],
+    );
   }
 
   List<_ScheduleSession> _demoScheduleFor(String day) {
@@ -221,22 +199,7 @@ class _StudentScheduleScreenState extends State<StudentScheduleScreen> {
                 _ClassInfoCard(contextData: _scheduleContext),
                 if (_remoteSchedule?.isNotEmpty ?? false) ...[
                   const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _savingPdf ? null : _downloadPdf,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                      ),
-                      icon: const Icon(Icons.download, size: 18),
-                      label: Text(
-                        _savingPdf ? 'Menyimpan…' : 'Unduh Jadwal PDF',
-                      ),
-                    ),
-                  ),
+                  SchedulePdfButton(load: _pdfData),
                 ],
                 const SizedBox(height: 18),
                 Container(

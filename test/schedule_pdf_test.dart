@@ -8,7 +8,7 @@ void main() {
     day: day,
     time: '07.30 - 08.15',
     subject: subject,
-    teacher: 'Siti Rahmawati, S.Pd.',
+    detail: 'Siti Rahmawati, S.Pd.',
     room: 'Ruang 3A',
   );
 

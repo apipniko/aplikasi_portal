@@ -7,11 +7,13 @@ class SchedulePdfRow {
     required this.day,
     required this.time,
     required this.subject,
-    this.teacher = '',
+    this.detail = '',
     this.room = '',
   });
 
-  final String day, time, subject, teacher, room;
+  /// Nama guru pada jadwal siswa, atau rombel pada jadwal guru.
+  final String detail;
+  final String day, time, subject, room;
 
   bool get isBreak => subject.trim().toLowerCase() == 'istirahat';
 }
@@ -20,12 +22,7 @@ const _pageWidth = 595.0, _pageHeight = 842.0, _margin = 40.0;
 const _padding = 6.0, _lineHeight = 11.5;
 const _green = '0.051 0.431 0.247', _ink = '0.067 0.110 0.176';
 const _muted = '0.35 0.39 0.37', _rule = '0.80 0.84 0.81';
-const _columns = [
-  (label: 'Jam', width: 85.0),
-  (label: 'Mata Pelajaran', width: 175.0),
-  (label: 'Guru', width: 165.0),
-  (label: 'Ruang', width: 90.0),
-];
+const _columnWidths = [85.0, 175.0, 165.0, 90.0];
 
 /// Lebar huruf Helvetica untuk kode 32-126, per 1000 satuan.
 const _widths = [
@@ -43,7 +40,9 @@ Uint8List buildSchedulePdf({
   required String title,
   required List<String> details,
   required List<SchedulePdfRow> rows,
+  String detailLabel = 'Guru',
 }) {
+  final labels = ['Jam', 'Mata Pelajaran', detailLabel, 'Ruang'];
   final pages = <StringBuffer>[];
   late StringBuffer page;
   var y = 0.0;
@@ -90,9 +89,9 @@ Uint8List buildSchedulePdf({
     y -= 17;
     fill(_margin, y, width, 13, '0.91 0.96 0.93');
     var x = _margin;
-    for (final column in _columns) {
-      text(column.label, x + _padding, y - 9.5, size: 8.5, bold: true);
-      x += column.width;
+    for (var i = 0; i < labels.length; i++) {
+      text(labels[i], x + _padding, y - 9.5, size: 8.5, bold: true);
+      x += _columnWidths[i];
     }
     y -= 13;
   }
@@ -123,12 +122,12 @@ Uint8List buildSchedulePdf({
     final cells = [
       row.time,
       row.subject,
-      row.isBreak || row.teacher.trim().isEmpty ? '-' : row.teacher,
+      row.isBreak || row.detail.trim().isEmpty ? '-' : row.detail,
       row.isBreak || row.room.trim().isEmpty ? '-' : row.room,
     ];
     final lines = [
       for (var i = 0; i < cells.length; i++)
-        _wrap(cells[i], _columns[i].width - _padding * 2, 9.5),
+        _wrap(cells[i], _columnWidths[i] - _padding * 2, 9.5),
     ];
     final count = lines
         .map((item) => item.length)
@@ -159,7 +158,7 @@ Uint8List buildSchedulePdf({
           bold: i == 1,
         );
       }
-      x += _columns[i].width;
+      x += _columnWidths[i];
     }
     y -= height;
     page.writeln(
@@ -182,8 +181,8 @@ Uint8List buildSchedulePdf({
 }
 
 /// Nama berkas yang aman dipakai di Android, Windows, dan peramban.
-String schedulePdfFileName(String className) {
-  final safe = className
+String schedulePdfFileName(String owner) {
+  final safe = owner
       .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
   return safe.isEmpty ? 'Jadwal-Pelajaran.pdf' : 'Jadwal-$safe.pdf';

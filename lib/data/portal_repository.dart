@@ -169,6 +169,8 @@ class PortalRepository {
 
   Future<String> currentTermId() => _currentTermId();
 
+  Future<Map<String, dynamic>?> currentTerm() => _currentTerm();
+
   Future<String?> _studentClassroomId() async {
     final row = await _client
         .from('student_enrollments')

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
 import '../../data/schedule_format.dart';
+import '../../data/schedule_pdf.dart';
+import '../../widgets/schedule_pdf_button.dart';
 
 const _green = Color(0xFF0D6E3F);
 const _ink = Color(0xFF111C2D);
@@ -94,6 +96,48 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
           ],
         );
       },
+    );
+  }
+
+  Future<SchedulePdfData> _pdfData(List<Map<String, dynamic>> rows) async {
+    final (profile, term) = await (
+      PortalRepository().currentProfile(),
+      PortalRepository().currentTerm(),
+    ).wait;
+    final year = term?['academic_years'];
+    final name = profile['full_name'] as String? ?? '';
+    final sorted =
+        [
+          for (final row in rows)
+            if ((row['weekday'] as num) >= 1 &&
+                (row['weekday'] as num) <= days.length)
+              row,
+        ]..sort((a, b) {
+          final day = (a['weekday'] as num).compareTo(b['weekday'] as num);
+          return day != 0
+              ? day
+              : (a['starts_at'] as String).compareTo(b['starts_at'] as String);
+        });
+    return (
+      fileName: schedulePdfFileName('Mengajar $name'),
+      title: 'Jadwal Mengajar $name'.trim(),
+      details: [
+        [
+          if (year is Map) 'Tahun ajaran ${year['name']}',
+          if (term != null) 'Semester ${term['period']}',
+        ].join(' - '),
+      ],
+      detailLabel: 'Kelas',
+      rows: [
+        for (final row in sorted)
+          SchedulePdfRow(
+            day: days[(row['weekday'] as num).toInt() - 1],
+            time: '${_time(row['starts_at'])} - ${_time(row['ends_at'])}',
+            subject: row['subject_name'] as String,
+            detail: _className(row['classrooms']),
+            room: (row['rooms'] as Map?)?['name'] as String? ?? '',
+          ),
+      ],
     );
   }
 
@@ -257,14 +301,13 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
         ),
         const SizedBox(height: 12),
       ],
-      FilledButton.icon(
-        onPressed: null,
-        icon: const Icon(Icons.download),
-        label: const Text('Unduhan PDF belum tersedia'),
-        style: FilledButton.styleFrom(
-          backgroundColor: _green,
-          minimumSize: const Size.fromHeight(48),
-        ),
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: scheduleFuture,
+        builder: (context, snapshot) {
+          final rows = snapshot.data ?? const [];
+          if (rows.isEmpty) return const SizedBox.shrink();
+          return SchedulePdfButton(load: () => _pdfData(rows));
+        },
       ),
     ],
   );
