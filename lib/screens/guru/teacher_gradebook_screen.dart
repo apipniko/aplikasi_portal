@@ -56,7 +56,9 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
   }
 
   void _retryClassrooms() {
-    setState(() => _classroomsFuture = _loadClassrooms());
+    setState(() {
+      _classroomsFuture = _loadClassrooms();
+    });
   }
 
   @override
@@ -80,7 +82,9 @@ class _TeacherGradebookScreenState extends State<TeacherGradebookScreen> {
   void _refreshGradeBook() {
     final id = _classroomId;
     if (id == null) return;
-    setState(() => _gradeBookFuture = _loadGradeBook(id));
+    setState(() {
+      _gradeBookFuture = _loadGradeBook(id);
+    });
   }
 
   Future<void> _openStudentGrades({

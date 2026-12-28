@@ -540,26 +540,6 @@ class _ClassInfoCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(
-                  height: 40,
-                  child: FilledButton.icon(
-                    onPressed: null,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                    ),
-                    icon: const Icon(Icons.download, size: 17),
-                    label: const Text(
-                      'Unduhan PDF belum tersedia',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

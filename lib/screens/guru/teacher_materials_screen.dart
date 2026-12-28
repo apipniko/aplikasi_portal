@@ -837,32 +837,35 @@ class _TabButton extends StatelessWidget {
         color: active ? Colors.white : Colors.transparent,
         borderRadius: BorderRadius.circular(9),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 17, color: active ? _green : _muted),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              color: active ? _green : _muted,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(width: 4),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: countFuture,
-            builder: (context, snapshot) => Text(
-              snapshot.hasData ? '${snapshot.data!.length}' : '',
-              style: const TextStyle(
-                color: _green,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 17, color: active ? _green : _muted),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? _green : _muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 4),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: countFuture,
+              builder: (context, snapshot) => Text(
+                snapshot.hasData ? '${snapshot.data!.length}' : '',
+                style: const TextStyle(
+                  color: _green,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -988,60 +991,68 @@ class _SubmissionMetrics extends StatelessWidget {
   final Map<String, int> counts;
   final ValueChanged<String> onStatusSelected;
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
     children: [
-      Expanded(
-        child: _MetricCard(
-          title: 'Terkumpul',
-          value: '${counts['Terkumpul'] ?? 0}',
-          suffix: 'Kiriman',
-          note: 'Semua status',
-          color: _ink,
-          icon: Icons.inbox,
-          active: selectedStatus == 'Terkumpul',
-          onTap: () => onStatusSelected('Terkumpul'),
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: _MetricCard(
+              title: 'Terkumpul',
+              value: '${counts['Terkumpul'] ?? 0}',
+              suffix: 'Kiriman',
+              note: 'Semua status',
+              color: _ink,
+              icon: Icons.inbox,
+              active: selectedStatus == 'Terkumpul',
+              onTap: () => onStatusSelected('Terkumpul'),
+            ),
+          ),
+          SizedBox(width: 8),
+          Expanded(
+            child: _MetricCard(
+              title: 'Perlu Nilai',
+              value: '${counts['Perlu Nilai'] ?? 0}',
+              suffix: 'Berkas',
+              note: 'Menunggu penilaian',
+              color: Color(0xFF855300),
+              icon: Icons.pending_actions,
+              background: Color(0xFFFEF3C7),
+              active: selectedStatus == 'Perlu Nilai',
+              onTap: () => onStatusSelected('Perlu Nilai'),
+            ),
+          ),
+        ],
       ),
-      SizedBox(width: 8),
-      Expanded(
-        child: _MetricCard(
-          title: 'Perlu Nilai',
-          value: '${counts['Perlu Nilai'] ?? 0}',
-          suffix: 'Berkas',
-          note: 'Menunggu penilaian',
-          color: Color(0xFF855300),
-          icon: Icons.pending_actions,
-          background: Color(0xFFFEF3C7),
-          active: selectedStatus == 'Perlu Nilai',
-          onTap: () => onStatusSelected('Perlu Nilai'),
-        ),
-      ),
-      SizedBox(width: 8),
-      Expanded(
-        child: _MetricCard(
-          title: 'Perlu Revisi',
-          value: '${counts['Perlu Revisi'] ?? 0}',
-          suffix: 'Siswa',
-          note: 'Menunggu perbaikan',
-          color: Color(0xFFB45309),
-          icon: Icons.replay,
-          background: Color(0xFFFFF7ED),
-          active: selectedStatus == 'Perlu Revisi',
-          onTap: () => onStatusSelected('Perlu Revisi'),
-        ),
-      ),
-      SizedBox(width: 8),
-      Expanded(
-        child: _MetricCard(
-          title: 'Selesai',
-          value: '${counts['Selesai'] ?? 0}',
-          suffix: 'Siswa',
-          note: 'Tuntas Dinilai',
-          color: _green,
-          icon: Icons.check_circle,
-          active: selectedStatus == 'Selesai',
-          onTap: () => onStatusSelected('Selesai'),
-        ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: _MetricCard(
+              title: 'Perlu Revisi',
+              value: '${counts['Perlu Revisi'] ?? 0}',
+              suffix: 'Siswa',
+              note: 'Menunggu perbaikan',
+              color: Color(0xFFB45309),
+              icon: Icons.replay,
+              background: Color(0xFFFFF7ED),
+              active: selectedStatus == 'Perlu Revisi',
+              onTap: () => onStatusSelected('Perlu Revisi'),
+            ),
+          ),
+          SizedBox(width: 8),
+          Expanded(
+            child: _MetricCard(
+              title: 'Selesai',
+              value: '${counts['Selesai'] ?? 0}',
+              suffix: 'Siswa',
+              note: 'Tuntas Dinilai',
+              color: _green,
+              icon: Icons.check_circle,
+              active: selectedStatus == 'Selesai',
+              onTap: () => onStatusSelected('Selesai'),
+            ),
+          ),
+        ],
       ),
     ],
   );
@@ -1073,7 +1084,6 @@ class _MetricCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        height: 104,
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: active ? const Color(0xFFE8F5EE) : background,
@@ -1093,7 +1103,7 @@ class _MetricCard extends StatelessWidget {
                     title,
                     style: TextStyle(
                       color: color,
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1101,7 +1111,7 @@ class _MetricCard extends StatelessWidget {
                 Icon(icon, color: color, size: 16),
               ],
             ),
-            const Spacer(),
+            const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -1127,7 +1137,7 @@ class _MetricCard extends StatelessWidget {
               note,
               style: TextStyle(
                 color: color,
-                fontSize: 9,
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
               ),
             ),

@@ -392,13 +392,16 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            GridView.count(
+            GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 3.1,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                // Tinggi mengikuti ukuran huruf agar isi kartu tidak terpotong.
+                mainAxisExtent: MediaQuery.textScalerOf(context).scale(48),
+              ),
               children: [
                 _CategoryButton(
                   0,
@@ -520,23 +523,26 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-              tileColor: const Color(0xFFF0F3FF),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                tileColor: const Color(0xFFF0F3FF),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                title: const Text(
+                  'Izinkan Pengumpulan Terlambat',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Tetap memberikan tanda dispensasi waktu',
+                  style: TextStyle(fontSize: 10),
+                ),
+                value: allowLate,
+                onChanged: (value) => setState(() => allowLate = value),
+                activeThumbColor: _green,
               ),
-              title: const Text(
-                'Izinkan Pengumpulan Terlambat',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              subtitle: const Text(
-                'Tetap memberikan tanda dispensasi waktu',
-                style: TextStyle(fontSize: 10),
-              ),
-              value: allowLate,
-              onChanged: (value) => setState(() => allowLate = value),
-              activeThumbColor: _green,
             ),
           ],
         ),
@@ -556,6 +562,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final format in submissionFormats.entries)
                   FilterChip(

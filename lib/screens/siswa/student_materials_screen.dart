@@ -133,6 +133,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                     setState(() => search = '');
                   },
                 ),
+                const SizedBox(height: 12),
                 if (showMaterials) ...[
                   if (PortalRepository.hasActiveSession)
                     FutureBuilder<List<Map<String, dynamic>>>(
@@ -273,6 +274,7 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                           );
                         }
                         return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (final row in rows) ...[
                               _BackendAssignmentCard(

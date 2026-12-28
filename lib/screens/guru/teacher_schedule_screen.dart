@@ -51,9 +51,9 @@ class _TeacherScheduleScreenState extends State<TeacherScheduleScreen> {
         if (snapshot.hasError) {
           return _ScheduleNotice(
             message: 'Jadwal belum dapat dimuat.',
-            onRetry: () => setState(
-              () => scheduleFuture = PortalRepository().teacherSchedule(),
-            ),
+            onRetry: () => setState(() {
+              scheduleFuture = PortalRepository().teacherSchedule();
+            }),
           );
         }
         final rows =

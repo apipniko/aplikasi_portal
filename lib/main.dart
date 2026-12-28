@@ -157,7 +157,9 @@ class _StartGateState extends State<_StartGate> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: () => setState(() => _role = _restore()),
+                      onPressed: () => setState(() {
+                        _role = _restore();
+                      }),
                       child: const Text('Coba lagi'),
                     ),
                     TextButton(
@@ -640,6 +642,8 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                     SizedBox(height: 2),
                     Text(
                       profile?['full_name'] as String? ?? 'Guru',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Color(0xFF111C2D),
                         fontSize: 17,
@@ -648,6 +652,8 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
                     ),
                     Text(
                       '${profile?['assignment_label'] as String? ?? 'Guru'} • Portal Pendidik',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
                     ),
                   ],

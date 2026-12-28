@@ -222,13 +222,16 @@ class _BackendTeacherDashboard extends StatelessWidget {
           title: 'Ringkasan Mengajar',
         ),
         const SizedBox(height: 8),
-        GridView.count(
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.45,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            // Tinggi mengikuti ukuran huruf agar isi kartu tidak terpotong.
+            mainAxisExtent: MediaQuery.textScalerOf(context).scale(124),
+          ),
           children: [
             _StatCard(
               label: 'Beban Mengajar',
@@ -265,13 +268,13 @@ class _BackendTeacherDashboard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
-            const Expanded(
-              child: Text(
-                'Akses cepat',
-                style: TextStyle(fontWeight: FontWeight.w800, color: _ink),
-              ),
+            const Text(
+              'Akses cepat',
+              style: TextStyle(fontWeight: FontWeight.w800, color: _ink),
             ),
             TextButton(
               onPressed: onOpenMaterials,
@@ -427,6 +430,7 @@ class _ScheduleCard extends StatelessWidget {
   final Color accent;
   @override
   Widget build(BuildContext context) => Container(
+    width: double.infinity,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,

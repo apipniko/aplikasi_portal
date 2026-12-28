@@ -125,7 +125,9 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                     ),
                     const SizedBox(height: 16),
                     _StatsGrid(
-                      scheduleCount: today.length,
+                      scheduleCount: today
+                          .where((row) => row['subject_name'] != 'Istirahat')
+                          .length,
                       taskCount: pending.length,
                       average: average,
                     ),

@@ -82,10 +82,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                             'Pengumuman gagal dimuat: ${errorText(snapshot.error)}',
                           ),
                           trailing: IconButton(
-                            onPressed: () => setState(
-                              () => announcementsFuture = PortalRepository()
-                                  .announcements(),
-                            ),
+                            onPressed: () => setState(() {
+                              announcementsFuture = PortalRepository()
+                                  .announcements();
+                            }),
                             icon: const Icon(Icons.refresh),
                           ),
                         );
