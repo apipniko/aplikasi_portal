@@ -16,7 +16,6 @@ import 'screens/guru/teacher_dashboard_screen.dart';
 import 'screens/guru/teacher_schedule_screen.dart';
 import 'screens/guru/teacher_materials_screen.dart';
 import 'screens/guru/teacher_gradebook_screen.dart';
-import 'widgets/notebook.dart';
 import 'data/error_text.dart';
 import 'data/portal_repository.dart';
 import 'data/apk_update_service.dart';
@@ -48,20 +47,37 @@ class MadaniApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
-      fontFamily: 'Andika',
-      scaffoldBackgroundColor: const Color(0xFFEDF2F6),
+      scaffoldBackgroundColor: const Color(0xFFF7F8F5),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF0B6B3A),
-        primary: Notebook.green,
-        surface: const Color(0xFFEDF2F6),
+        seedColor: const Color(0xFF0D6E3F),
+        surface: const Color(0xFFF7F8F5),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: Color(0xFF111C2D),
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          color: Color(0xFF111C2D),
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      drawerTheme: const DrawerThemeData(backgroundColor: Colors.white),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: const BorderSide(color: Color(0xFFC9D8E5)),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE3E7E1)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -72,64 +88,23 @@ class MadaniApp extends StatelessWidget {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFD9DFD8)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFFC9D8E5)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFD9DFD8)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: Color(0xFF0B6B3A), width: 1.5),
-        ),
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Notebook.paper,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: Notebook.ink,
-        titleTextStyle: TextStyle(
-          fontFamily: 'Andika',
-          color: Notebook.ink,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      dialogTheme: const DialogThemeData(
-        backgroundColor: Notebook.paper,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? Notebook.green
-                : Notebook.pencil,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontFamily: 'Andika',
-            fontSize: 12,
-            color: states.contains(WidgetState.selected)
-                ? Notebook.green
-                : Notebook.pencil,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w400,
-          ),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF0D6E3F), width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
     ),
@@ -496,7 +471,7 @@ class _PortalHomeState extends State<PortalHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: _scaffoldKey,
-    backgroundColor: const Color(0xFFEDF2F6),
+    backgroundColor: const Color(0xFFF7F8F5),
     appBar: isTeacher
         ? _TeacherHeader(
             profile: _profile,
@@ -513,7 +488,7 @@ class _PortalHomeState extends State<PortalHome> {
                 padding: EdgeInsets.zero,
                 children: [
                   const DrawerHeader(
-                    decoration: BoxDecoration(color: Color(0xFF0B6B3A)),
+                    decoration: BoxDecoration(color: Color(0xFF0D6E3F)),
                     child: Align(
                       alignment: Alignment.bottomLeft,
                       child: Text(
@@ -521,7 +496,7 @@ class _PortalHomeState extends State<PortalHome> {
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -534,7 +509,7 @@ class _PortalHomeState extends State<PortalHome> {
                   ))
                     ListTile(
                       title: Text(route.title),
-                      trailing: const Icon(Icons.chevron_right),
+                      leading: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.push(
@@ -547,15 +522,15 @@ class _PortalHomeState extends State<PortalHome> {
               ),
             ),
           ),
+    // Enam tab tidak muat bila tulisan ikut membesar, jadi skalanya dibatasi.
     bottomNavigationBar: MediaQuery.withClampedTextScaling(
-      // Label tab tetap satu baris walau huruf perangkat diperbesar.
       maxScaleFactor: isTeacher ? 1.15 : 1,
       child: NavigationBar(
         selectedIndex: selected,
         onDestinationSelected: (i) => setState(() => selected = i),
         backgroundColor: Colors.white,
-        elevation: 0,
-        indicatorColor: Colors.transparent,
+        elevation: 3,
+        indicatorColor: const Color(0xFFE8F5EE),
         height: 68,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: isTeacher
@@ -618,63 +593,94 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onMenu;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(76);
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    child: FutureBuilder<Map<String, dynamic>>(
-      future: profile,
-      builder: (context, snapshot) {
-        final profile = snapshot.data;
-        return Container(
-          height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: const BoxDecoration(color: Colors.white),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'Menu',
-                onPressed: onMenu,
-                icon: const Icon(Icons.menu, color: Notebook.ink),
-              ),
-              Image.asset(
-                'assets/images/school_logo.png',
-                width: 38,
-                height: 38,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(width: 6),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'SD Muhammadiyah Tamantirto',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFF0B6B3A),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '${profile?['assignment_label'] as String? ?? 'Guru'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Color(0xFF56627A), fontSize: 14),
-                    ),
-                  ],
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.1,
+    child: SafeArea(
+      bottom: false,
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: profile,
+        builder: (context, snapshot) {
+          final profile = snapshot.data;
+          return Container(
+            height: 76,
+            padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x0A000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
                 ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Menu',
+                  onPressed: onMenu,
+                  icon: const Icon(Icons.menu, color: Color(0xFF0D6E3F)),
+                ),
+                Image.asset(
+                  'assets/images/school_logo.png',
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SD MUHAMMADIYAH TAMANTIRTO',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFF0D6E3F),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .7,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        profile?['full_name'] as String? ?? 'Guru',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFF111C2D),
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        profile?['assignment_label'] as String? ?? 'Guru',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFF64748B),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Color(0xFF0D6E3F),
+                  child: Icon(Icons.person, color: Colors.white, size: 18),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     ),
   );
 }

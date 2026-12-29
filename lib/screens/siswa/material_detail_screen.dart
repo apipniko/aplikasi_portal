@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/open_file.dart';
 
-const _page = Color(0xFFEDF2F6);
-const _ink = Color(0xFF17264A);
-const _primary = Color(0xFF0B6B3A);
+const _page = Color(0xFFF7F8F5);
+const _ink = Color(0xFF111C2D);
+const _primary = Color(0xFF0D6E3F);
 
 class MaterialDetailScreen extends StatelessWidget {
   const MaterialDetailScreen({
@@ -50,7 +50,7 @@ class MaterialDetailScreen extends StatelessWidget {
                           subject,
                           style: const TextStyle(
                             color: _primary,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -63,18 +63,15 @@ class MaterialDetailScreen extends StatelessWidget {
                       color: _ink,
                       fontSize: 21,
                       height: 1.25,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     [teacher, ?publishedLabel].join(' • '),
-                    style: const TextStyle(
-                      color: Color(0xFF56627A),
-                      fontSize: 14,
-                    ),
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
                   ),
-                  const Divider(height: 28, color: Color(0xFFC9D8E5)),
+                  const Divider(height: 28, color: Color(0xFFE2E8F0)),
                   Text(
                     description.trim().isEmpty
                         ? 'Guru belum menambahkan deskripsi untuk materi ini.'

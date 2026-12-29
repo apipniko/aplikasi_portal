@@ -45,7 +45,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
       children: [
         const Text(
           'Kiriman Siswa',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
         FutureBuilder<List<Map<String, dynamic>>>(

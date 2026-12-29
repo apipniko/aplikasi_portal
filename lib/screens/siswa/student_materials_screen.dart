@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import '../../data/date_label.dart';
 import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
-import '../../widgets/notebook.dart';
 import '../../data/submission_status.dart';
 import '../../data/material_teacher_name.dart';
 
 import 'material_detail_screen.dart';
 import 'pending_assignments_screen.dart';
 
-const _page = Color(0xFFEDF2F6);
-const _ink = Color(0xFF17264A);
-const _primary = Color(0xFF0B6B3A);
+const _page = Color(0xFFF7F8F5);
+const _ink = Color(0xFF111C2D);
+const _green = Color(0xFF08492A);
+const _primary = Color(0xFF0D6E3F);
 const _blue = Color(0xFF004C76);
 const _brown = Color(0xFF855300);
 
@@ -113,21 +113,13 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
       backgroundColor: _page,
       body: Column(
         children: [
-          FutureBuilder<Map<String, dynamic>>(
-            future: contextFuture,
-            builder: (context, snapshot) {
-              final classroom = snapshot.data?['classroom'];
-              return PageTitle(
-                classroom is Map
-                    ? 'Materi Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
-                    : 'Materi dan tugas',
-              );
-            },
-          ),
+          const _MaterialsHeader(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
               children: [
+                _ConnectedContextBanner(contextFuture: contextFuture),
+                const SizedBox(height: 12),
                 _TabSelector(
                   showMaterials: showMaterials,
                   onMaterials: () => setState(() => showMaterials = true),
@@ -208,37 +200,37 @@ class _StudentMaterialsScreenState extends State<StudentMaterialsScreen> {
                             ),
                           );
                         }
-                        return NotebookSheet(
-                          rows: [
-                            for (final item in items)
-                              NotebookRow(
-                                lead: item.format,
-                                title: item.title,
-                                note: '${item.subject}, ${item.teacher}',
-                                subject: item.subject,
-                                onTap: () => Navigator.push(
+                        return Column(
+                          children: [
+                            for (var i = 0; i < items.length; i++) ...[
+                              _MaterialCard(
+                                item: items[i],
+                                onPressed: () => Navigator.push(
                                   context,
                                   MaterialPageRoute<void>(
                                     builder: (_) => MaterialDetailScreen(
-                                      title: item.title,
-                                      subject: item.subject,
-                                      teacher: item.teacher,
-                                      format: item.format,
-                                      publishedLabel: item.publishedLabel,
-                                      description: item.description,
+                                      title: items[i].title,
+                                      subject: items[i].subject,
+                                      teacher: items[i].teacher,
+                                      format: items[i].format,
+                                      publishedLabel: items[i].publishedLabel,
+                                      description: items[i].description,
                                       fileUrl:
-                                          item.filePath == null ||
-                                              item.filePath!.isEmpty
+                                          items[i].filePath == null ||
+                                              items[i].filePath!.isEmpty
                                           ? null
                                           : () => PortalRepository()
                                                 .signedMaterialUrl(
-                                                  item.filePath!,
+                                                  items[i].filePath!,
                                                 ),
-                                      subjectIcon: item.icon,
+                                      subjectIcon: items[i].icon,
                                     ),
                                   ),
                                 ),
                               ),
+                              if (i < items.length - 1)
+                                const SizedBox(height: 10),
+                            ],
                           ],
                         );
                       },
@@ -331,7 +323,7 @@ class _BackendNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: ListTile(
-      title: Text(text, style: const TextStyle(fontSize: 14)),
+      title: Text(text, style: const TextStyle(fontSize: 12)),
       trailing: IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh)),
     ),
   );
@@ -368,7 +360,7 @@ class _BackendAssignmentCard extends StatelessWidget {
               subject,
               style: const TextStyle(
                 color: _primary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 6),
@@ -377,7 +369,7 @@ class _BackendAssignmentCard extends StatelessWidget {
               style: const TextStyle(
                 color: _ink,
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 6),
@@ -385,7 +377,7 @@ class _BackendAssignmentCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Tenggat: ${dateTimeLabelOf(row['due_at']) ?? 'Tanpa tenggat'} · $statusLabel',
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 11),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -406,8 +398,171 @@ class _BackendAssignmentCard extends StatelessWidget {
   }
 }
 
+class _MaterialsHeader extends StatelessWidget {
+  const _MaterialsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: Color(0xF2F7F8F5),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 8,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            child: Image.asset(
+              'assets/images/school_logo.png',
+              width: 38,
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Materi dan Tugas',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 6,
+                      height: 6,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: _green,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'SD Muh Tamantirto',
+                      style: TextStyle(
+                        color: Colors.black54,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE0F2FE),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: const Text(
+              'Siswa',
+              style: TextStyle(
+                color: _blue,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: const BoxDecoration(
+              color: _primary,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.person, color: Colors.white, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /* Demo-only context banner retained for the prototype design. */
 // Demo-only prototype banner; the connected view uses _ConnectedContextBanner.
+class _ConnectedContextBanner extends StatelessWidget {
+  const _ConnectedContextBanner({required this.contextFuture});
+  final Future<Map<String, dynamic>> contextFuture;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: contextFuture,
+      builder: (context, snapshot) {
+        final contextData = snapshot.data;
+        final profile = contextData?['profile'];
+        final classroom = contextData?['classroom'];
+        final term = contextData?['term'];
+        final year = term is Map ? term['academic_years'] : null;
+        final placement = classroom is Map
+            ? 'Kelas ${classroom['grade']}${classroom['section'] ?? ''}'
+            : profile is Map
+            ? profile['assignment_label'] as String? ?? 'Kelas belum ditetapkan'
+            : 'Memuat kelas…';
+        final termLabel = term is Map
+            ? 'Semester ${term['period'] ?? ''}${year is Map ? ' · ${year['name'] ?? ''}' : ''}'
+            : 'Semester aktif';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDEE8FF),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'Terhubung ke data sekolah',
+                style: TextStyle(
+                  color: Colors.black54,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Materi & Tugas',
+              style: TextStyle(
+                color: _ink,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              '$placement · $termLabel',
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _TabSelector extends StatelessWidget {
   const _TabSelector({
     required this.showMaterials,
@@ -423,8 +578,8 @@ class _TabSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFE6EEF5),
-        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFFE7EEFF),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -441,7 +596,7 @@ class _TabSelector extends StatelessWidget {
             child: _TabButton(
               active: !showMaterials,
               icon: Icons.assignment_late,
-              text: 'Tugas',
+              text: 'Tugas Siswa',
               onTap: onTasks,
             ),
           ),
@@ -468,14 +623,14 @@ class _TabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(9),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: active ? _primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(9),
           boxShadow: active
               ? const [
                   BoxShadow(
@@ -489,20 +644,16 @@ class _TabButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 17,
-              color: active ? Colors.white : Color(0xFF56627A),
-            ),
+            Icon(icon, size: 17, color: active ? Colors.white : Colors.black54),
             const SizedBox(width: 5),
             Flexible(
               child: Text(
                 text,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: active ? Colors.white : Color(0xFF56627A),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  color: active ? Colors.white : Colors.black54,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -534,21 +685,13 @@ class _SearchField extends StatelessWidget {
       style: const TextStyle(color: _ink, fontSize: 13),
       decoration: InputDecoration(
         hintText: 'Cari topik pembelajaran atau tugas...',
-        hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
-        prefixIcon: const Icon(
-          Icons.search,
-          size: 20,
-          color: Color(0xFF56627A),
-        ),
+        hintStyle: const TextStyle(color: Colors.black38, fontSize: 12),
+        prefixIcon: const Icon(Icons.search, size: 20, color: Colors.black45),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
                 onPressed: onClear,
-                icon: const Icon(
-                  Icons.cancel,
-                  size: 18,
-                  color: Color(0xFF56627A),
-                ),
+                icon: const Icon(Icons.cancel, size: 18, color: Colors.black45),
               ),
         filled: true,
         fillColor: Colors.white,
@@ -557,7 +700,7 @@ class _SearchField extends StatelessWidget {
           vertical: 13,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
       ),
@@ -591,4 +734,167 @@ class _MaterialItem {
   final String description;
   final IconData statusIcon, actionIcon, icon;
   final Color iconColor, iconBackground;
+}
+
+BoxDecoration get _cardDecoration => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(14),
+  boxShadow: const [
+    BoxShadow(color: Color(0x0D000000), blurRadius: 8, offset: Offset(0, 2)),
+  ],
+);
+
+class _MaterialCard extends StatelessWidget {
+  const _MaterialCard({required this.item, required this.onPressed});
+
+  final _MaterialItem item;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration,
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: item.iconBackground,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(item.icon, color: item.iconColor, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: item.iconBackground,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            item.subject,
+                            style: TextStyle(
+                              color: item.iconColor,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE7EEFF),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            item.format,
+                            style: const TextStyle(
+                              color: Colors.black54,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      item.title,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 15,
+                        height: 1.25,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(Icons.person, size: 14, color: item.iconColor),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            item.teacher,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.black54,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.only(top: 10),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Color(0xFFE7EEFF))),
+            ),
+            child: Row(
+              children: [
+                Icon(item.statusIcon, size: 16, color: item.iconColor),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    item.status,
+                    style: const TextStyle(
+                      color: Colors.black54,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 44,
+                  child: FilledButton.icon(
+                    onPressed: onPressed,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                    icon: Icon(item.actionIcon, size: 17),
+                    iconAlignment: IconAlignment.end,
+                    label: Text(
+                      item.action,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

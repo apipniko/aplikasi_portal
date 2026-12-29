@@ -189,7 +189,7 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
       children: [
         const Text(
           'Pengumuman kelas',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         const Text(
@@ -311,7 +311,7 @@ class _TeacherAnnouncementScreenState extends State<TeacherAnnouncementScreen> {
         const SizedBox(height: 24),
         const Text(
           'Pengumuman Anda',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
         _publishedList(),

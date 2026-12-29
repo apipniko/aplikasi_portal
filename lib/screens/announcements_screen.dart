@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../data/error_text.dart';
 import '../data/portal_repository.dart';
-import '../data/schedule_now.dart';
-import '../widgets/notebook.dart';
 
-const _page = Color(0xFFEDF2F6);
-const _ink = Color(0xFF17264A);
-const _primary = Color(0xFF0B6B3A);
+const _page = Color(0xFFF7F8F5);
+const _ink = Color(0xFF111C2D);
+const _green = Color(0xFF08492A);
+const _primary = Color(0xFF0D6E3F);
+const _blue = Color(0xFF004C76);
 const _gold = Color(0xFFFBBF24);
 const _brown = Color(0xFF855300);
 
@@ -64,7 +64,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       backgroundColor: _page,
       body: Column(
         children: [
-          if (!TitledPage.of(context)) const PageTitle('Pengumuman'),
+          const _InfoHeader(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
@@ -92,36 +92,22 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       }
                       final rows = snapshot.data ?? [];
                       if (rows.isEmpty) return const _EmptyAgenda();
-                      return NotebookSheet(
-                        rows: [
-                          for (final row in rows)
-                            NotebookRow(
-                              lead: shortDate(row['published_at']),
-                              title: row['title'] as String? ?? 'Pengumuman',
-                              note:
-                                  '${(row['profiles'] as Map?)?['full_name'] ?? 'Sekolah'}: ${row['body'] ?? ''}',
-                              onTap: () => showDialog<void>(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: Text(
-                                    row['title'] as String? ?? 'Pengumuman',
-                                  ),
-                                  content: SingleChildScrollView(
-                                    child: Text(
-                                      '${row['body'] ?? ''}\n\n'
-                                      '${(row['profiles'] as Map?)?['full_name'] ?? 'Sekolah'}, '
-                                      '${row['audience_classroom_id'] == null ? 'untuk seluruh sekolah' : 'untuk kelas'}',
-                                    ),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(context),
-                                      child: const Text('Tutup'),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Pengumuman Terbaru',
+                            style: TextStyle(
+                              color: _ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < rows.length; i++) ...[
+                            _AnnouncementBackendCard(row: rows[i]),
+                            if (i < rows.length - 1) const SizedBox(height: 12),
+                          ],
                         ],
                       );
                     },
@@ -149,7 +135,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     style: TextStyle(
                       color: _ink,
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -163,7 +149,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         final category = categories[index];
                         final active = category.$1 == selectedCategory;
                         return InkWell(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(999),
                           onTap: () =>
                               setState(() => selectedCategory = category.$1),
                           child: AnimatedContainer(
@@ -173,8 +159,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                             decoration: BoxDecoration(
                               color: active
                                   ? _primary
-                                  : const Color(0xFFE6EEF5),
-                              borderRadius: BorderRadius.circular(4),
+                                  : const Color(0xFFE7EEFF),
+                              borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               category.$2,
@@ -182,8 +168,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                                 color: active
                                     ? Colors.white
                                     : const Color(0xFF3F4941),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -212,15 +198,15 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE6EEF5),
-                        borderRadius: BorderRadius.circular(6),
+                        color: const Color(0xFFE7EEFF),
+                        borderRadius: BorderRadius.circular(9),
                       ),
                       child: const Text(
                         'Data Contoh Prototipe • Portal Informasi Akademik Siswa',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Color(0xFF56627A),
-                          fontSize: 13,
+                          color: Colors.black54,
+                          fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -246,6 +232,115 @@ void _showDetail(BuildContext context, String title) {
   );
 }
 
+class _InfoHeader extends StatelessWidget {
+  const _InfoHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final headerHeight = MediaQuery.textScalerOf(context).scale(14) > 16
+        ? 80.0
+        : 64.0;
+    return Container(
+      height: headerHeight,
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 16),
+      decoration: const BoxDecoration(
+        color: Color(0xF2F7F8F5),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 8,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            child: Image.asset(
+              'assets/images/school_logo.png',
+              width: 38,
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pengumuman',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (!narrow) ...[
+                  SizedBox(height: 2),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 6,
+                        height: 6,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: _green,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'SD Muh Tamantirto',
+                        style: TextStyle(
+                          color: Colors.black54,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE0F2FE),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: const Text(
+              'Siswa',
+              style: TextStyle(
+                color: _blue,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: const BoxDecoration(
+              color: _primary,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.person, color: Colors.white, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ContextBadge extends StatelessWidget {
   const _ContextBadge();
 
@@ -258,7 +353,7 @@ class _ContextBadge extends StatelessWidget {
           children: [
             Expanded(
               child: _SmallPill(
-                text: 'Portal Warta & Agenda Sekolah',
+                text: 'Portal pengumuman sekolah',
                 background: Color(0xFFE8F5EE),
                 foreground: _primary,
                 icon: Icons.campaign,
@@ -267,7 +362,7 @@ class _ContextBadge extends StatelessWidget {
             SizedBox(width: 8),
             _SmallPill(
               text: 'Genap 2024/2025',
-              background: Color(0xFFE6EEF5),
+              background: Color(0xFFDEE8FF),
               foreground: Color(0xFF3F4941),
             ),
           ],
@@ -288,8 +383,8 @@ class _ContextBadge extends StatelessWidget {
               child: Text(
                 'Pusat pengumuman resmi & kalender kegiatan siswa',
                 style: TextStyle(
-                  color: Color(0xFF56627A),
-                  fontSize: 13,
+                  color: Colors.black54,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -319,7 +414,7 @@ class _SmallPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -334,8 +429,8 @@ class _SmallPill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: foreground,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
@@ -345,8 +440,13 @@ class _SmallPill extends StatelessWidget {
   }
 }
 
-BoxDecoration get _cardDecoration =>
-    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6));
+BoxDecoration get _cardDecoration => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(14),
+  boxShadow: const [
+    BoxShadow(color: Color(0x0D000000), blurRadius: 8, offset: Offset(0, 2)),
+  ],
+);
 
 class _PtsHero extends StatelessWidget {
   const _PtsHero({required this.expanded, required this.onPressed});
@@ -359,8 +459,12 @@ class _PtsHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B6B3A),
-        borderRadius: BorderRadius.circular(6),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF00542D), _primary],
+        ),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,14 +475,14 @@ class _PtsHero extends StatelessWidget {
             runSpacing: 6,
             children: [
               const _SmallPill(
-                text: 'Pengumuman penting',
+                text: 'PENGUMUMAN PENTING',
                 background: _gold,
                 foreground: _ink,
                 icon: Icons.priority_high,
               ),
               const Text(
                 'No: 114/SDM-TMT/II/2025',
-                style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
+                style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 9),
               ),
             ],
           ),
@@ -389,7 +493,7 @@ class _PtsHero extends StatelessWidget {
               color: Colors.white,
               fontSize: 17,
               height: 1.25,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w900,
             ),
           ),
           const SizedBox(height: 10),
@@ -409,7 +513,7 @@ class _PtsHero extends StatelessWidget {
                     '03 - 07 Maret 2025 (Senin - Jumat)',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 13,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -442,7 +546,7 @@ class _PtsHero extends StatelessWidget {
                 backgroundColor: Colors.white,
                 foregroundColor: _primary,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(9),
                 ),
               ),
               icon: Icon(expanded ? Icons.close : Icons.description, size: 20),
@@ -451,8 +555,8 @@ class _PtsHero extends StatelessWidget {
                     ? 'Tutup Panduan PTS'
                     : 'Lihat Panduan & Tata Tertib PTS',
                 style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -489,7 +593,7 @@ class _HeroSpec extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 13,
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -516,8 +620,8 @@ class _PtsRules extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFE6EEF5),
-        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFFE7EEFF),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,7 +636,7 @@ class _PtsRules extends StatelessWidget {
                   style: TextStyle(
                     color: _ink,
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
@@ -558,8 +662,8 @@ class _PtsRules extends StatelessWidget {
                   child: Text(
                     rule,
                     style: const TextStyle(
-                      color: Color(0xFF56627A),
-                      fontSize: 13,
+                      color: Colors.black54,
+                      fontSize: 11,
                       height: 1.35,
                     ),
                   ),
@@ -591,7 +695,7 @@ class _UniformCard extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: Color(0xFFE8F5EE),
-                    borderRadius: BorderRadius.all(Radius.circular(6)),
+                    borderRadius: BorderRadius.all(Radius.circular(9)),
                   ),
                   child: Icon(Icons.checkroom, color: _primary, size: 21),
                 ),
@@ -606,12 +710,12 @@ class _UniformCard extends StatelessWidget {
                       style: TextStyle(
                         color: _ink,
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                     Text(
                       'Panduan pakaian seragam harian siswa',
-                      style: TextStyle(color: Color(0xFF56627A), fontSize: 13),
+                      style: TextStyle(color: Colors.black54, fontSize: 10),
                     ),
                   ],
                 ),
@@ -674,8 +778,8 @@ class _UniformItem extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 74),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFE6EEF5),
-        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFFF0F3FF),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -684,14 +788,14 @@ class _UniformItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               day,
               style: TextStyle(
                 color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
               ),
             ),
           ),
@@ -700,11 +804,107 @@ class _UniformItem extends StatelessWidget {
             name,
             style: const TextStyle(
               color: _ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AnnouncementBackendCard extends StatelessWidget {
+  const _AnnouncementBackendCard({required this.row});
+  final Map<String, dynamic> row;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = row['profiles'] as Map?;
+    final author = profile?['full_name'] as String? ?? 'Sekolah';
+    final published = DateTime.tryParse(row['published_at'] as String? ?? '')
+        ?.toLocal();
+    final date = published == null
+        ? ''
+        : '${published.day}/${published.month}/${published.year}';
+    final title = row['title'] as String? ?? 'Pengumuman';
+    final body = row['body'] as String? ?? '';
+    return Card(
+      color: Colors.white,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(child: Text(body)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.campaign, color: _primary, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      author,
+                      style: const TextStyle(
+                        color: _primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    date,
+                    style: const TextStyle(color: Colors.black54, fontSize: 10),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                body,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.black54,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                row['audience_classroom_id'] == null
+                    ? 'Untuk seluruh warga sekolah'
+                    : 'Pengumuman kelas',
+                style: const TextStyle(
+                  color: _blue,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -793,7 +993,7 @@ const _agendaData = [
     tag: 'Wali Murid',
     tagIcon: Icons.school,
     tagColor: _ink,
-    tagBackground: Color(0xFFE6EEF5),
+    tagBackground: Color(0xFFDEE8FF),
     date: 'Jumat, 20 Juni 2025',
     duration: 'Wali Murid',
     title: 'Pembagian Rapor Semester Genap & Musyawarah POTM',
@@ -826,8 +1026,12 @@ class _AgendaCard extends StatelessWidget {
             width: double.infinity,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: const Color(0xFFE3F0E8),
-              borderRadius: BorderRadius.circular(6),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [item.topColor.withValues(alpha: .72), item.topColor],
+              ),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: Stack(
               children: [
@@ -863,8 +1067,8 @@ class _AgendaCard extends StatelessWidget {
                   item.date,
                   style: const TextStyle(
                     color: _brown,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -872,14 +1076,14 @@ class _AgendaCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: item.tagBackground,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   item.duration,
                   style: TextStyle(
                     color: item.tagColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -892,15 +1096,15 @@ class _AgendaCard extends StatelessWidget {
               color: _ink,
               fontSize: 16,
               height: 1.25,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w900,
             ),
           ),
           const SizedBox(height: 5),
           Text(
             item.description,
             style: const TextStyle(
-              color: Color(0xFF56627A),
-              fontSize: 14,
+              color: Colors.black54,
+              fontSize: 12,
               height: 1.4,
             ),
           ),
@@ -915,10 +1119,10 @@ class _AgendaCard extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFE6EEF5),
+                backgroundColor: const Color(0xFFF0F3FF),
                 foregroundColor: _primary,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(9),
                 ),
               ),
               icon: const Icon(Icons.arrow_forward, size: 18),
@@ -926,8 +1130,8 @@ class _AgendaCard extends StatelessWidget {
               label: Text(
                 item.action,
                 style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),
@@ -956,7 +1160,7 @@ class _AgendaInfo extends StatelessWidget {
             text,
             style: const TextStyle(
               color: _ink,
-              fontSize: 13,
+              fontSize: 11,
               height: 1.35,
               fontWeight: FontWeight.w600,
             ),
@@ -994,14 +1198,14 @@ class _EmptyAgenda extends StatelessWidget {
             style: TextStyle(
               color: _ink,
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w900,
             ),
           ),
           SizedBox(height: 4),
           Text(
             'Pengumuman dari sekolah dan guru akan tampil di sini.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF56627A), fontSize: 13),
+            style: TextStyle(color: Colors.black54, fontSize: 11),
           ),
         ],
       ),
@@ -1028,7 +1232,7 @@ class _ContactCard extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: Color(0xFFE8F5EE),
-                    borderRadius: BorderRadius.all(Radius.circular(6)),
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
                   ),
                   child: Icon(Icons.location_on, color: _primary, size: 22),
                 ),
@@ -1043,12 +1247,12 @@ class _ContactCard extends StatelessWidget {
                       style: TextStyle(
                         color: _ink,
                         fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                     Text(
                       'Kasihan, Bantul, D.I. Yogyakarta',
-                      style: TextStyle(color: Color(0xFF56627A), fontSize: 13),
+                      style: TextStyle(color: Colors.black54, fontSize: 10),
                     ),
                   ],
                 ),
@@ -1059,8 +1263,12 @@ class _ContactCard extends StatelessWidget {
           Container(
             height: 128,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              color: const Color(0xFFE3F0E8),
+              borderRadius: BorderRadius.circular(9),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFE8F5EE), Color(0xFFCFE4D8)],
+              ),
             ),
             child: const Stack(
               children: [
@@ -1114,8 +1322,8 @@ class _ContactRow extends StatelessWidget {
           child: Text(
             text,
             style: const TextStyle(
-              color: Color(0xFF56627A),
-              fontSize: 13,
+              color: Colors.black54,
+              fontSize: 11,
               height: 1.35,
             ),
           ),

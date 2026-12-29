@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'portal_screen.dart';
 
-const _onSurface = Color(0xFF17264A);
+const _onSurface = Color(0xFF111C2D);
 const _surfaceVariant = Color(0xFF3F4941);
-const _surfaceLow = Color(0xFFE6EEF5);
-const _borderSubtle = Color(0xFFC9D8E5);
+const _surfaceLow = Color(0xFFF0F3FF);
+const _borderSubtle = Color(0xFFE2E8F0);
+const _skyTint = Color(0xFFE0F2FE);
+const _successTeal = Color(0xFF059669);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLogin});
@@ -58,6 +60,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                   _loginCard(),
                   const SizedBox(height: 16),
+                  _classroomBanner(),
+                  const SizedBox(height: 16),
                   _helpCard(),
                 ],
               ),
@@ -76,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(color: _borderSubtle),
         ),
         child: Image.asset('assets/images/school_logo.png'),
@@ -91,16 +95,18 @@ class _LoginScreenState extends State<LoginScreen> {
               style: TextStyle(
                 color: _onSurface,
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.2,
               ),
             ),
             SizedBox(height: 3),
             Text(
-              'Portal akademik',
+              'PORTAL AKADEMIK',
               style: TextStyle(
                 color: portalGreen,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
               ),
             ),
           ],
@@ -112,8 +118,15 @@ class _LoginScreenState extends State<LoginScreen> {
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: _borderSubtle),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x12000000),
+          blurRadius: 8,
+          offset: Offset(0, 2),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,8 +136,14 @@ class _LoginScreenState extends State<LoginScreen> {
           style: TextStyle(
             color: _onSurface,
             fontSize: 22,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.4,
           ),
+        ),
+        const SizedBox(height: 5),
+        const Text(
+          'Masukkan nomor induk dan kata sandi untuk melanjutkan.',
+          style: TextStyle(color: _surfaceVariant, fontSize: 13),
         ),
         const SizedBox(height: 18),
         const _FieldLabel(icon: Icons.badge_outlined, label: 'Nomor induk'),
@@ -134,12 +153,21 @@ class _LoginScreenState extends State<LoginScreen> {
           maxLength: 30,
           keyboardType: TextInputType.text,
           decoration: _inputDecoration(
-            hintText: 'NISN, NIP, atau NBM',
+            hintText: 'Masukkan NISN atau NIP / NBM',
             prefixIcon: Icons.account_circle_outlined,
           ),
           validator: (value) => value == null || value.trim().isEmpty
               ? 'Nomor identitas wajib diisi'
               : null,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Gunakan nomor induk yang terdaftar pada akun Anda.',
+          style: const TextStyle(
+            color: _surfaceVariant,
+            fontSize: 12,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -161,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               child: const Text(
                 'Lupa Sandi / PIN?',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -188,6 +216,31 @@ class _LoginScreenState extends State<LoginScreen> {
               ? 'PIN atau kata sandi wajib diisi'
               : null,
         ),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'PIN atau kata sandi akun',
+                style: const TextStyle(
+                  color: _surfaceVariant,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+            ),
+            const Icon(Icons.shield_outlined, color: _successTeal, size: 15),
+            const SizedBox(width: 4),
+            const Text(
+              'Terproteksi',
+              style: TextStyle(
+                color: _successTeal,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 20),
         SizedBox(
           height: 48,
@@ -207,8 +260,9 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: portalGreen,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(9),
               ),
+              elevation: 2,
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -234,6 +288,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward, size: 20),
                   ],
                 ],
               ),
@@ -244,24 +300,106 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 
+  Widget _classroomBanner() => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: _surfaceLow,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final image = ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(
+            'assets/images/login_classroom.png',
+            width: 64,
+            height: 64,
+            fit: BoxFit.cover,
+          ),
+        );
+        const copy = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Portal Akademik',
+              style: TextStyle(
+                color: portalGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Akses jadwal, materi, tugas, dan informasi sekolah.',
+              style: TextStyle(
+                color: _surfaceVariant,
+                fontSize: 13,
+                height: 1.35,
+              ),
+            ),
+            SizedBox(height: 3),
+            Text(
+              'SD Muhammadiyah Tamantirto',
+              style: TextStyle(color: _surfaceVariant, fontSize: 11),
+            ),
+          ],
+        );
+        if (constraints.maxWidth < 280) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [image, const SizedBox(height: 12), copy],
+          );
+        }
+        return Row(
+          children: [
+            image,
+            const SizedBox(width: 12),
+            const Expanded(child: copy),
+          ],
+        );
+      },
+    ),
+  );
+
   Widget _helpCard() => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: _borderSubtle),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x08000000),
+          blurRadius: 8,
+          offset: Offset(0, 2),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                color: _skyTint,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.contact_support_outlined,
+                color: Color(0xFF004C76),
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 10),
             const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Butuh Bantuan Masuk?',
+                    'Butuh Bantuan Akses Masuk?',
                     style: TextStyle(
                       color: _onSurface,
                       fontSize: 15,
@@ -273,7 +411,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Layanan Tata Usaha (TU) & Operator Dapodik Sekolah',
                     style: TextStyle(
                       color: _surfaceVariant,
-                      fontSize: 14,
+                      fontSize: 12,
                       height: 1.35,
                     ),
                   ),
@@ -294,6 +432,12 @@ class _LoginScreenState extends State<LoginScreen> {
           'tu@sdmutamantirto.sch.id',
           'Email Resmi',
         ),
+        const SizedBox(height: 12),
+        const Text(
+          'Majelis Pendidikan Dasar & Menengah PCM Kasihan • Yogyakarta',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.black45, fontSize: 11, height: 1.4),
+        ),
       ],
     ),
   );
@@ -302,7 +446,7 @@ class _LoginScreenState extends State<LoginScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
     decoration: BoxDecoration(
       color: _surfaceLow,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(9),
     ),
     child: Row(
       children: [
@@ -319,13 +463,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 label,
                 style: const TextStyle(
                   color: _onSurface,
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
                 detail,
-                style: const TextStyle(color: _surfaceVariant, fontSize: 13),
+                style: const TextStyle(color: _surfaceVariant, fontSize: 10),
               ),
             ],
           ),
@@ -340,30 +484,30 @@ class _LoginScreenState extends State<LoginScreen> {
     Widget? suffixIcon,
   }) {
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(9),
       borderSide: const BorderSide(color: _borderSubtle),
     );
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(color: Color(0xFF56627A), fontSize: 13),
-      prefixIcon: Icon(prefixIcon, color: Color(0xFF56627A), size: 20),
+      hintStyle: const TextStyle(color: Colors.black45, fontSize: 13),
+      prefixIcon: Icon(prefixIcon, color: Colors.black45, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: const Color(0xFFFAFBFF),
       counterText: '',
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: border,
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
         borderSide: const BorderSide(color: portalGreen, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
         borderSide: const BorderSide(color: Color(0xFFBA1A1A)),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
         borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 1.5),
       ),
     );

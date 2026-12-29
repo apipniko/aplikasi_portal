@@ -7,9 +7,9 @@ import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
 import '../../data/assignment_edit.dart';
 
-const _green = Color(0xFF0B6B3A);
-const _ink = Color(0xFF17264A);
-const _muted = Color(0xFF56627A);
+const _green = Color(0xFF0D6E3F);
+const _ink = Color(0xFF111C2D);
+const _muted = Color(0xFF64748B);
 
 class CreateAssignmentScreen extends StatefulWidget {
   const CreateAssignmentScreen({super.key, this.assignment});
@@ -199,7 +199,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFEDF2F6),
+    backgroundColor: const Color(0xFFF7F8F5),
     appBar: AppBar(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
@@ -208,11 +208,87 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
         tooltip: 'Kembali',
         icon: const Icon(Icons.arrow_back),
       ),
-      title: Text(widget.assignment == null ? 'Buat tugas' : 'Ubah tugas'),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.assignment == null ? 'Buat Tugas' : 'Edit Tugas',
+            style: TextStyle(
+              color: _ink,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            widget.assignment == null
+                ? 'Pilih kelas dan lengkapi detail tugas'
+                : 'Perbarui detail tugas',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        Container(
+          margin: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF3C7),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            publishAssignment ? 'Siap Terbit' : 'Draf',
+            style: const TextStyle(
+              color: Color(0xFF855300),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     ),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE8F5EE), Color(0xFFE0F2FE)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.auto_stories, color: _green),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Susun tugas untuk siswa',
+                      style: TextStyle(
+                        color: _green,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Susun tugas bermakna yang memotivasi ananda berakhlak mulia.',
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         _AssignmentSection(
           number: '1',
           title: 'Target Pembelajaran',
@@ -235,7 +311,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                       classrooms.any((row) => row['id'] == selectedClassroomId)
                       ? selectedClassroomId
                       : null,
-                  decoration: const InputDecoration(),
+                  decoration: _fieldDecoration(Icons.groups),
                   hint: const Text('Pilih kelas'),
                   items: classrooms
                       .map(
@@ -262,21 +338,21 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                       style: TextStyle(
                         color: _ink,
                         fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                        fontSize: 12,
                       ),
                     ),
                     const SizedBox(height: 6),
                     if (selectedClassroomId == null)
                       const Text(
                         'Pilih kelas untuk melihat mata pelajaran Anda.',
-                        style: TextStyle(color: _muted, fontSize: 14),
+                        style: TextStyle(color: _muted, fontSize: 12),
                       )
                     else
                       SubjectField(
                         key: ValueKey(selectedClassroomId),
                         options: _subjectOptions,
                         value: subject,
-                        decoration: const InputDecoration(),
+                        decoration: _fieldDecoration(Icons.menu_book),
                         onChanged: (value) => setState(() => subject = value),
                       ),
                   ],
@@ -286,7 +362,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             const SizedBox(height: 12),
             const Text(
               'Tugas berlaku untuk seluruh siswa di kelas ini.',
-              style: TextStyle(color: _muted, fontSize: 14),
+              style: TextStyle(color: _muted, fontSize: 12),
             ),
           ],
         ),
@@ -296,25 +372,25 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           title: 'Rincian & Instruksi Tugas',
           children: [
             const Text(
-              'Judul tugas',
+              'Judul Tugas',
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: titleController,
-              decoration: const InputDecoration(),
+              decoration: _fieldDecoration(Icons.edit_note),
             ),
             const SizedBox(height: 12),
             const Text(
-              'Kategori tugas',
+              'Kategori Tugas',
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 8),
@@ -332,24 +408,28 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                 _CategoryButton(
                   0,
                   category,
+                  Icons.assignment,
                   'Tugas Formatif',
                   (value) => setState(() => category = value),
                 ),
                 _CategoryButton(
                   1,
                   category,
+                  Icons.description,
                   'Latihan LKPD',
                   (value) => setState(() => category = value),
                 ),
                 _CategoryButton(
                   2,
                   category,
+                  Icons.palette,
                   'Proyek Mandiri',
                   (value) => setState(() => category = value),
                 ),
                 _CategoryButton(
                   3,
                   category,
+                  Icons.quiz,
                   'Kuis Pemahaman',
                   (value) => setState(() => category = value),
                 ),
@@ -361,14 +441,14 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: instructionsController,
               maxLines: 6,
-              decoration: const InputDecoration(),
+              decoration: _fieldDecoration(Icons.notes),
             ),
           ],
         ),
@@ -382,7 +462,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 6),
@@ -392,13 +472,13 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                   flex: 7,
                   child: InkWell(
                     onTap: _chooseDueDate,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(10),
                     child: Container(
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE6EEF5),
-                        borderRadius: BorderRadius.circular(6),
+                        color: const Color(0xFFF0F3FF),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         children: [
@@ -413,7 +493,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                               dueDate == null
                                   ? 'Tanpa tenggat'
                                   : '${dueDate!.day}/${dueDate!.month}/${dueDate!.year}',
-                              style: const TextStyle(fontSize: 13),
+                              style: const TextStyle(fontSize: 11),
                             ),
                           ),
                         ],
@@ -428,16 +508,16 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE6EEF5),
-                      borderRadius: BorderRadius.circular(6),
+                      color: const Color(0xFFF0F3FF),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: dueDate == null
-                        ? const Text('—', style: TextStyle(fontSize: 13))
+                        ? const Text('—', style: TextStyle(fontSize: 11))
                         : TextButton(
                             onPressed: () => setState(() => dueDate = null),
                             child: const Text(
                               '23.59 · Hapus',
-                              style: TextStyle(fontSize: 13),
+                              style: TextStyle(fontSize: 11),
                             ),
                           ),
                   ),
@@ -449,17 +529,17 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               type: MaterialType.transparency,
               child: SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                tileColor: const Color(0xFFE6EEF5),
+                tileColor: const Color(0xFFF0F3FF),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 title: const Text(
                   'Izinkan Pengumpulan Terlambat',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text(
                   'Tetap memberikan tanda dispensasi waktu',
-                  style: TextStyle(fontSize: 13),
+                  style: TextStyle(fontSize: 10),
                 ),
                 value: allowLate,
                 onChanged: (value) => setState(() => allowLate = value),
@@ -478,7 +558,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 8),
@@ -507,7 +587,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     style: TextStyle(
                       color: _ink,
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: 12,
                     ),
                   ),
                 ),
@@ -518,13 +598,13 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFE8F5EE),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     '$weight%',
                     style: const TextStyle(
                       color: _green,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
@@ -568,8 +648,8 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             saving
                 ? 'Menyimpan tugas...'
                 : publishAssignment
-                ? 'Terbitkan tugas'
-                : 'Simpan draf',
+                ? 'Terbitkan Tugas'
+                : 'Simpan Draf Tugas',
           ),
           style: FilledButton.styleFrom(
             backgroundColor: _green,
@@ -577,6 +657,16 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           ),
         ),
       ],
+    ),
+  );
+
+  InputDecoration _fieldDecoration(IconData icon) => InputDecoration(
+    prefixIcon: Icon(icon, color: _green, size: 20),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide.none,
     ),
   );
 }
@@ -594,7 +684,7 @@ class _AssignmentSection extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,20 +698,18 @@ class _AssignmentSection extends StatelessWidget {
               child: Text(
                 number,
                 style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+            Text(
+              title,
+              style: const TextStyle(
+                color: _ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
               ),
             ),
           ],
@@ -634,8 +722,15 @@ class _AssignmentSection extends StatelessWidget {
 }
 
 class _CategoryButton extends StatelessWidget {
-  const _CategoryButton(this.value, this.selected, this.label, this.onSelected);
+  const _CategoryButton(
+    this.value,
+    this.selected,
+    this.icon,
+    this.label,
+    this.onSelected,
+  );
   final int value, selected;
+  final IconData icon;
   final String label;
   final ValueChanged<int> onSelected;
   @override
@@ -643,27 +738,24 @@ class _CategoryButton extends StatelessWidget {
     final active = value == selected;
     return InkWell(
       onTap: () => onSelected(value),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
         decoration: BoxDecoration(
-          color: active ? _green : const Color(0xFFE6EEF5),
-          borderRadius: BorderRadius.circular(6),
+          color: active ? _green : const Color(0xFFF0F3FF),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: active ? Colors.white : _muted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+            Icon(icon, size: 17, color: active ? Colors.white : _muted),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? Colors.white : _muted,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],

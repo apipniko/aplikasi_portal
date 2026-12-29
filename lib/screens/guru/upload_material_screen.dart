@@ -5,9 +5,9 @@ import '../../data/error_text.dart';
 import '../../widgets/subject_field.dart';
 import '../../data/portal_repository.dart';
 
-const _green = Color(0xFF0B6B3A);
-const _ink = Color(0xFF17264A);
-const _muted = Color(0xFF56627A);
+const _green = Color(0xFF0D6E3F);
+const _ink = Color(0xFF111C2D);
+const _muted = Color(0xFF64748B);
 
 class UploadMaterialScreen extends StatefulWidget {
   const UploadMaterialScreen({super.key});
@@ -174,7 +174,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFEDF2F6),
+    backgroundColor: const Color(0xFFF7F8F5),
     appBar: AppBar(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
@@ -183,11 +183,85 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
         onPressed: () => Navigator.pop(context),
         icon: const Icon(Icons.arrow_back),
       ),
-      title: const Text('Unggah materi'),
+      title: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Unggah Materi',
+            style: TextStyle(
+              color: _ink,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            'Materi untuk kelas terpilih',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        Container(
+          margin: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF3C7),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            publishMaterial ? 'Siap Terbit' : 'Draf',
+            style: const TextStyle(
+              color: Color(0xFF855300),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     ),
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE8F5EE), Color(0xFFF0F3FF)],
+            ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.auto_stories, color: _green),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Unggah materi pembelajaran',
+                      style: TextStyle(
+                        color: _green,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Unggah modul atau media ajar interaktif untuk mendukung pembelajaran ananda.',
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         _FormSection(
           number: '1',
           title: 'Informasi Mata Pelajaran',
@@ -207,7 +281,7 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                 }
                 final picker = DropdownButtonFormField<String>(
                   initialValue: selectedClassroomId,
-                  decoration: const InputDecoration(),
+                  decoration: _fieldDecoration(Icons.groups),
                   hint: const Text('Pilih kelas'),
                   items: classrooms.map((classroom) {
                     final grade = classroom['grade'];
@@ -233,14 +307,14 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                     if (selectedClassroomId == null)
                       const Text(
                         'Pilih kelas untuk melihat mata pelajaran Anda.',
-                        style: TextStyle(color: _muted, fontSize: 14),
+                        style: TextStyle(color: _muted, fontSize: 12),
                       )
                     else
                       SubjectField(
                         key: ValueKey(selectedClassroomId),
                         options: _subjectOptions,
                         value: subject,
-                        decoration: const InputDecoration(),
+                        decoration: _fieldDecoration(Icons.menu_book),
                         onChanged: (value) => setState(() => subject = value),
                       ),
                   ],
@@ -253,13 +327,13 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: chapterController,
-              decoration: const InputDecoration(),
+              decoration: _fieldDecoration(Icons.topic),
             ),
           ],
         ),
@@ -273,13 +347,13 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: titleController,
-              decoration: const InputDecoration(),
+              decoration: _fieldDecoration(Icons.title),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -287,14 +361,14 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
               style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
-                fontSize: 14,
+                fontSize: 12,
               ),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: instructionsController,
               maxLines: 5,
-              decoration: const InputDecoration(),
+              decoration: _fieldDecoration(Icons.notes),
             ),
           ],
         ),
@@ -305,13 +379,13 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
           children: [
             InkWell(
               onTap: pickingFile ? null : _pickMaterialFile,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 22),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE6EEF5),
-                  borderRadius: BorderRadius.circular(6),
+                  color: const Color(0xFFF0F3FF),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFD8E3FB)),
                 ),
                 child: Column(
@@ -333,12 +407,12 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _ink,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
                       'PDF, PPTX, DOC, atau MP4 • Maks. 25 MB',
-                      style: TextStyle(color: _muted, fontSize: 13),
+                      style: TextStyle(color: _muted, fontSize: 11),
                     ),
                   ],
                 ),
@@ -383,6 +457,16 @@ class _UploadMaterialScreenState extends State<UploadMaterialScreen> {
       ],
     ),
   );
+
+  InputDecoration _fieldDecoration(IconData icon) => InputDecoration(
+    prefixIcon: Icon(icon, color: _green, size: 20),
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide.none,
+    ),
+  );
 }
 
 class _FormSection extends StatelessWidget {
@@ -398,7 +482,7 @@ class _FormSection extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,20 +496,18 @@ class _FormSection extends StatelessWidget {
               child: Text(
                 number,
                 style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+            Text(
+              title,
+              style: const TextStyle(
+                color: _ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
               ),
             ),
           ],

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/portal_repository.dart';
 
-const _green = Color(0xFF0B6B3A);
-const _ink = Color(0xFF17264A);
-const _muted = Color(0xFF56627A);
+const _green = Color(0xFF0D6E3F);
+const _ink = Color(0xFF111C2D);
+const _muted = Color(0xFF64748B);
 
 class GradeManagementScreen extends StatefulWidget {
   const GradeManagementScreen({super.key});
@@ -65,7 +65,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +79,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
                     style: TextStyle(
                       color: _muted,
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -90,12 +90,12 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
                 style: TextStyle(
                   color: _ink,
                   fontSize: 21,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const Text(
                 'Wali Kelas: Ustadzah Rahma, S.Pd. • 21 Siswa',
-                style: TextStyle(color: _muted, fontSize: 14),
+                style: TextStyle(color: _muted, fontSize: 12),
               ),
               const SizedBox(height: 12),
               Row(
@@ -122,8 +122,10 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF0B6B3A),
-            borderRadius: BorderRadius.circular(6),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF08492A), Color(0xFF0D6E3F)],
+            ),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +134,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
                 'Rekap Hasil Formatif & PTS',
                 style: TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               SizedBox(height: 10),
@@ -159,7 +161,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
             filled: true,
             fillColor: Colors.white,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
           ),
@@ -169,7 +171,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen> {
           'Input Nilai Siswa',
           style: TextStyle(
             color: _ink,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             fontSize: 16,
           ),
         ),
@@ -198,14 +200,14 @@ class _SelectBox extends StatelessWidget {
     height: 58,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
     decoration: BoxDecoration(
-      color: const Color(0xFFE6EEF5),
-      borderRadius: BorderRadius.circular(6),
+      color: const Color(0xFFF0F3FF),
+      borderRadius: BorderRadius.circular(10),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(label, style: const TextStyle(color: _muted, fontSize: 13)),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 10)),
         Text(
           value,
           maxLines: 1,
@@ -213,7 +215,7 @@ class _SelectBox extends StatelessWidget {
           style: const TextStyle(
             color: _green,
             fontWeight: FontWeight.w700,
-            fontSize: 14,
+            fontSize: 12,
           ),
         ),
       ],
@@ -236,17 +238,17 @@ class _GradeStat extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 13),
+          style: const TextStyle(color: Colors.white70, fontSize: 10),
         ),
         Text(
           value,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 19,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        Text(note, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        Text(note, style: const TextStyle(color: Colors.white70, fontSize: 9)),
       ],
     ),
   );
@@ -268,7 +270,7 @@ class _StudentGradeCard extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
       border: const Border(left: BorderSide(color: _green, width: 4)),
     ),
     child: Column(
@@ -280,7 +282,7 @@ class _StudentGradeCard extends StatelessWidget {
               foregroundColor: _green,
               child: Text(
                 initials,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
             const SizedBox(width: 10),
@@ -292,12 +294,12 @@ class _StudentGradeCard extends StatelessWidget {
                     name,
                     style: const TextStyle(
                       color: _ink,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
                     'NISN: $nisn',
-                    style: const TextStyle(color: _muted, fontSize: 13),
+                    style: const TextStyle(color: _muted, fontSize: 11),
                   ),
                 ],
               ),
@@ -310,14 +312,14 @@ class _StudentGradeCard extends StatelessWidget {
                   style: const TextStyle(
                     color: _green,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: 10,
                   ),
                 ),
                 Text(
                   average,
                   style: const TextStyle(
                     color: _green,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     fontSize: 18,
                   ),
                 ),
@@ -334,21 +336,21 @@ class _StudentGradeCard extends StatelessWidget {
                   children: [
                     Text(
                       const ['F1', 'F2', 'Tgs', 'PTS', 'PAS'][i],
-                      style: const TextStyle(color: _muted, fontSize: 13),
+                      style: const TextStyle(color: _muted, fontSize: 9),
                     ),
                     const SizedBox(height: 4),
                     Container(
                       height: 36,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE6EEF5),
+                        color: const Color(0xFFF0F3FF),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '${values[i]}',
                         style: const TextStyle(
                           color: _ink,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),

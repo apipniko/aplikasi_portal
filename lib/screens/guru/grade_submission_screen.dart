@@ -7,10 +7,10 @@ import '../../data/score_summary.dart';
 import '../../widgets/open_file.dart';
 import '../../data/portal_repository.dart';
 
-const _green = Color(0xFF0B6B3A);
-const _ink = Color(0xFF17264A);
-const _muted = Color(0xFF56627A);
-const _surface = Color(0xFFEDF2F6);
+const _green = Color(0xFF0D6E3F);
+const _ink = Color(0xFF111C2D);
+const _muted = Color(0xFF64748B);
+const _surface = Color(0xFFF7F8F5);
 
 class GradeSubmissionScreen extends StatefulWidget {
   /// Membuka baris dari `PortalRepository.teacherSubmissions`.
@@ -127,14 +127,14 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
             style: TextStyle(
               color: _ink,
               fontSize: 17,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
           Text(
             [widget.studentName, ?widget.classLabel].join(' • '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _muted, fontSize: 13),
+            style: const TextStyle(color: _muted, fontSize: 10),
           ),
         ],
       ),
@@ -174,7 +174,8 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: const [BoxShadow(color: Color(0x09000000), blurRadius: 8)],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,21 +190,21 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                 style: TextStyle(
                   color: _ink,
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFE6EEF5),
-                borderRadius: BorderRadius.circular(4),
+                color: const Color(0xFFE7EEFF),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: const Text(
                 'KKM: 75',
                 style: TextStyle(
                   color: _muted,
-                  fontSize: 13,
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -215,7 +216,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFFE8F5EE),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,11 +225,12 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Nilai akhir',
+                    'NILAI ANGKA AKHIR',
                     style: TextStyle(
                       color: _green,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .5,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -252,7 +254,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                           style: const TextStyle(
                             color: _green,
                             fontSize: 28,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w900,
                           ),
                           decoration: InputDecoration(
                             filled: true,
@@ -261,7 +263,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                               vertical: 4,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(10),
                               borderSide: BorderSide.none,
                             ),
                           ),
@@ -286,7 +288,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                 children: [
                   const Text(
                     'Predikat Capaian',
-                    style: TextStyle(color: _muted, fontSize: 13),
+                    style: TextStyle(color: _muted, fontSize: 10),
                   ),
                   const SizedBox(height: 5),
                   Container(
@@ -296,14 +298,14 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: _green,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       _predicate,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -314,7 +316,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                       color: _score >= 75
                           ? const Color(0xFF059669)
                           : const Color(0xFFE11D48),
-                      fontSize: 13,
+                      fontSize: 9,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -331,7 +333,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
                 'Catatan Evaluasi Guru untuk Siswa',
                 style: TextStyle(
                   color: _ink,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   fontSize: 13,
                 ),
               ),
@@ -344,7 +346,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
         ),
         const Text(
           'Catatan ini akan disampaikan kepada siswa.',
-          style: TextStyle(color: _muted, fontSize: 13),
+          style: TextStyle(color: _muted, fontSize: 10),
         ),
         const SizedBox(height: 8),
         SingleChildScrollView(
@@ -360,7 +362,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
               const SizedBox(width: 6),
               _FeedbackChip(
                 label: 'Lengkap & Tepat 🎯',
-                color: const Color(0xFFE6EEF5),
+                color: const Color(0xFFE7EEFF),
                 textColor: _ink,
                 onTap: () => _addFeedback('Jawaban lengkap dan tepat.'),
               ),
@@ -384,7 +386,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
             fillColor: _surface,
             contentPadding: const EdgeInsets.all(12),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide.none,
             ),
           ),
@@ -405,7 +407,7 @@ class _GradeSubmissionScreenState extends State<GradeSubmissionScreen> {
         style: FilledButton.styleFrom(
           backgroundColor: _green,
           minimumSize: const Size.fromHeight(50),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
       const SizedBox(height: 8),
@@ -512,7 +514,7 @@ class _SubmissionStatusBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -528,24 +530,24 @@ class _SubmissionStatusBanner extends StatelessWidget {
                       : 'Dikumpulkan: ${dateTimeLabel(submittedAt!)}',
                   style: const TextStyle(
                     color: _ink,
-                    fontSize: 13,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (detail.isNotEmpty)
                   Text(
                     detail,
-                    style: const TextStyle(color: _muted, fontSize: 13),
+                    style: const TextStyle(color: _muted, fontSize: 10),
                   ),
               ],
             ),
           ),
           Text(
-            isLate ? 'Terlambat' : 'Tepat waktu',
+            isLate ? 'SUSULAN' : 'TEPAT WAKTU',
             style: TextStyle(
               color: color,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
@@ -563,7 +565,7 @@ class _StudentCard extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(14),
     ),
     child: Row(
       children: [
@@ -574,7 +576,7 @@ class _StudentCard extends StatelessWidget {
             name.characters.first.toUpperCase(),
             style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
@@ -588,13 +590,13 @@ class _StudentCard extends StatelessWidget {
                 style: const TextStyle(
                   color: _ink,
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               if (identityNumber != null)
                 Text(
                   'NISN: $identityNumber',
-                  style: const TextStyle(color: _muted, fontSize: 13),
+                  style: const TextStyle(color: _muted, fontSize: 11),
                 ),
             ],
           ),
@@ -616,7 +618,7 @@ class _DocumentCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,13 +636,13 @@ class _DocumentCard extends StatelessWidget {
                   style: TextStyle(
                     color: _ink,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
               Text(
                 fileType,
-                style: const TextStyle(color: _muted, fontSize: 13),
+                style: const TextStyle(color: _muted, fontSize: 10),
               ),
             ],
           ),
@@ -648,8 +650,8 @@ class _DocumentCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFE6EEF5),
-              borderRadius: BorderRadius.circular(6),
+              color: const Color(0xFFF0F3FF),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: Row(
               children: [
@@ -667,7 +669,7 @@ class _DocumentCard extends StatelessWidget {
                     style: const TextStyle(
                       color: _ink,
                       fontWeight: FontWeight.w700,
-                      fontSize: 13,
+                      fontSize: 11,
                     ),
                   ),
                 ),
@@ -683,12 +685,12 @@ class _DocumentCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFEDF2F6),
-              borderRadius: BorderRadius.circular(6),
+              color: const Color(0xFFF7F8F5),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
               'Berkas disimpan secara privat. Buka tautan sementara untuk melihat atau mengunduh berkas.',
-              style: TextStyle(color: _muted, fontSize: 13, height: 1.4),
+              style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
             ),
           ),
           const SizedBox(height: 10),
@@ -701,7 +703,7 @@ class _DocumentCard extends StatelessWidget {
                   label: const Text('Buka tautan berkas'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _ink,
-                    backgroundColor: const Color(0xFFE6EEF5),
+                    backgroundColor: const Color(0xFFE7EEFF),
                     side: BorderSide.none,
                   ),
                 ),
@@ -743,7 +745,7 @@ class _FeedbackChip extends StatelessWidget {
       label,
       style: TextStyle(
         color: textColor,
-        fontSize: 13,
+        fontSize: 10,
         fontWeight: FontWeight.w700,
       ),
     ),
