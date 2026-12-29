@@ -107,6 +107,9 @@ final portalRoutes = <PortalRoute>[
   PortalRoute(
     'Guru',
     'Pengumuman Sekolah',
-    const PortalPage(title: 'Pengumuman', child: AnnouncementsScreen()),
+    const PortalPage(
+      title: 'Pengumuman',
+      child: AnnouncementsScreen(showHeader: false),
+    ),
   ),
 ];

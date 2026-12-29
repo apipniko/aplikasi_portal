@@ -12,7 +12,8 @@ const _gold = Color(0xFFFBBF24);
 const _brown = Color(0xFF855300);
 
 class AnnouncementsScreen extends StatefulWidget {
-  const AnnouncementsScreen({super.key});
+  const AnnouncementsScreen({super.key, this.showHeader = true});
+  final bool showHeader;
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
@@ -64,7 +65,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       backgroundColor: _page,
       body: Column(
         children: [
-          const _InfoHeader(),
+          if (widget.showHeader) const _InfoHeader(),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),

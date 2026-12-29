@@ -5,7 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'screens/login_screen.dart';
-import 'screens/portal_routes.dart';
 import 'screens/profile_screen.dart';
 import 'screens/siswa/student_dashboard_screen.dart';
 import 'screens/siswa/student_schedule_screen.dart';
@@ -66,7 +65,6 @@ class MadaniApp extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
       ),
-      drawerTheme: const DrawerThemeData(backgroundColor: Colors.white),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -378,7 +376,6 @@ class _PortalHomeState extends State<PortalHome> {
   bool _leaving = false;
   StreamSubscription<AuthState>? _authChanges;
   Future<Map<String, dynamic>>? _profile;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool get isTeacher => widget.role == 'Guru';
 
   Future<void> _confirmLogout() async {
@@ -437,13 +434,6 @@ class _PortalHomeState extends State<PortalHome> {
     super.dispose();
   }
 
-  static const _tabRoutes = {
-    'Beranda Guru',
-    'Jadwal Mengajar',
-    'Kelola Materi dan Tugas',
-    'Kelola Input Nilai',
-  };
-
   Widget get _profilePage => ProfileScreen(
     isTeacher: isTeacher,
     onLogout: _confirmLogout,
@@ -470,58 +460,10 @@ class _PortalHomeState extends State<PortalHome> {
         ];
   @override
   Widget build(BuildContext context) => Scaffold(
-    key: _scaffoldKey,
     backgroundColor: const Color(0xFFF7F8F5),
-    appBar: isTeacher
-        ? _TeacherHeader(
-            profile: _profile,
-            onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-          )
-        : null,
+    appBar: isTeacher ? _TeacherHeader(profile: _profile) : null,
     // Halaman siswa tidak memakai AppBar, jadi bilah status perlu dihindari.
     body: SafeArea(top: !isTeacher, child: pages[selected]),
-    drawer: !isTeacher
-        ? null
-        : Drawer(
-            child: SafeArea(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  const DrawerHeader(
-                    decoration: BoxDecoration(color: Color(0xFF0D6E3F)),
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Text(
-                        'Madani Belajar\nSD Muhammadiyah Tamantirto',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Hanya halaman yang tidak ada di navigasi bawah.
-                  for (final route in portalRoutes.where(
-                    (route) =>
-                        route.group == 'Guru' &&
-                        !_tabRoutes.contains(route.title),
-                  ))
-                    ListTile(
-                      title: Text(route.title),
-                      leading: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(builder: (_) => route.page),
-                        );
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
     // Enam tab tidak muat bila tulisan ikut membesar, jadi skalanya dibatasi.
     bottomNavigationBar: MediaQuery.withClampedTextScaling(
       maxScaleFactor: isTeacher ? 1.15 : 1,
@@ -588,9 +530,8 @@ class _PortalHomeState extends State<PortalHome> {
 }
 
 class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
-  const _TeacherHeader({required this.profile, required this.onMenu});
+  const _TeacherHeader({required this.profile});
   final Future<Map<String, dynamic>>? profile;
-  final VoidCallback onMenu;
 
   @override
   Size get preferredSize => const Size.fromHeight(76);
@@ -606,7 +547,7 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
           final profile = snapshot.data;
           return Container(
             height: 76,
-            padding: const EdgeInsets.fromLTRB(4, 0, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: const BoxDecoration(
               color: Colors.white,
               boxShadow: [
@@ -619,11 +560,6 @@ class _TeacherHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
             child: Row(
               children: [
-                IconButton(
-                  tooltip: 'Menu',
-                  onPressed: onMenu,
-                  icon: const Icon(Icons.menu, color: Color(0xFF0D6E3F)),
-                ),
                 Image.asset(
                   'assets/images/school_logo.png',
                   width: 40,

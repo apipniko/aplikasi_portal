@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/subject_color.dart';
 import '../../data/error_text.dart';
 import '../../data/portal_repository.dart';
+import '../announcements_screen.dart';
 import '../portal_routes.dart';
 import 'teacher_schedule_screen.dart';
 import 'teacher_materials_screen.dart';
@@ -118,6 +119,15 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                 builder: (_) => const TeacherAnnouncementScreen(),
               ),
             ),
+            onReadAnnouncements: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const PortalPage(
+                  title: 'Pengumuman',
+                  child: AnnouncementsScreen(showHeader: false),
+                ),
+              ),
+            ),
           );
         },
       ),
@@ -131,9 +141,13 @@ class _BackendTeacherDashboard extends StatelessWidget {
     required this.onOpenSchedule,
     required this.onOpenMaterials,
     required this.onOpenAnnouncements,
+    required this.onReadAnnouncements,
   });
   final Map<String, dynamic> data;
-  final VoidCallback onOpenSchedule, onOpenMaterials, onOpenAnnouncements;
+  final VoidCallback onOpenSchedule,
+      onOpenMaterials,
+      onOpenAnnouncements,
+      onReadAnnouncements;
 
   String _clock(dynamic value) {
     final parts = '$value'.split(':');
@@ -289,6 +303,12 @@ class _BackendTeacherDashboard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        _QuickAction(
+          icon: Icons.notifications_none,
+          label: 'Baca pengumuman sekolah',
+          onTap: onReadAnnouncements,
         ),
         const SizedBox(height: 8),
         const _SectionTitle(icon: Icons.schedule, title: 'Jadwal Hari Ini'),
